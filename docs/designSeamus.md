@@ -203,3 +203,26 @@ Unit tests for Converters.
 | listToText_joinsWithCommas() | Checks a list becomes comma separated text. | List<String>, String |
 | textToList_splitsOnCommas() | Checks text becomes the right list. | String, List<String> |
 | emptyList_staysEmptyAfterRoundTrip() | Checks an empty list is still empty after saving and loading. | List<String> |
+
+### 4.6 VenueDao.kt
+
+Room DAO for the venues table. Room generates the code at build time.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| insertAll() | Saves a list of venues, replacing any with the same id. | List<Venue> |
+| getAllVenues() | Returns all venues by name, and updates when the table changes. | Flow<List<Venue>> |
+| getVenueById() | Returns one venue, or null if not found. | Venue? |
+| countVenues() | Returns how many venues are stored, used to decide if seeding is needed. | Int |
+
+### 4.7 BookingDao.kt
+
+Room DAO for the bookings table. Room generates the code at build time.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| insert() | Saves a booking, replacing any with the same id. | Booking |
+| getAllBookings() | Returns all bookings, soonest first, and updates when the table changes. | Flow<List<Booking>> |
+| getConfirmedBookingsForVenueOnDate() | Returns confirmed bookings at a venue on a date, so taken slots can be disabled. | Flow<List<Booking>> |
+| getConfirmedBookingsAtTime() | Returns confirmed bookings at a date and hour, used to stop two bookings at once. | List<Booking> |
+| updateStatus() | Changes one booking's status, used for cancelling. | String, BookingStatus |
