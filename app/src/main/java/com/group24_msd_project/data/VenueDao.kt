@@ -23,7 +23,7 @@ interface VenueDao {
     // One venue by id, or null if there is no match. Venue Detail uses this.
     @Query("SELECT * FROM venues WHERE id = :venueId")
     suspend fun getVenueById(venueId: String): Venue?
-    // suspend allows the funtion to run without freezing the screen since query can take time
+    // suspend allows the function to run without freezing the screen since query can take time
     // Venue? allows venue to be null if no venue found
 
     // How many venues are stored. Used to decide if the seed data has been added yet.

@@ -14,6 +14,8 @@
 ## Kotlin concepts 
 - List<String> works similar to java, but is immutable and cant add to it or remove
 - TypeConverter -> when room sees List<String> on field it will look for the typeconvert function for it and use it to get a string it can store, it also converts string back to list for anything else that needs it like firestore
+- Flow used for a stream one by one in DAO's allows updates to come in if a booking is added etc
+- Suspend used on DAO's for functions that might take a while to return, allows to run in backround without freezing screen
 
 ## DAO 
 - Data access object, holds all the questions that the app can ask a table e.g. give all venues, bookings on x date
