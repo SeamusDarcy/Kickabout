@@ -14,3 +14,6 @@
 ## Kotlin concepts 
 - List<String> works similar to java, but is immutable and cant add to it or remove
 - TypeConverter -> when room sees List<String> on field it will look for the typeconvert function for it and use it to get a string it can store, it also converts string back to list for anything else that needs it like firestore
+
+## DAO 
+- Data access object, holds all the questions that the app can ask a table e.g. give all venues, bookings on x date
