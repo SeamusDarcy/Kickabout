@@ -133,6 +133,7 @@ _One sentence: how a booking flows through all four stages._
 Dates are stored as text in the form 2026-12-03. This works on Android 7 (API 24), sorts in date order and is easy to query. Booking keeps its own sport because one venue can host several sports.
 
 Each venue has one opening hour and one closing hour, the same every day. Every whole hour in between is a one hour slot, stored as slotHour (19 means 19:00 to 20:00). A slot is free if no Confirmed booking exists for that venue, date and slot.
+Room cannot store lists, so a TypeConverter saves Venue.sports and Booking.playerIds as comma separated text and splits them back when reading.
 
 _Why Room and Firestore together: Firestore holds anything shared between users and gives live updates. Room holds an offline cache and local preferences so the app opens with no signal. The UI reads Room, Firestore keeps Room up to date (Firestore listener -> write to Room -> screens read Room through Flow). Neither alone would give both sharing and offline use._
 
@@ -178,8 +179,27 @@ Data class for one pitch or court, and the Room entity for the venues table. Fie
 
 ### 4.2 Booking.kt
 
-Data class for one booking, including the optional open game fields. Fields are listed in section 3.3. It has no functions.
+Data class for one booking, including the optional open game fields, and the Room entity for the bookings table. Fields are listed in section 3.3. It has no functions.
 
 ### 4.3 BookingStatus.kt
 
 Enum with three values: CONFIRMED, CANCELLED and COMPLETED. Used by Booking.status.
+
+### 4.4 Converters.kt
+
+Room TypeConverter that stores a list of strings as one text column.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| listToText() | Joins a list into one comma separated string for Room. | List<String>, String |
+| textToList() | Splits stored text back into a list. Empty text gives an empty list. | String, List<String> |
+
+### 4.5 ConvertersTest.kt
+
+Unit tests for Converters.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| listToText_joinsWithCommas() | Checks a list becomes comma separated text. | List<String>, String |
+| textToList_splitsOnCommas() | Checks text becomes the right list. | String, List<String> |
+| emptyList_staysEmptyAfterRoundTrip() | Checks an empty list is still empty after saving and loading. | List<String> |
