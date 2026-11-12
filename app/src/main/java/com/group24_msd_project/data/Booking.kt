@@ -1,9 +1,13 @@
 package com.group24_msd_project.data
 
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
 // booking means a user holds a venue for one hour on one date
 // open games will be available on any booking where openGame == true
+@Entity(tableName = "bookings")
 data class Booking(
-    val id: String = "",
+    @PrimaryKey val id: String = "", //String as key to match firestore
     val venueId: String = "",
     val hostId: String = "",
     val sport: String = "",
