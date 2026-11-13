@@ -19,3 +19,16 @@
 
 ## DAO 
 - Data access object, holds all the questions that the app can ask a table e.g. give all venues, bookings on x date
+
+## AppDatabase
+- appDatabase create abstract class extending Room database itself so its abstract 
+- it has two abstract functions for the venue and booking DAO with no body as the body is filled in itself in run time
+- @Database enties lists all classes that become tables in the db
+- @Database also has version for schema version number in relation to updates and exportSchema off skips an optional schema backup
+- @TypeConverters(Converters::class) registers the Converter class made earlier for list and text so it automatically links to classes that need it 
+- uses companion object for instance of database, work the same as static in java, instance belong to the class not an object 
+- used synchronized to ensure only one instance of database is created initially with different threads and everything shares it once created
+- if else branch returns value of executed branch like ? a : b in java, used in database to return existing database or new one if no existing 
+- Context and application contexted used to give access to the apps files, lives as long as the app so never hold onto a closed screen 
+- Room.databaseBuilder().build() is just rooms tool for creating a database given context, class and file name for db
+- Room code generation works like springboot jpa and will scan annotations like beans and create on run time to be used
