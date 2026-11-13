@@ -49,4 +49,26 @@ class VenueSeederTest {
             assertTrue("Longitude outside Dublin: ${venue.id}", venue.longitude > -6.5 && venue.longitude < -6.0)
         }
     }
+
+    // The rain switch moves an outdoor booking to an indoor venue for the same sport,
+    // so every sport played outdoors must also be played somewhere indoors.
+    @Test
+    fun everyOutdoorSportHasAnIndoorVenue() {
+        // First collect every sport that has at least one indoor venue
+        val indoorSports = mutableSetOf<String>()
+        for (venue in venues) {
+            if (venue.indoor) {
+                indoorSports.addAll(venue.sports)
+            }
+        }
+
+        // Then check each outdoor venue's sports against that set
+        for (venue in venues) {
+            if (!venue.indoor) {
+                for (sport in venue.sports) {
+                    assertTrue("No indoor venue for $sport", indoorSports.contains(sport))
+                }
+            }
+        }
+    }
 }
