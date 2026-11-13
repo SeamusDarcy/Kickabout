@@ -1,3 +1,8 @@
 <resources>
-    <string name="app_name">Group24_MSD_Project</string>
+    <string name="app_name">Booker</string>
+    <string name="title_map">Map</string>
+    <string name="title_games">Open Games</string>
+    <string name="title_bookings">My Bookings</string>
+    <string name="title_friends">Friends</string>
+    <string name="title_settings">Settings</string>
 </resources>
