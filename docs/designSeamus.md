@@ -110,6 +110,7 @@ _One sentence: how a booking flows through all four stages._
 
 ### 3.2 Processing
 
+- Free slots: every whole hour between a venue's opening and closing hour is a slot. A slot is taken if a Confirmed booking holds it for that venue and date. Cancelled bookings free the slot again.
 - _Venue ranking: filter by sport and indoor or outdoor, sort by GPS distance, small bonus for preferred sports and slots free soon._
 - _Open game ranking: sort by distance then start time. Hide full and past games._
 - _Quick Book: combine preferences, booking history (most common venue and time) and the next free matching slot. Return the top three, each with its reason, for example "your usual slot, 10 minutes away"._
@@ -342,3 +343,11 @@ Holds the user's bookings for the My Bookings screen.
 |---|---|---|
 | bookings (property) | Exposes every stored booking as a live list. | StateFlow<List<Booking>> |
 | cancelBooking() | Cancels a booking through the repository. | String |
+
+### 4.20 SlotCalculator.kt
+
+Works out which hours at a venue are free on one date. Pure Kotlin, so it is unit tested without a device.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| buildSlots() | Returns one slot per opening hour, marked taken if a confirmed booking holds it. | Venue, List<Booking>, Set<Int>, List<Slot> |
