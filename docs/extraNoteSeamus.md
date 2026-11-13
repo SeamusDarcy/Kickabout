@@ -39,5 +39,26 @@
 - Coroutine launch with coroutineScope and Dispathcer.IO starts background tasks witout waiting for it. dispatchers is the thread pool for disk work and this is where suspend seeding functions run 
 - String templates "Bad id: ${venue.id}" puts a value inside a string like + in java, used in tests for fail msg
 - mutableSetOf is just like java set used for checking duplicates in tests 
-- Junit tests for seeding uses aassert with a message, msg comes first so we can see which check failed and which venue etc
-- 
+- Junit tests for seeding uses assert with a message, msg comes first so we can see which check failed and which venue etc
+
+## Data Flow and pipeline
+- comparssion with springboot 
+- Spring:   Client -> Controller -> Service -> Repository -> Database
+- App:     Screen -> ViewModel  -> Logic   -> Repository -> DAO -> Room
+
+## ViewModel 
+- class that holds one screens data and survives screen rotation, AndriodViewModel is the version that is given the applcation and is how we reach the repossitories.
+- essentially  when the screen asks for data instead of get it itself this android keeps it alive for screen 
+
+# StateFlow and background properties 
+- StateFlow is a flow that always holds one current value and the screen watches it.
+- MutableStateFlow is the version we can change, the pattern is a private mutable one called _venue and a public read only one called venue 
+
+## stateIn
+- turns a flow from Room into a stateFlow^ 
+- WhileSubscribed(5000) keeps it running for 5 sec after screen leaves so a ratation does not restart the query 
+
+## ViewModelScope
+- a coroutine scope that Android cancles for you when the viewmodel dies
+- viewModelScope.launch{} to call suspended repository functions.
+- starting a background tasks that auto cancles when screen shutsdown 
