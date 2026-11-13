@@ -38,6 +38,84 @@ class MainActivity : ComponentActivity() {
 
 }
 
+//Create a navigation screen that controls what the user sees
+@Composable
+fun AppNavigation() {
+    val navController = rememberNavController()
+
+    NavHost(
+        navController = navController,
+        startDestination = Routes.LOGIN
+    ) {
+        composable(Routes.REGISTER) {
+            RegisterScreen(
+                onGoToLogin = { navController.navigate(Routes.LOGIN) }
+            )
+        }
+        composable(Routes.LOGIN) {
+            LoginScreen(
+                onGoToRegister = { navController.navigate(Routes.REGISTER) }
+            )
+        }
+    }
+}
+
+// Stores the name of each screen
+object Routes {
+    const val REGISTER = "register"
+    const val LOGIN = "login"
+}
+
+// Displays the login screen.
+// Is called by AppNavigation on startup, also called when "Already have an account?" button is clicked from register
+@Composable
+fun LoginScreen(onGoToRegister: () -> Unit) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("Welcome Back", fontSize = 28.sp)
+        Spacer(modifier = Modifier.height(24.dp))
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it },
+            label = { Text("Email") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it },
+            label = { Text("Password") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        Button(
+            onClick = { /* UI only: do nothing, or Log.i("login", email) */ },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Log In")
+        }
+
+        TextButton(onClick = { }) {
+            Text("Forgot password?")
+        }
+        TextButton(onClick = onGoToRegister) {
+            Text("Don't have an account?")
+        }
+    }
+}
+
+// Displays the register screen.
+// Is called from AppNavigation when "Don't have an account?" button is clicked from login
 @Composable
 fun RegisterScreen(onGoToLogin: () -> Unit) {
     var username by remember { mutableStateOf("") }
@@ -87,81 +165,6 @@ fun RegisterScreen(onGoToLogin: () -> Unit) {
 
         TextButton(onClick = onGoToLogin) {
             Text("Already have an account?")
-        }
-    }
-}
-
-// Displays the login screen. Is called by AppNavigation
-@Composable
-fun LoginScreen(onGoToRegister: () -> Unit) {
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text("Welcome Back", fontSize = 28.sp)
-        Spacer(modifier = Modifier.height(24.dp))
-        OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
-            label = { Text("Email") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        OutlinedTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Password") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        Button(
-            onClick = { /* UI only: do nothing, or Log.i("login", email) */ },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Log In")
-        }
-
-        TextButton(onClick = { }) {
-            Text("Forgot password?")
-        }
-        TextButton(onClick = onGoToRegister) {
-            Text("Don't have an account?")
-        }
-    }
-}
-
-// Stores the name of each screen
-object Routes {
-    const val REGISTER = "register"
-    const val LOGIN = "login"
-}
-
-//Create a navigation screen that controls what the user sees
-@Composable
-fun AppNavigation() {
-    val navController = rememberNavController()
-
-    NavHost(
-        navController = navController,
-        startDestination = Routes.LOGIN
-    ) {
-        composable(Routes.REGISTER) {
-            RegisterScreen(
-                onGoToLogin = { navController.navigate(Routes.LOGIN) }
-            )
-        }
-        composable(Routes.LOGIN) {
-            LoginScreen(
-                onGoToRegister = { navController.navigate(Routes.REGISTER) }
-            )
         }
     }
 }
