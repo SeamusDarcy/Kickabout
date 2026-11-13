@@ -5,6 +5,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.group24_msd_project.ui.LoginScreen
+import com.group24_msd_project.ui.MainMenuScreen
 import com.group24_msd_project.ui.RegisterScreen
 
 @Composable
@@ -18,12 +19,19 @@ fun AppNavigation() {
     ) {
         composable(Routes.REGISTER) {
             RegisterScreen(
-                onGoToLogin = { navController.navigate(Routes.LOGIN) }
+                onGoToLogin = { navController.navigate(Routes.LOGIN) },
+                onGoToMenu = { navController.navigate(Routes.MENU)}
             )
         }
         composable(Routes.LOGIN) {
             LoginScreen(
-                onGoToRegister = { navController.navigate(Routes.REGISTER) }
+                onGoToRegister = { navController.navigate(Routes.REGISTER)},
+                onGoToMenu = { navController.navigate(Routes.MENU)}
+            )
+        }
+        composable(Routes.MENU) {
+            MainMenuScreen (
+                onGoToLogin = { navController.navigate(Routes.LOGIN)}
             )
         }
     }
@@ -33,4 +41,5 @@ fun AppNavigation() {
 object Routes {
     const val REGISTER = "register"
     const val LOGIN = "login"
+    const val MENU = "menu"
 }

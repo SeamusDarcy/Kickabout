@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun LoginScreen(onGoToRegister: () -> Unit) {
+fun LoginScreen(onGoToRegister: () -> Unit, onGoToMenu: () -> Unit) {
     // Displays the login screen.
     // Is called by AppNavigation on startup, also called when "Already have an account?" button is clicked from register
     var email by remember { mutableStateOf("") }
@@ -55,7 +55,7 @@ fun LoginScreen(onGoToRegister: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(24.dp))
         Button(
-            onClick = { /* UI only: do nothing, or Log.i("login", email) */ },
+            onClick = onGoToMenu,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Log In")

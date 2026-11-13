@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun RegisterScreen(onGoToLogin: () -> Unit) {
+fun RegisterScreen(onGoToLogin: () -> Unit, onGoToMenu: () -> Unit) {
     // Displays the register screen.
     // Is called from AppNavigation when "Don't have an account?" button is clicked from login
     var username by remember { mutableStateOf("") }
