@@ -133,11 +133,14 @@ _One sentence: how a booking flows through all four stages._
 Dates are stored as text in the form 2026-12-03. This works on Android 7 (API 24), sorts in date order and is easy to query. Booking keeps its own sport because one venue can host several sports.
 
 Each venue has one opening hour and one closing hour, the same every day. Every whole hour in between is a one hour slot, stored as slotHour (19 means 19:00 to 20:00). A slot is free if no Confirmed booking exists for that venue, date and slot.
+
 Room cannot store lists, so a TypeConverter saves Venue.sports and Booking.playerIds as comma separated text and splits them back when reading.
+
+AppDatabase is a single Room database holding the venues and bookings tables. It is created once and shared by the whole app, so every screen reads the same data.
 
 _Why Room and Firestore together: Firestore holds anything shared between users and gives live updates. Room holds an offline cache and local preferences so the app opens with no signal. The UI reads Room, Firestore keeps Room up to date (Firestore listener -> write to Room -> screens read Room through Flow). Neither alone would give both sharing and offline use._
 
-_Security: every Firestore read and write needs an authenticated user, and a user can only write their own user document, their own join requests and bookings they host (firestore.rules is in the repository). Firebase Anonymous Auth gives each user a stable ID with no password. The only personal data held is a chosen username and booking history._
+_Security: every Firestore read and write needs a signed in user, and a user can only write their own user document, their own join requests and bookings they host (firestore.rules is in the repository). Users sign up with an email and password through Firebase Auth, which stores passwords hashed. The app never saves or logs a password and never copies an email into Firestore or Room, so other users only see the chosen username._
 
 ### 3.4 Output
 
@@ -226,3 +229,13 @@ Room DAO for the bookings table. Room generates the code at build time.
 | getConfirmedBookingsForVenueOnDate() | Returns confirmed bookings at a venue on a date, so taken slots can be disabled. | Flow<List<Booking>> |
 | getConfirmedBookingsAtTime() | Returns confirmed bookings at a date and hour, used to stop two bookings at once. | List<Booking> |
 | updateStatus() | Changes one booking's status, used for cancelling. | String, BookingStatus |
+
+### 4.8 AppDatabase.kt
+
+The Room database for the whole app. It lists the venues and bookings tables, uses the Converters class, and gives out the two DAOs. Only one copy exists at a time.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| venueDao() | Returns the DAO for the venues table. Room generates it. | VenueDao |
+| bookingDao() | Returns the DAO for the bookings table. Room generates it. | BookingDao |
+| getInstance() | Returns the shared database, creating it the first time. | AppDatabase |
