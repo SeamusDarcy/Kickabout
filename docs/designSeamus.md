@@ -159,6 +159,8 @@ _Notifications caused by another user come from a Firestore listener that raises
 
 _Screen states: every screen shows a progress indicator while loading, plus empty and error states (location refused, no venues nearby, no free slots, no open games, no bookings, no friends, slot taken while deciding, no network on confirm). Offline, screens read cached data from Room and network actions show a snackbar._
 
+Lists start empty and fill when Room answers. A booking attempt returns a BookingResult value (SUCCESS, SLOT_TAKEN or ALREADY_HAS_BOOKING), so the screen can show a clear message for each case from strings.xml.
+
 ### 3.5 External APIs
 
 | Question | Weather API | Firestore | Maps |
@@ -295,3 +297,47 @@ The only way the app reads and changes bookings. It wraps BookingDao.
 | getConfirmedBookingsAtTime() | Returns confirmed bookings at a date and hour, used to stop double booking. | List<Booking> |
 | insertBooking() | Saves a new booking to Room. | Booking |
 | cancelBooking() | Sets a booking's status to CANCELLED and keeps the row. | BookingStatus |
+
+### 4.14 BookingResult.kt
+
+An enum of the possible outcomes of a booking attempt. It has no functions.
+
+### 4.15 Slot.kt
+
+A data class for one hourly slot, holding the hour and whether it is free. It has no functions.
+
+### 4.16 VenueListViewModel.kt
+
+Holds the venue list for the map and list screens.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| venues (property) | Exposes all venues as a live list that the screen watches. | StateFlow<List<Venue>> |
+
+### 4.17 VenueDetailViewModel.kt
+
+Holds the selected venue and its slots for the Venue Detail screen.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| loadVenue() | Loads one venue by id into the venue property. | StateFlow<Venue?> |
+| selectDate() | Stores the date the user is looking at. | StateFlow<String> |
+| slots (property) | Will list the hourly slots with free or taken. Empty until the free slot logic is added. | StateFlow<List<Slot>> |
+
+### 4.18 BookingViewModel.kt
+
+Handles a booking attempt for the Booking and Confirmation screens.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| bookSlot() | Builds a confirmed booking, saves it through the repository and reports the result. | Booking, StateFlow<BookingResult?> |
+| clearResult() | Resets the result after the screen has shown it. | StateFlow<BookingResult?> |
+
+### 4.19 MyBookingsViewModel.kt
+
+Holds the user's bookings for the My Bookings screen.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| bookings (property) | Exposes every stored booking as a live list. | StateFlow<List<Booking>> |
+| cancelBooking() | Cancels a booking through the repository. | String |
