@@ -138,6 +138,8 @@ Room cannot store lists, so a TypeConverter saves Venue.sports and Booking.playe
 
 AppDatabase is a single Room database holding the venues and bookings tables. It is created once and shared by the whole app, so every screen reads the same data.
 
+The venues table is filled with 12 starter venues the first time the app runs. Sport names are stored as plain words such as Football and GAA, and venue ids are fixed names such as stoneybatter-astro, so the same venues can be moved to Firestore later without duplicates.
+
 _Why Room and Firestore together: Firestore holds anything shared between users and gives live updates. Room holds an offline cache and local preferences so the app opens with no signal. The UI reads Room, Firestore keeps Room up to date (Firestore listener -> write to Room -> screens read Room through Flow). Neither alone would give both sharing and offline use._
 
 _Security: every Firestore read and write needs a signed in user, and a user can only write their own user document, their own join requests and bookings they host (firestore.rules is in the repository). Users sign up with an email and password through Firebase Auth, which stores passwords hashed. The app never saves or logs a password and never copies an email into Firestore or Room, so other users only see the chosen username._
@@ -166,6 +168,10 @@ _Screen states: every screen shows a progress indicator while loading, plus empt
 | If unavailable? | _Booking still succeeds, rain check skipped, weather note absent_ | _App opens from Room cache_ | _List view still works_ |
 | Errors handled? | _One line_ | _One line_ | _One line_ |
 | Key security | _Key in local.properties (git ignored), reaches the app through buildConfigField, never in a Kotlin file_ | _Firestore rules and auth_ | _One line_ |
+
+### 3.6 Limitations and changes from the plan
+
+- Venue data is demo data we seeded ourselves. Names are generic and locations are approximate, because the app is the booking system and there is no real venue system to connect to.
 
 
 ---
@@ -239,3 +245,32 @@ The Room database for the whole app. It lists the venues and bookings tables, us
 | venueDao() | Returns the DAO for the venues table. Room generates it. | VenueDao |
 | bookingDao() | Returns the DAO for the bookings table. Room generates it. | BookingDao |
 | getInstance() | Returns the shared database, creating it the first time. | AppDatabase |
+
+### 4.9 VenueSeeder.kt
+
+Holds the 12 starter venues and adds them to Room the first time the app runs.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| seedIfEmpty() | Adds the starter venues only if the venues table is empty, so it is safe on every start. | VenueDao, Int |
+| starterVenues() | Builds and returns the list of 12 starter venues. | List<Venue> |
+
+### 4.10 PitchBookingApp.kt
+
+The Application class. Android creates it once at app start. It gets the database and seeds the venues in the background.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| onCreate() | Gets the shared database and starts the venue seeding on a background thread. | AppDatabase |
+
+### 4.11 VenueSeederTest.kt
+
+Unit tests for the starter venue data.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| hasBetweenTenAndFifteenVenues() | Checks the list has a sensible number of venues. | List<Venue> |
+| allIdsAreUnique() | Checks no two venues share an id. | Set<String> |
+| openingHoursAreValid() | Checks opening and closing hours are inside the day and in order. | List<Venue> |
+| everyVenueHasSportsWithoutCommas() | Checks every venue has a sport and no sport name has a comma. | List<String> |
+| everyVenueIsInTheDublinArea() | Checks every venue's coordinates are around Dublin. | Double |
