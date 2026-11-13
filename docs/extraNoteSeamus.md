@@ -32,3 +32,12 @@
 - Context and application contexted used to give access to the apps files, lives as long as the app so never hold onto a closed screen 
 - Room.databaseBuilder().build() is just rooms tool for creating a database given context, class and file name for db
 - Room code generation works like springboot jpa and will scan annotations like beans and create on run time to be used
+
+## Seeding 
+- object is a class with exaclty one instance called by name like static methods in java. VenueSeeder is an example call VenueSeeder.seedIfEmpty()
+- Application classes are classes Andriod auto creates on apps start before any screen, PitchbookingApp uses onCreate() to start the seeding the anroid::name line in manifest.xml makes anroid use it
+- Coroutine launch with coroutineScope and Dispathcer.IO starts background tasks witout waiting for it. dispatchers is the thread pool for disk work and this is where suspend seeding functions run 
+- String templates "Bad id: ${venue.id}" puts a value inside a string like + in java, used in tests for fail msg
+- mutableSetOf is just like java set used for checking duplicates in tests 
+- Junit tests for seeding uses aassert with a message, msg comes first so we can see which check failed and which venue etc
+- 
