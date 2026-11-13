@@ -136,7 +136,7 @@ Each venue has one opening hour and one closing hour, the same every day. Every 
 
 Room cannot store lists, so a TypeConverter saves Venue.sports and Booking.playerIds as comma separated text and splits them back when reading.
 
-AppDatabase is a single Room database holding the venues and bookings tables. It is created once and shared by the whole app, so every screen reads the same data.
+AppDatabase is a single Room database holding the venues and bookings tables. It is created once and shared by the whole app, so every screen reads the same data. Screens and ViewModels reach Room only through two repository classes, VenueRepository and BookingRepository. This keeps the storage layer in one place so Firestore sync can be added behind them without changing any screen.
 
 The venues table is filled with 12 starter venues the first time the app runs. Sport names are stored as plain words such as Football and GAA, and venue ids are fixed names such as stoneybatter-astro, so the same venues can be moved to Firestore later without duplicates.
 
@@ -274,3 +274,24 @@ Unit tests for the starter venue data.
 | openingHoursAreValid() | Checks opening and closing hours are inside the day and in order. | List<Venue> |
 | everyVenueHasSportsWithoutCommas() | Checks every venue has a sport and no sport name has a comma. | List<String> |
 | everyVenueIsInTheDublinArea() | Checks every venue's coordinates are around Dublin. | Double |
+
+### 4.12 VenueRepository.kt
+
+The only way the app reads venues. It wraps VenueDao.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| getAllVenues() | Returns a live list of all venues ordered by name. | Flow<List<Venue>> |
+| getVenueById() | Returns one venue by id, or null if not found. | Venue? |
+
+### 4.13 BookingRepository.kt
+
+The only way the app reads and changes bookings. It wraps BookingDao.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| getAllBookings() | Returns a live list of every stored booking. | Flow<List<Booking>> |
+| getConfirmedBookingsForVenueOnDate() | Returns a live list of confirmed bookings for one venue on one date. | Flow<List<Booking>> |
+| getConfirmedBookingsAtTime() | Returns confirmed bookings at a date and hour, used to stop double booking. | List<Booking> |
+| insertBooking() | Saves a new booking to Room. | Booking |
+| cancelBooking() | Sets a booking's status to CANCELLED and keeps the row. | BookingStatus |
