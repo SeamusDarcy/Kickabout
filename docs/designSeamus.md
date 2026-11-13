@@ -351,3 +351,15 @@ Works out which hours at a venue are free on one date. Pure Kotlin, so it is uni
 | Function | What it does | Data structures |
 |---|---|---|
 | buildSlots() | Returns one slot per opening hour, marked taken if a confirmed booking holds it. | Venue, List<Booking>, Set<Int>, List<Slot> |
+
+### 4.21 SlotCalculatorTest.kt
+
+Unit tests for the free slot rule.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| noBookings_everyHourIsFree() | Checks a venue open 9 to 22 gives 13 slots, all free. | List<Slot> |
+| slotsRunFromOpeningToTheHourBeforeClosing() | Checks the first slot is the opening hour and the last is the hour before closing. | List<Slot> |
+| confirmedBooking_takesOnlyItsHour() | Checks a confirmed booking takes its own hour and leaves the hours either side free. | Booking, List<Slot> |
+| cancelledBooking_leavesHourFree() | Checks a cancelled booking does not block its hour. | Booking, List<Slot> |
+| venueWithNoOpenHours_hasNoSlots() | Checks a venue with equal opening and closing hours gives an empty list. | List<Slot> |
