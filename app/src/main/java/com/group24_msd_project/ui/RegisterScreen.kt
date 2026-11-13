@@ -66,7 +66,7 @@ fun RegisterScreen(onGoToLogin: () -> Unit, onGoToMenu: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(24.dp))
         Button(
-            onClick = {}, // Trigger log in later, UI only for now
+            onClick = onGoToMenu,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Log In")

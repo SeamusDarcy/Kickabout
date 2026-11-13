@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,6 +19,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -34,23 +36,23 @@ fun MainMenuScreen(onGoToLogin: () -> Unit) {
             )
         },
         bottomBar = {
-            BottomAppBar ()
+            NavigationBar()
             {
-                TextButton(onClick = { }, modifier = Modifier.weight(1f)) { Text("Map") }
-                TextButton(onClick = { }, modifier = Modifier.weight(1f)) { Text("Book") }
-                TextButton(onClick = { }, modifier = Modifier.weight(1f)) { Text("Social") }
+                TextButton(onClick = { }, modifier = Modifier.weight(1f), ) { Text("Map", textAlign = TextAlign.Center) }
+                TextButton(onClick = { }, modifier = Modifier.weight(1f)) { Text("Open Games", textAlign = TextAlign.Center) }
+                TextButton(onClick = { }, modifier = Modifier.weight(1f)) { Text("My Bookings", textAlign = TextAlign.Center) }
+                TextButton(onClick = { }, modifier = Modifier.weight(1f)) { Text("Friends", textAlign = TextAlign.Center) }
             }
         }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)   // important, keeps content clear of the bars
+                .padding(innerPadding)
                 .padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // your menu buttons from before
         }
     }
 }
