@@ -138,7 +138,7 @@ Room cannot store lists, so a TypeConverter saves Venue.sports and Booking.playe
 
 AppDatabase is a single Room database holding the venues and bookings tables. It is created once and shared by the whole app, so every screen reads the same data. Screens and ViewModels reach Room only through two repository classes, VenueRepository and BookingRepository. This keeps the storage layer in one place so Firestore sync can be added behind them without changing any screen.
 
-The venues table is filled with 12 starter venues the first time the app runs. Sport names are stored as plain words such as Football and GAA, and venue ids are fixed names such as stoneybatter-astro, so the same venues can be moved to Firestore later without duplicates.
+The venues table is filled with 13 starter venues the first time the app runs. Sport names are stored as plain words such as Football and GAA, and venue ids are fixed names such as stoneybatter-astro, so the same venues can be moved to Firestore later without duplicates.
 
 _Why Room and Firestore together: Firestore holds anything shared between users and gives live updates. Room holds an offline cache and local preferences so the app opens with no signal. The UI reads Room, Firestore keeps Room up to date (Firestore listener -> write to Room -> screens read Room through Flow). Neither alone would give both sharing and offline use._
 
@@ -250,12 +250,12 @@ The Room database for the whole app. It lists the venues and bookings tables, us
 
 ### 4.9 VenueSeeder.kt
 
-Holds the 12 starter venues and adds them to Room the first time the app runs.
+Holds the 13 starter venues and adds them to Room the first time the app runs.
 
 | Function | What it does | Data structures |
 |---|---|---|
 | seedIfEmpty() | Adds the starter venues only if the venues table is empty, so it is safe on every start. | VenueDao, Int |
-| starterVenues() | Builds and returns the list of 12 starter venues. | List<Venue> |
+| starterVenues() | Builds and returns the list of 13 starter venues. | List<Venue> |
 
 ### 4.10 PitchBookingApp.kt
 
@@ -276,6 +276,7 @@ Unit tests for the starter venue data.
 | openingHoursAreValid() | Checks opening and closing hours are inside the day and in order. | List<Venue> |
 | everyVenueHasSportsWithoutCommas() | Checks every venue has a sport and no sport name has a comma. | List<String> |
 | everyVenueIsInTheDublinArea() | Checks every venue's coordinates are around Dublin. | Double |
+| everyOutdoorSportHasAnIndoorVenue() | Checks every sport played outdoors also has an indoor venue, so the rain switch always has an option. | Set<String> |
 
 ### 4.12 VenueRepository.kt
 

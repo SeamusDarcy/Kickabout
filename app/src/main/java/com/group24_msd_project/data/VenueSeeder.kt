@@ -1,7 +1,8 @@
 package com.group24_msd_project.data
 
-// Starter venues for the app. This is demo data not real we just made it up for testing purposes
-// Names are made up and coordinates are approximate for each area.
+// Made up demo venues for the app. Names are generic and coordinates are approximate for each area.
+// Named arguments are used for every field because several fields share a type,
+// so a mix up like latitude and longitude would still compile without them.
 object VenueSeeder {
 
     // Adds the starter venues, but only if the venues table is empty.
@@ -13,140 +14,152 @@ object VenueSeeder {
         }
     }
 
-    // The 12 starter venues. A mix of indoor and outdoor so the rain switch has options.
+    // The 13 starter venues. Every outdoor sport also has an indoor venue, so the rain switch always has options.
     fun starterVenues(): List<Venue> {
         return listOf(
             Venue(
-                "stoneybatter-astro",
-                "Stoneybatter Astro Pitch",
-                listOf("Football"),
-                false,
-                3.3510,
-                -6.2800,
-                "Stoneybatter, Dublin 7",
-                9,
-                22
+                id = "stoneybatter-astro",
+                name = "Stoneybatter Astro Pitch",
+                sports = listOf("Football"),
+                indoor = false,
+                latitude = 53.3510,
+                longitude = -6.2800,
+                address = "Stoneybatter, Dublin 7",
+                openingHour = 9,
+                closingHour = 22
             ),
             Venue(
-                "phoenix-park-gaa",
-                "Phoenix Park GAA Pitch",
-                listOf("GAA"),
-                false,
-                3.3559,
-                -6.3298,
-                "Phoenix Park, Dublin 8",
-                10,
-                20
+                id = "phoenix-park-gaa",
+                name = "Phoenix Park GAA Pitch",
+                sports = listOf("GAA"),
+                indoor = false,
+                latitude = 53.3559,
+                longitude = -6.3298,
+                address = "Phoenix Park, Dublin 8",
+                openingHour = 10,
+                closingHour = 20
             ),
             Venue(
-                "smithfield-courts",
-                "Smithfield Outdoor Courts",
-                listOf("Basketball"),
-                false,
-                3.3480,
-                -6.2780,
-                "Smithfield, Dublin 7",
-                8,
-                21
+                id = "smithfield-courts",
+                name = "Smithfield Outdoor Courts",
+                sports = listOf("Basketball"),
+                indoor = false,
+                latitude = 53.3480,
+                longitude = -6.2780,
+                address = "Smithfield, Dublin 7",
+                openingHour = 8,
+                closingHour = 21
             ),
             Venue(
-                "drumcondra-sports-hall",
-                "Drumcondra Sports Hall",
-                listOf("Basketball", "Badminton", "Futsal"),
-                true,
-                3.3702,
-                -6.2560,
-                "Drumcondra, Dublin 9",
-                7,
-                23
+                id = "drumcondra-sports-hall",
+                name = "Drumcondra Sports Hall",
+                sports = listOf("Basketball", "Badminton", "Futsal"),
+                indoor = true,
+                latitude = 53.3702,
+                longitude = -6.2560,
+                address = "Drumcondra, Dublin 9",
+                openingHour = 7,
+                closingHour = 23
             ),
             Venue(
-                "rathmines-tennis",
-                "Rathmines Tennis Courts",
-                listOf("Tennis"),
-                false,
-                3.3226,
-                -6.2653,
-                "Rathmines, Dublin 6",
-                9,
-                21
+                id = "rathmines-tennis",
+                name = "Rathmines Tennis Courts",
+                sports = listOf("Tennis"),
+                indoor = false,
+                latitude = 53.3226,
+                longitude = -6.2653,
+                address = "Rathmines, Dublin 6",
+                openingHour = 9,
+                closingHour = 21
             ),
             Venue(
-                "ranelagh-indoor",
-                "Ranelagh Indoor Arena",
-                listOf("Football", "Futsal"),
-                true,
-                3.3269,
-                -6.2560,
-                "Ranelagh, Dublin 6",
-                9,
-                23
+                id = "ranelagh-indoor",
+                name = "Ranelagh Indoor Arena",
+                sports = listOf("Football", "Futsal"),
+                indoor = true,
+                latitude = 53.3269,
+                longitude = -6.2560,
+                address = "Ranelagh, Dublin 6",
+                openingHour = 9,
+                closingHour = 23
             ),
             Venue(
-                "clontarf-pitch",
-                "Clontarf Seafront Pitch",
-                listOf("Football"),
-                false,
-                3.3640,
-                -6.2120,
-                "Clontarf, Dublin 3",
-                9,
-                21
+                id = "clontarf-pitch",
+                name = "Clontarf Seafront Pitch",
+                sports = listOf("Football"),
+                indoor = false,
+                latitude = 53.3640,
+                longitude = -6.2120,
+                address = "Clontarf, Dublin 3",
+                openingHour = 9,
+                closingHour = 21
             ),
             Venue(
-                "phibsborough-hall",
-                "Phibsborough Community Hall",
-                listOf("Badminton", "Basketball"),
-                true,
-                3.3600,
-                -6.2740,
-                "Phibsborough, Dublin 7",
-                10,
-                22
+                id = "phibsborough-hall",
+                name = "Phibsborough Community Hall",
+                sports = listOf("Badminton", "Basketball"),
+                indoor = true,
+                latitude = 53.3600,
+                longitude = -6.2740,
+                address = "Phibsborough, Dublin 7",
+                openingHour = 10,
+                closingHour = 22
             ),
             Venue(
-                "blanchardstown-astro",
-                "Blanchardstown Astro Pitch",
-                listOf("Football", "GAA"),
-                false,
-                3.3880,
-                -6.3770,
-                "Blanchardstown, Dublin 15",
-                9,
-                22
+                id = "blanchardstown-astro",
+                name = "Blanchardstown Astro Pitch",
+                sports = listOf("Football", "GAA"),
+                indoor = false,
+                latitude = 53.3880,
+                longitude = -6.3770,
+                address = "Blanchardstown, Dublin 15",
+                openingHour = 9,
+                closingHour = 22
             ),
             Venue(
-                "tallaght-tennis-dome",
-                "Tallaght Tennis Dome",
-                listOf("Tennis"),
-                true,
-                3.2890,
-                -6.3730,
-                "Tallaght, Dublin 24",
-                8,
-                22
+                id = "tallaght-tennis-dome",
+                name = "Tallaght Tennis Dome",
+                sports = listOf("Tennis"),
+                indoor = true,
+                latitude = 53.2890,
+                longitude = -6.3730,
+                address = "Tallaght, Dublin 24",
+                openingHour = 8,
+                closingHour = 22
             ),
             Venue(
-                "dun-laoghaire-pitch",
-                "Dún Laoghaire Seafront Pitch",
-                listOf("Football"),
-                false,
-                3.2940,
-                -6.1350,
-                "Dún Laoghaire, Co. Dublin",
-                9,
-                21
+                id = "dun-laoghaire-pitch",
+                name = "Dún Laoghaire Seafront Pitch",
+                sports = listOf("Football"),
+                indoor = false,
+                latitude = 53.2940,
+                longitude = -6.1350,
+                address = "Dún Laoghaire, Co. Dublin",
+                openingHour = 9,
+                closingHour = 21
             ),
             Venue(
-                "santry-gaa",
-                "Santry GAA Grounds",
-                listOf("GAA"),
-                false,
-                3.3960,
-                -6.2450,
-                "Santry, Dublin 9",
-                10,
-                21
+                id = "santry-gaa",
+                name = "Santry GAA Grounds",
+                sports = listOf("GAA"),
+                indoor = false,
+                latitude = 53.3960,
+                longitude = -6.2450,
+                address = "Santry, Dublin 9",
+                openingHour = 10,
+                closingHour = 21
+            ),
+            // The indoor option for GAA as a backup for rainy day gaa
+            Venue(
+                id = "finglas-indoor-dome",
+                name = "Finglas Indoor Sports Dome",
+                sports = listOf("GAA", "Football"),
+                indoor = true,
+                latitude = 53.3900,
+                longitude = -6.2980,
+                address = "Finglas, Dublin 11",
+                openingHour = 8,
+                closingHour = 22
             )
         )
     }
