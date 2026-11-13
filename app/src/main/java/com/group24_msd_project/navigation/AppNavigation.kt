@@ -32,7 +32,7 @@ fun AppNavigation() {
         composable(Routes.MENU) {
             MainMenuScreen (
                 onGoToLogin = { navController.navigate(Routes.LOGIN) {
-                    popUpTo(Routes.MENU) { inclusive = true }
+                    popUpTo(Routes.LOGIN) { inclusive = true }
                 } }
             )
         }
