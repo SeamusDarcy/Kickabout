@@ -1,0 +1,34 @@
+package com.group24_msd_project.data
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+// The questions the app can ask the bookings table.
+// at runtime room will automatically create the code for all the functions with the actual code needed
+@Dao
+interface BookingDao {
+
+    // Saves a booking. If the id already exists, the old row is replaced, so this also works as an update.
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(booking: Booking)
+
+    // Every booking in the table, soonest first. My Bookings uses this.
+    @Query("SELECT * FROM bookings ORDER BY date ASC, slotHour ASC")
+    fun getAllBookings(): Flow<List<Booking>>
+
+    // Confirmed bookings at one venue on one date. The slot grid disables these hours.
+    @Query("SELECT * FROM bookings WHERE venueId = :venueId AND date = :date AND status = 'CONFIRMED'")
+    fun getConfirmedBookingsForVenueOnDate(venueId: String, date: String): Flow<List<Booking>>
+    // flow working as a stream here, allows update if booking is added
+
+    // Confirmed bookings at one date and hour, at any venue. Used to stop a user booking two places at once.
+    @Query("SELECT * FROM bookings WHERE date = :date AND slotHour = :slotHour AND status = 'CONFIRMED'")
+    suspend fun getConfirmedBookingsAtTime(date: String, slotHour: Int): List<Booking>
+
+    // Changes the status of one booking. Cancel uses this.
+    @Query("UPDATE bookings SET status = :status WHERE id = :bookingId")
+    suspend fun updateStatus(bookingId: String, status: BookingStatus)
+}

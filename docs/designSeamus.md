@@ -134,9 +134,13 @@ Dates are stored as text in the form 2026-12-03. This works on Android 7 (API 24
 
 Each venue has one opening hour and one closing hour, the same every day. Every whole hour in between is a one hour slot, stored as slotHour (19 means 19:00 to 20:00). A slot is free if no Confirmed booking exists for that venue, date and slot.
 
+Room cannot store lists, so a TypeConverter saves Venue.sports and Booking.playerIds as comma separated text and splits them back when reading.
+
+AppDatabase is a single Room database holding the venues and bookings tables. It is created once and shared by the whole app, so every screen reads the same data.
+
 _Why Room and Firestore together: Firestore holds anything shared between users and gives live updates. Room holds an offline cache and local preferences so the app opens with no signal. The UI reads Room, Firestore keeps Room up to date (Firestore listener -> write to Room -> screens read Room through Flow). Neither alone would give both sharing and offline use._
 
-_Security: every Firestore read and write needs an authenticated user, and a user can only write their own user document, their own join requests and bookings they host (firestore.rules is in the repository). Firebase Anonymous Auth gives each user a stable ID with no password. The only personal data held is a chosen username and booking history._
+_Security: every Firestore read and write needs a signed in user, and a user can only write their own user document, their own join requests and bookings they host (firestore.rules is in the repository). Users sign up with an email and password through Firebase Auth, which stores passwords hashed. The app never saves or logs a password and never copies an email into Firestore or Room, so other users only see the chosen username._
 
 ### 3.4 Output
 
@@ -178,8 +182,60 @@ Data class for one pitch or court, and the Room entity for the venues table. Fie
 
 ### 4.2 Booking.kt
 
-Data class for one booking, including the optional open game fields. Fields are listed in section 3.3. It has no functions.
+Data class for one booking, including the optional open game fields, and the Room entity for the bookings table. Fields are listed in section 3.3. It has no functions.
 
 ### 4.3 BookingStatus.kt
 
 Enum with three values: CONFIRMED, CANCELLED and COMPLETED. Used by Booking.status.
+
+### 4.4 Converters.kt
+
+Room TypeConverter that stores a list of strings as one text column.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| listToText() | Joins a list into one comma separated string for Room. | List<String>, String |
+| textToList() | Splits stored text back into a list. Empty text gives an empty list. | String, List<String> |
+
+### 4.5 ConvertersTest.kt
+
+Unit tests for Converters.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| listToText_joinsWithCommas() | Checks a list becomes comma separated text. | List<String>, String |
+| textToList_splitsOnCommas() | Checks text becomes the right list. | String, List<String> |
+| emptyList_staysEmptyAfterRoundTrip() | Checks an empty list is still empty after saving and loading. | List<String> |
+
+### 4.6 VenueDao.kt
+
+Room DAO for the venues table. Room generates the code at build time.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| insertAll() | Saves a list of venues, replacing any with the same id. | List<Venue> |
+| getAllVenues() | Returns all venues by name, and updates when the table changes. | Flow<List<Venue>> |
+| getVenueById() | Returns one venue, or null if not found. | Venue? |
+| countVenues() | Returns how many venues are stored, used to decide if seeding is needed. | Int |
+
+### 4.7 BookingDao.kt
+
+Room DAO for the bookings table. Room generates the code at build time.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| insert() | Saves a booking, replacing any with the same id. | Booking |
+| getAllBookings() | Returns all bookings, soonest first, and updates when the table changes. | Flow<List<Booking>> |
+| getConfirmedBookingsForVenueOnDate() | Returns confirmed bookings at a venue on a date, so taken slots can be disabled. | Flow<List<Booking>> |
+| getConfirmedBookingsAtTime() | Returns confirmed bookings at a date and hour, used to stop two bookings at once. | List<Booking> |
+| updateStatus() | Changes one booking's status, used for cancelling. | String, BookingStatus |
+
+### 4.8 AppDatabase.kt
+
+The Room database for the whole app. It lists the venues and bookings tables, uses the Converters class, and gives out the two DAOs. Only one copy exists at a time.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| venueDao() | Returns the DAO for the venues table. Room generates it. | VenueDao |
+| bookingDao() | Returns the DAO for the bookings table. Room generates it. | BookingDao |
+| getInstance() | Returns the shared database, creating it the first time. | AppDatabase |
