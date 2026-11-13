@@ -91,6 +91,7 @@ fun RegisterScreen(onGoToLogin: () -> Unit) {
     }
 }
 
+// Displays the login screen. Is called by AppNavigation
 @Composable
 fun LoginScreen(onGoToRegister: () -> Unit) {
     var email by remember { mutableStateOf("") }
@@ -137,19 +138,20 @@ fun LoginScreen(onGoToRegister: () -> Unit) {
     }
 }
 
+// Stores the name of each screen
 object Routes {
     const val REGISTER = "register"
     const val LOGIN = "login"
 }
 
-//Create a navigation screen
+//Create a navigation screen that controls what the user sees
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
 
     NavHost(
         navController = navController,
-        startDestination = Routes.REGISTER
+        startDestination = Routes.LOGIN
     ) {
         composable(Routes.REGISTER) {
             RegisterScreen(
