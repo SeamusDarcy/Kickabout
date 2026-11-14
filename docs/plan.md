@@ -5,7 +5,7 @@
 - [In progress] Room: entities, DAOs and the database, holding the offline cache, preferences and booking history
 - [Not started] Firestore: sync, live listeners, and the transaction that stops overfilling
 - [Not started] Auth: email and password sign up, sign in and sign out, username check, password reset
-- [Not started] Booking validation: no double booking, no clashing bookings for one user
+- [In progress] Booking validation: no double booking, no clashing bookings for one user
 - [Not started] Ranking for venues and open games
 - [Not started] Quick Book suggestions, with the reason shown on each
 - [Not started] Weather API, the rain decision and the quiet failure path

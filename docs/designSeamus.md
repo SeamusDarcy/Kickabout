@@ -114,7 +114,7 @@ _One sentence: how a booking flows through all four stages._
 - _Venue ranking: filter by sport and indoor or outdoor, sort by GPS distance, small bonus for preferred sports and slots free soon._
 - _Open game ranking: sort by distance then start time. Hide full and past games._
 - _Quick Book: combine preferences, booking history (most common venue and time) and the next free matching slot. Return the top three, each with its reason, for example "your usual slot, 10 minutes away"._
-- _Double booking: block a slot already taken at that venue. Block a user holding two bookings at the same time._
+- Double booking: two rules are checked against every Confirmed booking at the chosen date and hour. A slot is taken if one of them is at the same venue. A user is already booked if they are the host or a player in one of them, at any venue, so joining an open game counts too. Cancelled bookings never block.
 - _Overfill: block approvals once spots are full. A Firestore transaction stops two users taking the last spot at once._
 - _Weather: the day before an outdoor booking, fetch the forecast at the venue coordinates. If rain probability is above about 60%, send an alert and find the nearest indoor venue for the same sport with a free slot at the same time. One tap moves the booking._
 - _Play habits: most played sport, most used venue and most common slot, calculated from booking history in Room._
@@ -364,3 +364,27 @@ Unit tests for the free slot rule.
 | confirmedBooking_takesOnlyItsHour() | Checks a confirmed booking takes its own hour and leaves the hours either side free. | Booking, List<Slot> |
 | cancelledBooking_leavesHourFree() | Checks a cancelled booking does not block its hour. | Booking, List<Slot> |
 | venueWithNoOpenHours_hasNoSlots() | Checks a venue with equal opening and closing hours gives an empty list. | List<Slot> |
+
+### 4.22 BookingValidator.kt
+
+The two double booking rules. Pure Kotlin, so it is unit tested without a device.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| slotTaken() | Returns true if a confirmed booking already holds this venue at the chosen date and hour. | String, List<Booking>, Boolean |
+| userAlreadyBooked() | Returns true if the user hosts or plays in a confirmed booking at the chosen date and hour, at any venue. | String, List<Booking>, Boolean |
+
+### 4.23 BookingValidatorTest.kt
+
+Unit tests for the double booking rules.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| noBookings_slotIsFree() | Checks an empty list never blocks a slot. | List<Booking> |
+| confirmedBookingAtSameVenue_slotIsTaken() | Checks a confirmed booking at the same venue blocks the slot. | Booking |
+| confirmedBookingAtOtherVenue_slotIsFree() | Checks a booking at a different venue does not block the slot. | Booking |
+| cancelledBookingAtSameVenue_slotIsFree() | Checks a cancelled booking does not block the slot. | Booking |
+| userHostsBookingElsewhere_alreadyBooked() | Checks a user hosting at another venue at that time is blocked. | Booking |
+| userIsPlayerInSomeoneElsesGame_alreadyBooked() | Checks a user who joined another host's game at that time is blocked. | Booking, List<String> |
+| onlyOtherUsersBookings_notAlreadyBooked() | Checks other users' bookings do not block this user. | Booking |
+| userCancelledTheirBooking_notAlreadyBooked() | Checks a user's cancelled booking does not block them. | Booking |
