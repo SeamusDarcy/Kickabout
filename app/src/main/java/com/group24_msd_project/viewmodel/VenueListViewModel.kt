@@ -15,11 +15,13 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
     // as is just kotlin syntax for cast
     private val venueRepository = (application as PitchBookingApp).venueRepository
 
-    // All venues, ordered by name. Empty until Room answers. Filters and ranking come later.
-    val venues: StateFlow<List<Venue>> = venueRepository.getAllVenues()
+    // All venues, ordered by name. Filters and ranking come later.
+    // null means Room has not answered yet, so the screen shows loading.
+    // An empty list means Room answered and there are no venues, so the screen shows the empty state.
+    val venues: StateFlow<List<Venue>?> = venueRepository.getAllVenues()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
+            initialValue = null
         )
 }
