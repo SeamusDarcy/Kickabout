@@ -114,7 +114,7 @@ _One sentence: how a booking flows through all four stages._
 - _Venue ranking: filter by sport and indoor or outdoor, sort by GPS distance, small bonus for preferred sports and slots free soon._
 - _Open game ranking: sort by distance then start time. Hide full and past games._
 - _Quick Book: combine preferences, booking history (most common venue and time) and the next free matching slot. Return the top three, each with its reason, for example "your usual slot, 10 minutes away"._
-- Double booking: two rules are checked against every Confirmed booking at the chosen date and hour. A slot is taken if one of them is at the same venue. A user is already booked if they are the host or a player in one of them, at any venue, so joining an open game counts too. Cancelled bookings never block.
+- Double booking: two rules are checked against every Confirmed booking at the chosen date and hour. A slot is taken if one of them is at the same venue. A user is already booked if they are the host or a player in one of them, at any venue, so joining an open game counts too. Cancelled bookings never block. The slot rule is checked first, and the booking is only saved if both rules pass. An open game is saved with one filled spot, the host.
 - _Overfill: block approvals once spots are full. A Firestore transaction stops two users taking the last spot at once._
 - _Weather: the day before an outdoor booking, fetch the forecast at the venue coordinates. If rain probability is above about 60%, send an alert and find the nearest indoor venue for the same sport with a free slot at the same time. One tap moves the booking._
 - _Play habits: most played sport, most used venue and most common slot, calculated from booking history in Room._
@@ -160,7 +160,7 @@ _Notifications caused by another user come from a Firestore listener that raises
 
 _Screen states: every screen shows a progress indicator while loading, plus empty and error states (location refused, no venues nearby, no free slots, no open games, no bookings, no friends, slot taken while deciding, no network on confirm). Offline, screens read cached data from Room and network actions show a snackbar._
 
-The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. A booking attempt returns a BookingResult value (SUCCESS, SLOT_TAKEN or ALREADY_HAS_BOOKING), so the screen can show a clear message for each case from strings.xml.
+The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. A booking attempt returns a BookingResult: Success, SlotTaken or AlreadyHasBooking. Success carries the saved booking so the Confirmation screen can show its details. The other two each map to their own message in strings.xml.
 
 ### 3.5 External APIs
 
@@ -175,6 +175,8 @@ The venue list starts as null rather than an empty list. Null means Room has not
 ### 3.6 Limitations and changes from the plan
 
 - Venue data is demo data we seeded ourselves. Names are generic and locations are approximate, because the app is the booking system and there is no real venue system to connect to.
+- The milestone plan described the booking result as a simple list of outcomes. It became a sealed class so a successful result can carry the saved booking to the Confirmation screen.
+- Booking validation checks then saves as two steps. On one phone with Room this is safe, because one user books one slot at a time. When bookings are shared through Firestore, the save will move into a transaction so two users cannot take the same slot at once.
 
 
 ---
@@ -302,7 +304,7 @@ The only way the app reads and changes bookings. It wraps BookingDao.
 
 ### 4.14 BookingResult.kt
 
-An enum of the possible outcomes of a booking attempt. It has no functions.
+A sealed class of the possible outcomes of a booking attempt: Success holding the saved Booking, SlotTaken and AlreadyHasBooking. A sealed class was chosen over an enum so Success can carry data. It has no functions.
 
 ### 4.15 Slot.kt
 
@@ -333,7 +335,7 @@ Handles a booking attempt for the Booking and Confirmation screens.
 
 | Function | What it does | Data structures |
 |---|---|---|
-| bookSlot() | Builds a confirmed booking, saves it through the repository and reports the result. | Booking, StateFlow<BookingResult?> |
+| bookSlot() | Fetches the confirmed bookings at that date and hour, checks the slot and user clash rules, then saves a confirmed booking if both pass. Open games start with the host in one spot. Reports Success, SlotTaken or AlreadyHasBooking. | List<Booking>, Booking, StateFlow<BookingResult?> |
 | clearResult() | Resets the result after the screen has shown it. | StateFlow<BookingResult?> |
 
 ### 4.19 MyBookingsViewModel.kt
