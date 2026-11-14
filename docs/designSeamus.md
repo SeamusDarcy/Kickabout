@@ -110,11 +110,11 @@ _One sentence: how a booking flows through all four stages._
 
 ### 3.2 Processing
 
-- Free slots: every whole hour between a venue's opening and closing hour is a slot. A slot is taken if a Confirmed booking holds it for that venue and date. Cancelled bookings free the slot again.
+- Free slots: every whole hour between a venue's opening and closing hour is a slot. A slot is taken if a Confirmed booking holds it for that venue and date. Cancelled bookings free the slot again. A slot is also not free once its hour has started, or if its date is before today. Dates are year first text, so a plain text comparison gives date order.
 - _Venue ranking: filter by sport and indoor or outdoor, sort by GPS distance, small bonus for preferred sports and slots free soon._
 - _Open game ranking: sort by distance then start time. Hide full and past games._
 - _Quick Book: combine preferences, booking history (most common venue and time) and the next free matching slot. Return the top three, each with its reason, for example "your usual slot, 10 minutes away"._
-- _Double booking: block a slot already taken at that venue. Block a user holding two bookings at the same time._
+- Double booking: two rules are checked against every Confirmed booking at the chosen date and hour. A slot is taken if one of them is at the same venue. A user is already booked if they are the host or a player in one of them, at any venue, so joining an open game counts too. Cancelled bookings never block. Before either rule, a slot that has already started is refused. Then the slot rule is checked, and the booking is only saved if both rules pass. An open game is saved with one filled spot, the host.
 - _Overfill: block approvals once spots are full. A Firestore transaction stops two users taking the last spot at once._
 - _Weather: the day before an outdoor booking, fetch the forecast at the venue coordinates. If rain probability is above about 60%, send an alert and find the nearest indoor venue for the same sport with a free slot at the same time. One tap moves the booking._
 - _Play habits: most played sport, most used venue and most common slot, calculated from booking history in Room._
@@ -160,7 +160,7 @@ _Notifications caused by another user come from a Firestore listener that raises
 
 _Screen states: every screen shows a progress indicator while loading, plus empty and error states (location refused, no venues nearby, no free slots, no open games, no bookings, no friends, slot taken while deciding, no network on confirm). Offline, screens read cached data from Room and network actions show a snackbar._
 
-The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. A booking attempt returns a BookingResult value (SUCCESS, SLOT_TAKEN or ALREADY_HAS_BOOKING), so the screen can show a clear message for each case from strings.xml.
+The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml.
 
 ### 3.5 External APIs
 
@@ -175,6 +175,9 @@ The venue list starts as null rather than an empty list. Null means Room has not
 ### 3.6 Limitations and changes from the plan
 
 - Venue data is demo data we seeded ourselves. Names are generic and locations are approximate, because the app is the booking system and there is no real venue system to connect to.
+- The milestone plan described the booking result as a simple list of outcomes. It became a sealed class so a successful result can carry the saved booking to the Confirmation screen.
+- Booking validation checks then saves as two steps. On one phone with Room this is safe, because one user books one slot at a time. When bookings are shared through Firestore, the save will move into a transaction so two users cannot take the same slot at once.
+- The slot grid works out which hours have started when the bookings change, not every minute. If Venue Detail stays open past the hour, a slot that has just started still looks free until the screen reloads. bookSlot checks the time again, so it is refused with a clear message. The current time comes from the phone clock.
 
 
 ---
@@ -302,7 +305,7 @@ The only way the app reads and changes bookings. It wraps BookingDao.
 
 ### 4.14 BookingResult.kt
 
-An enum of the possible outcomes of a booking attempt. It has no functions.
+A sealed class of the possible outcomes of a booking attempt: Success holding the saved Booking, SlotTaken, AlreadyHasBooking and SlotInPast. A sealed class was chosen over an enum so Success can carry data. It has no functions.
 
 ### 4.15 Slot.kt
 
@@ -324,7 +327,7 @@ Holds the selected venue and its slots for the Venue Detail screen.
 |---|---|---|
 | loadVenue() | Loads one venue by id into the venue property, then starts watching its slots. | StateFlow<Venue?> |
 | selectDate() | Stores the date the user is looking at, then restarts the slot watch for that date. | StateFlow<String> |
-| watchSlots() | Private. Once both venue and date are set, cancels any old watch and collects the confirmed bookings for that venue and date, rebuilding the slots on every change. | Job?, Flow<List<Booking>> |
+| watchSlots() | Private. Once both venue and date are set, cancels any old watch and collects the confirmed bookings for that venue and date, rebuilding the slots with the current date and hour on every change. | Job?, Flow<List<Booking>> |
 | slots (property) | Live list of the hourly slots for the selected venue and date, each free or taken. | StateFlow<List<Slot>> |
 
 ### 4.18 BookingViewModel.kt
@@ -333,7 +336,7 @@ Handles a booking attempt for the Booking and Confirmation screens.
 
 | Function | What it does | Data structures |
 |---|---|---|
-| bookSlot() | Builds a confirmed booking, saves it through the repository and reports the result. | Booking, StateFlow<BookingResult?> |
+| bookSlot() | Refuses a slot that has already started, then fetches the confirmed bookings at that date and hour, checks the slot and user clash rules, and saves a confirmed booking if both pass. Open games start with the host in one spot. Reports Success, SlotTaken, AlreadyHasBooking or SlotInPast. | List<Booking>, Booking, StateFlow<BookingResult?> |
 | clearResult() | Resets the result after the screen has shown it. | StateFlow<BookingResult?> |
 
 ### 4.19 MyBookingsViewModel.kt
@@ -351,7 +354,7 @@ Works out which hours at a venue are free on one date. Pure Kotlin, so it is uni
 
 | Function | What it does | Data structures |
 |---|---|---|
-| buildSlots() | Returns one slot per opening hour, marked taken if a confirmed booking holds it. | Venue, List<Booking>, Set<Int>, List<Slot> |
+| buildSlots() | Returns one slot per opening hour on the chosen date, not free if a confirmed booking holds it or the hour has already started. | Venue, String, List<Booking>, Set<Int>, List<Slot> |
 
 ### 4.21 SlotCalculatorTest.kt
 
@@ -364,3 +367,53 @@ Unit tests for the free slot rule.
 | confirmedBooking_takesOnlyItsHour() | Checks a confirmed booking takes its own hour and leaves the hours either side free. | Booking, List<Slot> |
 | cancelledBooking_leavesHourFree() | Checks a cancelled booking does not block its hour. | Booking, List<Slot> |
 | venueWithNoOpenHours_hasNoSlots() | Checks a venue with equal opening and closing hours gives an empty list. | List<Slot> |
+| today_hoursAlreadyStartedAreNotFree() | Checks that today, hours up to the current hour are not free and later hours are. | List<Slot> |
+| earlierDate_noHourIsFree() | Checks every slot on a date before today is not free. | List<Slot> |
+
+### 4.22 BookingValidator.kt
+
+The two double booking rules. Pure Kotlin, so it is unit tested without a device.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| slotTaken() | Returns true if a confirmed booking already holds this venue at the chosen date and hour. | String, List<Booking>, Boolean |
+| userAlreadyBooked() | Returns true if the user hosts or plays in a confirmed booking at the chosen date and hour, at any venue. | String, List<Booking>, Boolean |
+
+### 4.23 BookingValidatorTest.kt
+
+Unit tests for the double booking rules.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| noBookings_slotIsFree() | Checks an empty list never blocks a slot. | List<Booking> |
+| confirmedBookingAtSameVenue_slotIsTaken() | Checks a confirmed booking at the same venue blocks the slot. | Booking |
+| confirmedBookingAtOtherVenue_slotIsFree() | Checks a booking at a different venue does not block the slot. | Booking |
+| cancelledBookingAtSameVenue_slotIsFree() | Checks a cancelled booking does not block the slot. | Booking |
+| userHostsBookingElsewhere_alreadyBooked() | Checks a user hosting at another venue at that time is blocked. | Booking |
+| userIsPlayerInSomeoneElsesGame_alreadyBooked() | Checks a user who joined another host's game at that time is blocked. | Booking, List<String> |
+| onlyOtherUsersBookings_notAlreadyBooked() | Checks other users' bookings do not block this user. | Booking |
+| userCancelledTheirBooking_notAlreadyBooked() | Checks a user's cancelled booking does not block them. | Booking |
+
+### 4.24 DateTimeHelper.kt
+
+Helpers for the current date and hour, and the rule for a slot that has already started. Uses SimpleDateFormat and Calendar because java.time needs API 26.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| todayAsText() | Returns today's date as year first text, for example 2026-11-14. | String |
+| currentHour() | Returns the current hour on a 24 hour clock. | Int |
+| slotHasStarted() | Returns true if the date is before today, or is today and the slot hour is not after the current hour. | String, Int, Boolean |
+
+### 4.25 DateTimeHelperTest.kt
+
+Unit tests for the started slot rule and the date format.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| earlierDate_hasStarted() | Checks a slot on yesterday's date has started. | String |
+| laterDate_hasNotStarted() | Checks a slot on tomorrow's date has not started. | String |
+| todayEarlierHour_hasStarted() | Checks an earlier hour today has started. | Int |
+| todayCurrentHour_hasStarted() | Checks the hour that is in progress counts as started. | Int |
+| todayLaterHour_hasNotStarted() | Checks a later hour today has not started. | Int |
+| earlierDateInLaterMonth_comparesAsDateNotNumber() | Checks 31 October counts as before 1 November in text comparison. | String |
+| todayAsText_isYearFirstWithDashes() | Checks today's date matches the yyyy-MM-dd pattern. | String, Regex |

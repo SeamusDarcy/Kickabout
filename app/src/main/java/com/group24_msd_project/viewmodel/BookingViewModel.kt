@@ -7,6 +7,8 @@ import com.group24_msd_project.PitchBookingApp
 import com.group24_msd_project.data.Booking
 import com.group24_msd_project.data.BookingResult
 import com.group24_msd_project.data.BookingStatus
+import com.group24_msd_project.util.BookingValidator
+import com.group24_msd_project.util.DateTimeHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -21,21 +23,54 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
     private val _bookingResult = MutableStateFlow<BookingResult?>(null)
     val bookingResult: StateFlow<BookingResult?> = _bookingResult
 
-    // No validation yet, so this always succeeds. The booking validation step adds the checks.
-    fun bookSlot(venueId: String, date: String, slotHour: Int, sport: String) {
+    // Checks the slot has not started and the two double booking rules, then saves the booking if all pass.
+    // openGame and totalSpots have defaults, so a normal private booking only needs the first four.
+    fun bookSlot(
+        venueId: String,
+        date: String,
+        slotHour: Int,
+        sport: String,
+        openGame: Boolean = false,
+        totalSpots: Int = 0
+    ) {
         viewModelScope.launch {
-            val booking = Booking(
-                id = UUID.randomUUID().toString(),
-                venueId = venueId,
-                hostId = TEMP_USER_ID,
-                sport = sport,
+            // One query gives every confirmed booking at this date and hour, at any venue. Both rules use it.
+            val bookingsAtTime = bookingRepository.getConfirmedBookingsAtTime(date, slotHour)
+
+            // Checked first. The grid already disables started hours, but the screen may have been open past the hour.
+            val started = DateTimeHelper.slotHasStarted(
                 date = date,
                 slotHour = slotHour,
-                status = BookingStatus.CONFIRMED,
-                playerIds = listOf(TEMP_USER_ID)
+                today = DateTimeHelper.todayAsText(),
+                currentHour = DateTimeHelper.currentHour()
             )
-            bookingRepository.insertBooking(booking)
-            _bookingResult.value = BookingResult.SUCCESS
+
+            if (started) {
+                _bookingResult.value = BookingResult.SlotInPast
+            } else if (BookingValidator.slotTaken(venueId, bookingsAtTime)) {
+                _bookingResult.value = BookingResult.SlotTaken
+            } else if (BookingValidator.userAlreadyBooked(TEMP_USER_ID, bookingsAtTime)) {
+                _bookingResult.value = BookingResult.AlreadyHasBooking
+            } else {
+                // The host takes the first spot of an open game. A private booking does not use spots.
+                val filledSpots = if (openGame) 1 else 0
+
+                val booking = Booking(
+                    id = UUID.randomUUID().toString(),
+                    venueId = venueId,
+                    hostId = TEMP_USER_ID,
+                    sport = sport,
+                    date = date,
+                    slotHour = slotHour,
+                    status = BookingStatus.CONFIRMED,
+                    openGame = openGame,
+                    totalSpots = totalSpots,
+                    filledSpots = filledSpots,
+                    playerIds = listOf(TEMP_USER_ID)
+                )
+                bookingRepository.insertBooking(booking)
+                _bookingResult.value = BookingResult.Success(booking)
+            }
         }
     }
 
