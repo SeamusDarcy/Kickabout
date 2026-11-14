@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.group24_msd_project.PitchBookingApp
 import com.group24_msd_project.data.Slot
 import com.group24_msd_project.data.Venue
+import com.group24_msd_project.util.DateTimeHelper
 import com.group24_msd_project.util.SlotCalculator
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,7 +61,14 @@ class VenueDetailViewModel(application: Application) : AndroidViewModel(applicat
 
         slotsJob = viewModelScope.launch {
             bookingRepository.getConfirmedBookingsForVenueOnDate(venue.id, date).collect { bookings ->
-                _slots.value = SlotCalculator.buildSlots(venue, bookings)
+                // "Now" is read each time the bookings change, so hours that have started show as not free
+                _slots.value = SlotCalculator.buildSlots(
+                    venue = venue,
+                    date = date,
+                    bookings = bookings,
+                    today = DateTimeHelper.todayAsText(),
+                    currentHour = DateTimeHelper.currentHour()
+                )
             }
         }
     }
