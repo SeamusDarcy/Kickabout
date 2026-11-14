@@ -322,9 +322,10 @@ Holds the selected venue and its slots for the Venue Detail screen.
 
 | Function | What it does | Data structures |
 |---|---|---|
-| loadVenue() | Loads one venue by id into the venue property. | StateFlow<Venue?> |
-| selectDate() | Stores the date the user is looking at. | StateFlow<String> |
-| slots (property) | Will list the hourly slots with free or taken. Empty until the free slot logic is added. | StateFlow<List<Slot>> |
+| loadVenue() | Loads one venue by id into the venue property, then starts watching its slots. | StateFlow<Venue?> |
+| selectDate() | Stores the date the user is looking at, then restarts the slot watch for that date. | StateFlow<String> |
+| watchSlots() | Private. Once both venue and date are set, cancels any old watch and collects the confirmed bookings for that venue and date, rebuilding the slots on every change. | Job?, Flow<List<Booking>> |
+| slots (property) | Live list of the hourly slots for the selected venue and date, each free or taken. | StateFlow<List<Slot>> |
 
 ### 4.18 BookingViewModel.kt
 
