@@ -1,9 +1,15 @@
 package com.group24_msd_project.data
 
-// What happened when the user tried to book. The screen turns each value into a message from strings.xml.
-// Validation will add more values later if needed.
-enum class BookingResult {
-    SUCCESS,
-    SLOT_TAKEN,
-    ALREADY_HAS_BOOKING
+// What happened when the user tried to book. The screen turns each case into a message from strings.xml.
+// A sealed class, not an enum, so Success can carry the saved booking for the Confirmation screen.
+sealed class BookingResult {
+
+    // The booking was saved. Holds it so the Confirmation screen can show the details.
+    data class Success(val booking: Booking) : BookingResult()
+
+    // Someone already has this venue at this date and hour.
+    data object SlotTaken : BookingResult()
+
+    // This user already has a booking somewhere else at this date and hour.
+    data object AlreadyHasBooking : BookingResult()
 }
