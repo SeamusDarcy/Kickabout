@@ -1,0 +1,51 @@
+package com.group24_msd_project.util
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+// Tests for the "has this slot already started" rule, plus the format of today's date.
+class DateTimeHelperTest {
+
+    // Pretend it is 14 November 2026 at 15:30, so the current hour is 15
+    private val today = "2026-11-14"
+    private val currentHour = 15
+
+    @Test
+    fun earlierDate_hasStarted() {
+        assertTrue(DateTimeHelper.slotHasStarted("2026-11-13", 20, today, currentHour))
+    }
+
+    @Test
+    fun laterDate_hasNotStarted() {
+        assertFalse(DateTimeHelper.slotHasStarted("2026-11-15", 9, today, currentHour))
+    }
+
+    @Test
+    fun todayEarlierHour_hasStarted() {
+        assertTrue(DateTimeHelper.slotHasStarted(today, 14, today, currentHour))
+    }
+
+    @Test
+    fun todayCurrentHour_hasStarted() {
+        // At 15:30 the 15:00 slot is half over, so it cannot be booked
+        assertTrue(DateTimeHelper.slotHasStarted(today, 15, today, currentHour))
+    }
+
+    @Test
+    fun todayLaterHour_hasNotStarted() {
+        assertFalse(DateTimeHelper.slotHasStarted(today, 16, today, currentHour))
+    }
+
+    @Test
+    fun earlierDateInLaterMonth_comparesAsDateNotNumber() {
+        // "2026-10-31" is before "2026-11-01" even though 31 is bigger than 01
+        assertTrue(DateTimeHelper.slotHasStarted("2026-10-31", 20, "2026-11-01", 9))
+    }
+
+    @Test
+    fun todayAsText_isYearFirstWithDashes() {
+        val text = DateTimeHelper.todayAsText()
+        assertTrue("Got $text", text.matches(Regex("\\d{4}-\\d{2}-\\d{2}")))
+    }
+}
