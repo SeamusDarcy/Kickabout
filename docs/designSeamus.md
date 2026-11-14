@@ -160,7 +160,7 @@ _Notifications caused by another user come from a Firestore listener that raises
 
 _Screen states: every screen shows a progress indicator while loading, plus empty and error states (location refused, no venues nearby, no free slots, no open games, no bookings, no friends, slot taken while deciding, no network on confirm). Offline, screens read cached data from Room and network actions show a snackbar._
 
-Lists start empty and fill when Room answers. A booking attempt returns a BookingResult value (SUCCESS, SLOT_TAKEN or ALREADY_HAS_BOOKING), so the screen can show a clear message for each case from strings.xml.
+The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. A booking attempt returns a BookingResult value (SUCCESS, SLOT_TAKEN or ALREADY_HAS_BOOKING), so the screen can show a clear message for each case from strings.xml.
 
 ### 3.5 External APIs
 
@@ -314,7 +314,7 @@ Holds the venue list for the map and list screens.
 
 | Function | What it does | Data structures |
 |---|---|---|
-| venues (property) | Exposes all venues as a live list that the screen watches. | StateFlow<List<Venue>> |
+| venues (property) | Exposes all venues as a live list that the screen watches. Starts as null while Room loads, then holds the list, which may be empty. | StateFlow<List<Venue>?> |
 
 ### 4.17 VenueDetailViewModel.kt
 
