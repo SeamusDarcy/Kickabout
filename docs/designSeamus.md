@@ -110,6 +110,7 @@ _One sentence: how a booking flows through all four stages._
 
 ### 3.2 Processing
 
+- Free slots: every whole hour between a venue's opening and closing hour is a slot. A slot is taken if a Confirmed booking holds it for that venue and date. Cancelled bookings free the slot again.
 - _Venue ranking: filter by sport and indoor or outdoor, sort by GPS distance, small bonus for preferred sports and slots free soon._
 - _Open game ranking: sort by distance then start time. Hide full and past games._
 - _Quick Book: combine preferences, booking history (most common venue and time) and the next free matching slot. Return the top three, each with its reason, for example "your usual slot, 10 minutes away"._
@@ -159,7 +160,7 @@ _Notifications caused by another user come from a Firestore listener that raises
 
 _Screen states: every screen shows a progress indicator while loading, plus empty and error states (location refused, no venues nearby, no free slots, no open games, no bookings, no friends, slot taken while deciding, no network on confirm). Offline, screens read cached data from Room and network actions show a snackbar._
 
-Lists start empty and fill when Room answers. A booking attempt returns a BookingResult value (SUCCESS, SLOT_TAKEN or ALREADY_HAS_BOOKING), so the screen can show a clear message for each case from strings.xml.
+The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. A booking attempt returns a BookingResult value (SUCCESS, SLOT_TAKEN or ALREADY_HAS_BOOKING), so the screen can show a clear message for each case from strings.xml.
 
 ### 3.5 External APIs
 
@@ -313,7 +314,7 @@ Holds the venue list for the map and list screens.
 
 | Function | What it does | Data structures |
 |---|---|---|
-| venues (property) | Exposes all venues as a live list that the screen watches. | StateFlow<List<Venue>> |
+| venues (property) | Exposes all venues as a live list that the screen watches. Starts as null while Room loads, then holds the list, which may be empty. | StateFlow<List<Venue>?> |
 
 ### 4.17 VenueDetailViewModel.kt
 
@@ -321,9 +322,10 @@ Holds the selected venue and its slots for the Venue Detail screen.
 
 | Function | What it does | Data structures |
 |---|---|---|
-| loadVenue() | Loads one venue by id into the venue property. | StateFlow<Venue?> |
-| selectDate() | Stores the date the user is looking at. | StateFlow<String> |
-| slots (property) | Will list the hourly slots with free or taken. Empty until the free slot logic is added. | StateFlow<List<Slot>> |
+| loadVenue() | Loads one venue by id into the venue property, then starts watching its slots. | StateFlow<Venue?> |
+| selectDate() | Stores the date the user is looking at, then restarts the slot watch for that date. | StateFlow<String> |
+| watchSlots() | Private. Once both venue and date are set, cancels any old watch and collects the confirmed bookings for that venue and date, rebuilding the slots on every change. | Job?, Flow<List<Booking>> |
+| slots (property) | Live list of the hourly slots for the selected venue and date, each free or taken. | StateFlow<List<Slot>> |
 
 ### 4.18 BookingViewModel.kt
 
@@ -342,3 +344,23 @@ Holds the user's bookings for the My Bookings screen.
 |---|---|---|
 | bookings (property) | Exposes every stored booking as a live list. | StateFlow<List<Booking>> |
 | cancelBooking() | Cancels a booking through the repository. | String |
+
+### 4.20 SlotCalculator.kt
+
+Works out which hours at a venue are free on one date. Pure Kotlin, so it is unit tested without a device.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| buildSlots() | Returns one slot per opening hour, marked taken if a confirmed booking holds it. | Venue, List<Booking>, Set<Int>, List<Slot> |
+
+### 4.21 SlotCalculatorTest.kt
+
+Unit tests for the free slot rule.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| noBookings_everyHourIsFree() | Checks a venue open 9 to 22 gives 13 slots, all free. | List<Slot> |
+| slotsRunFromOpeningToTheHourBeforeClosing() | Checks the first slot is the opening hour and the last is the hour before closing. | List<Slot> |
+| confirmedBooking_takesOnlyItsHour() | Checks a confirmed booking takes its own hour and leaves the hours either side free. | Booking, List<Slot> |
+| cancelledBooking_leavesHourFree() | Checks a cancelled booking does not block its hour. | Booking, List<Slot> |
+| venueWithNoOpenHours_hasNoSlots() | Checks a venue with equal opening and closing hours gives an empty list. | List<Slot> |
