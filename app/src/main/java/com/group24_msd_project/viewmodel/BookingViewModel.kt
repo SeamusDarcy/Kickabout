@@ -8,6 +8,7 @@ import com.group24_msd_project.data.Booking
 import com.group24_msd_project.data.BookingResult
 import com.group24_msd_project.data.BookingStatus
 import com.group24_msd_project.util.BookingValidator
+import com.group24_msd_project.util.DateTimeHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -22,7 +23,7 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
     private val _bookingResult = MutableStateFlow<BookingResult?>(null)
     val bookingResult: StateFlow<BookingResult?> = _bookingResult
 
-    // Checks the two double booking rules, then saves the booking if both pass.
+    // Checks the slot has not started and the two double booking rules, then saves the booking if all pass.
     // openGame and totalSpots have defaults, so a normal private booking only needs the first four.
     fun bookSlot(
         venueId: String,
@@ -36,7 +37,17 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
             // One query gives every confirmed booking at this date and hour, at any venue. Both rules use it.
             val bookingsAtTime = bookingRepository.getConfirmedBookingsAtTime(date, slotHour)
 
-            if (BookingValidator.slotTaken(venueId, bookingsAtTime)) {
+            // Checked first. The grid already disables started hours, but the screen may have been open past the hour.
+            val started = DateTimeHelper.slotHasStarted(
+                date = date,
+                slotHour = slotHour,
+                today = DateTimeHelper.todayAsText(),
+                currentHour = DateTimeHelper.currentHour()
+            )
+
+            if (started) {
+                _bookingResult.value = BookingResult.SlotInPast
+            } else if (BookingValidator.slotTaken(venueId, bookingsAtTime)) {
                 _bookingResult.value = BookingResult.SlotTaken
             } else if (BookingValidator.userAlreadyBooked(TEMP_USER_ID, bookingsAtTime)) {
                 _bookingResult.value = BookingResult.AlreadyHasBooking

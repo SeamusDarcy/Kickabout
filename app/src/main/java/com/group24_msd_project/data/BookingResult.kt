@@ -12,4 +12,7 @@ sealed class BookingResult {
 
     // This user already has a booking somewhere else at this date and hour.
     data object AlreadyHasBooking : BookingResult()
+
+    // The slot has already started or is on an earlier date, so it can no longer be booked.
+    data object SlotInPast : BookingResult()
 }
