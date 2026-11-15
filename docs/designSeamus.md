@@ -161,7 +161,7 @@ _Notifications caused by another user come from a Firestore listener that raises
 
 _Screen states: every screen shows a progress indicator while loading, plus empty and error states (location refused, no venues nearby, no free slots, no open games, no bookings, no friends, slot taken while deciding, no network on confirm). Offline, screens read cached data from Room and network actions show a snackbar._
 
-The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml.
+The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml.
 
 ### 3.5 External APIs
 
@@ -179,6 +179,7 @@ The venue list starts as null rather than an empty list. Null means Room has not
 - The milestone plan described the booking result as a simple list of outcomes. It became a sealed class so a successful result can carry the saved booking to the Confirmation screen.
 - Booking validation checks then saves as two steps. On one phone with Room this is safe, because one user books one slot at a time. When bookings are shared through Firestore, the save will move into a transaction so two users cannot take the same slot at once.
 - The slot grid works out which hours have started when the bookings change, not every minute. If Venue Detail stays open past the hour, a slot that has just started still looks free until the screen reloads. bookSlot checks the time again, so it is refused with a clear message. The current time comes from the phone clock.
+- My Bookings sorts bookings into Upcoming and Past when the bookings or venues change, not on a timer. If the screen stays open as a game ends, that card moves to Past the next time the data changes or the screen is opened again.
 
 
 ---
@@ -342,12 +343,14 @@ Handles a booking attempt for the Booking and Confirmation screens.
 
 ### 4.19 MyBookingsViewModel.kt
 
-Holds the user's bookings for the My Bookings screen.
+Holds the Upcoming and Past lists for the My Bookings screen, each card carrying its venue name.
 
 | Function | What it does | Data structures |
 |---|---|---|
-| bookings (property) | Exposes every stored booking as a live list. | StateFlow<List<Booking>> |
-| cancelBooking() | Cancels a booking through the repository. | String |
+| cards (private property) | Combines the live bookings and venues tables and pairs each booking with its venue name. Runs again when either table changes. | Flow<List<Booking>>, Flow<List<Venue>>, Flow<List<BookingWithVenueName>> |
+| upcoming (property) | Maps the cards to confirmed bookings that have not ended, soonest first. Starts as null while Room loads. | StateFlow<List<BookingWithVenueName>?> |
+| past (property) | Maps the cards to ended, cancelled and completed bookings, newest first. Starts as null while Room loads. | StateFlow<List<BookingWithVenueName>?> |
+| cancelBooking() | Cancels a booking through the repository. The lists update by themselves because they read Room live. | String |
 
 ### 4.20 SlotCalculator.kt
 
