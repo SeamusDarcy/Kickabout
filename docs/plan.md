@@ -27,6 +27,6 @@
 ## Both
 
 - [Not started] Notifications
-- [Not started] Testing
+- [In progress] Testing
 - [Not started] Documentation entries as each file is finished
 - [In progress] Continuous commits from the first week to the last

@@ -434,3 +434,25 @@ Builds the Upcoming and Past lists for My Bookings. Pure Kotlin, so it is unit t
 | upcoming() | Returns the confirmed bookings that have not ended, soonest first. | List<BookingWithVenueName> |
 | past() | Returns every booking that has ended or is not confirmed, newest first. | List<BookingWithVenueName> |
 | soonestFirst() | Private. Sorts bookings by date, then by hour. | List<BookingWithVenueName>, Comparator |
+
+### 4.28 BookingListsTest.kt
+
+Unit tests for venue names and the Upcoming and Past rules. Every test uses a fixed "now" of 15 November 2026 at 15:30.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| card() | Private helper. Builds a test booking card with only the id, date, hour and status set. | Booking, BookingWithVenueName |
+| addVenueNames_matchesEachBookingToItsVenue() | Checks each booking gets its own venue's name and keeps its order. | List<Venue>, List<Booking> |
+| addVenueNames_missingVenue_usesVenueId() | Checks a booking whose venue is missing shows the venue id. | List<Booking> |
+| addVenueNames_noBookings_givesEmptyList() | Checks no bookings gives an empty list. | List<BookingWithVenueName> |
+| earlierDate_hasPassed() | Checks a slot on an earlier date has passed. | String |
+| laterDate_hasNotPassed() | Checks a slot on a later date has not passed. | String |
+| todayEarlierHour_hasPassed() | Checks a slot that ended earlier today has passed. | Int |
+| todayCurrentHour_hasNotPassed() | Checks a game in progress has not passed, unlike the started slot rule. | Int |
+| upcoming_confirmedFutureBookings_soonestFirst() | Checks future confirmed bookings come back sorted by date, then hour. | List<BookingWithVenueName> |
+| upcoming_leavesOutCancelledBooking() | Checks a cancelled booking is not upcoming. | BookingWithVenueName |
+| upcoming_leavesOutBookingThatHasEnded() | Checks a booking that has ended is not upcoming. | BookingWithVenueName |
+| upcoming_keepsGameInProgress() | Checks a game in progress stays upcoming. | BookingWithVenueName |
+| past_endedAndCancelledBookings_newestFirst() | Checks ended and cancelled bookings come back newest first. | List<BookingWithVenueName> |
+| past_leavesOutConfirmedFutureBooking() | Checks a confirmed future booking is not in Past. | BookingWithVenueName |
+| everyBookingLandsInExactlyOneList() | Checks a mix of five bookings splits into two upcoming and three past with no overlap. | List<BookingWithVenueName> |
