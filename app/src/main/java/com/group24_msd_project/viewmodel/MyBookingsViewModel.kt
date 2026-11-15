@@ -4,23 +4,53 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.group24_msd_project.PitchBookingApp
-import com.group24_msd_project.data.Booking
+import com.group24_msd_project.data.BookingWithVenueName
+import com.group24_msd_project.util.BookingLists
+import com.group24_msd_project.util.DateTimeHelper
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-// Data for the My Bookings screen.
+// Data for the My Bookings screen: an Upcoming tab and a Past tab.
 class MyBookingsViewModel(application: Application) : AndroidViewModel(application) {
 
     private val bookingRepository = (application as PitchBookingApp).bookingRepository
+    private val venueRepository = (application as PitchBookingApp).venueRepository
 
-    // Every stored booking, including cancelled and past ones. Splitting into Upcoming and Past comes later.
-    val bookings: StateFlow<List<Booking>> = bookingRepository.getAllBookings()
+    // Every booking paired with its venue name.
+    // combine runs again whenever either table changes, so a new booking or a cancel shows straight away.
+    private val cards: Flow<List<BookingWithVenueName>> = combine(
+        bookingRepository.getAllBookings(),
+        venueRepository.getAllVenues()
+    ) { bookings, venues ->
+        BookingLists.addVenueNames(bookings, venues)
+    }
+
+    // Confirmed bookings that have not ended, soonest first.
+    // null means Room has not answered yet, so the screen shows loading.
+    val upcoming: StateFlow<List<BookingWithVenueName>?> = cards
+        .map { allCards ->
+            BookingLists.upcoming(allCards, DateTimeHelper.todayAsText(), DateTimeHelper.currentHour())
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
+            initialValue = null
+        )
+
+    // Ended, cancelled and completed bookings, newest first. null means loading, as above.
+    val past: StateFlow<List<BookingWithVenueName>?> = cards
+        .map { allCards ->
+            BookingLists.past(allCards, DateTimeHelper.todayAsText(), DateTimeHelper.currentHour())
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
         )
 
     fun cancelBooking(bookingId: String) {
