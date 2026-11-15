@@ -115,6 +115,7 @@ _One sentence: how a booking flows through all four stages._
 - _Open game ranking: sort by distance then start time. Hide full and past games._
 - _Quick Book: combine preferences, booking history (most common venue and time) and the next free matching slot. Return the top three, each with its reason, for example "your usual slot, 10 minutes away"._
 - Double booking: two rules are checked against every Confirmed booking at the chosen date and hour. A slot is taken if one of them is at the same venue. A user is already booked if they are the host or a player in one of them, at any venue, so joining an open game counts too. Cancelled bookings never block. Before either rule, a slot that has already started is refused. Then the slot rule is checked, and the booking is only saved if both rules pass. An open game is saved with one filled spot, the host.
+- My Bookings lists: a booking is Upcoming if it is Confirmed and its slot has not ended. Everything else is Past, including cancelled bookings, so the user keeps a record of them. Upcoming is soonest first and Past is newest first. A slot has ended once the next hour begins, so a game in progress still shows as Upcoming. This differs from the free slot rule, where a slot stops being bookable as soon as it starts.
 - _Overfill: block approvals once spots are full. A Firestore transaction stops two users taking the last spot at once._
 - _Weather: the day before an outdoor booking, fetch the forecast at the venue coordinates. If rain probability is above about 60%, send an alert and find the nearest indoor venue for the same sport with a free slot at the same time. One tap moves the booking._
 - _Play habits: most played sport, most used venue and most common slot, calculated from booking history in Room._
@@ -417,3 +418,19 @@ Unit tests for the started slot rule and the date format.
 | todayLaterHour_hasNotStarted() | Checks a later hour today has not started. | Int |
 | earlierDateInLaterMonth_comparesAsDateNotNumber() | Checks 31 October counts as before 1 November in text comparison. | String |
 | todayAsText_isYearFirstWithDashes() | Checks today's date matches the yyyy-MM-dd pattern. | String, Regex |
+
+### 4.26 BookingWithVenueName.kt
+
+A data class pairing a Booking with its venue's name for the My Bookings cards, so the bookings table needs no extra column. It has no functions.
+
+### 4.27 BookingLists.kt
+
+Builds the Upcoming and Past lists for My Bookings. Pure Kotlin, so it is unit tested without a device.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| addVenueNames() | Pairs every booking with its venue's name through a lookup by venue id, falling back to the id if the venue is missing. | List<Booking>, List<Venue>, MutableMap<String, String>, List<BookingWithVenueName> |
+| hasPassed() | Returns true if the date is before today, or is today and the slot hour has ended. | String, Int, Boolean |
+| upcoming() | Returns the confirmed bookings that have not ended, soonest first. | List<BookingWithVenueName> |
+| past() | Returns every booking that has ended or is not confirmed, newest first. | List<BookingWithVenueName> |
+| soonestFirst() | Private. Sorts bookings by date, then by hour. | List<BookingWithVenueName>, Comparator |
