@@ -115,6 +115,7 @@ _One sentence: how a booking flows through all four stages._
 - _Open game ranking: sort by distance then start time. Hide full and past games._
 - _Quick Book: combine preferences, booking history (most common venue and time) and the next free matching slot. Return the top three, each with its reason, for example "your usual slot, 10 minutes away"._
 - Double booking: two rules are checked against every Confirmed booking at the chosen date and hour. A slot is taken if one of them is at the same venue. A user is already booked if they are the host or a player in one of them, at any venue, so joining an open game counts too. Cancelled bookings never block. Before either rule, a slot that has already started is refused. Then the slot rule is checked, and the booking is only saved if both rules pass. An open game is saved with one filled spot, the host.
+- My Bookings lists: a booking is Upcoming if it is Confirmed and its slot has not ended. Everything else is Past, including cancelled bookings, so the user keeps a record of them. Upcoming is soonest first and Past is newest first. A slot has ended once the next hour begins, so a game in progress still shows as Upcoming. This differs from the free slot rule, where a slot stops being bookable as soon as it starts.
 - _Overfill: block approvals once spots are full. A Firestore transaction stops two users taking the last spot at once._
 - _Weather: the day before an outdoor booking, fetch the forecast at the venue coordinates. If rain probability is above about 60%, send an alert and find the nearest indoor venue for the same sport with a free slot at the same time. One tap moves the booking._
 - _Play habits: most played sport, most used venue and most common slot, calculated from booking history in Room._
@@ -160,7 +161,7 @@ _Notifications caused by another user come from a Firestore listener that raises
 
 _Screen states: every screen shows a progress indicator while loading, plus empty and error states (location refused, no venues nearby, no free slots, no open games, no bookings, no friends, slot taken while deciding, no network on confirm). Offline, screens read cached data from Room and network actions show a snackbar._
 
-The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml.
+The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml.
 
 ### 3.5 External APIs
 
@@ -178,6 +179,7 @@ The venue list starts as null rather than an empty list. Null means Room has not
 - The milestone plan described the booking result as a simple list of outcomes. It became a sealed class so a successful result can carry the saved booking to the Confirmation screen.
 - Booking validation checks then saves as two steps. On one phone with Room this is safe, because one user books one slot at a time. When bookings are shared through Firestore, the save will move into a transaction so two users cannot take the same slot at once.
 - The slot grid works out which hours have started when the bookings change, not every minute. If Venue Detail stays open past the hour, a slot that has just started still looks free until the screen reloads. bookSlot checks the time again, so it is refused with a clear message. The current time comes from the phone clock.
+- My Bookings sorts bookings into Upcoming and Past when the bookings or venues change, not on a timer. If the screen stays open as a game ends, that card moves to Past the next time the data changes or the screen is opened again.
 
 
 ---
@@ -341,12 +343,14 @@ Handles a booking attempt for the Booking and Confirmation screens.
 
 ### 4.19 MyBookingsViewModel.kt
 
-Holds the user's bookings for the My Bookings screen.
+Holds the Upcoming and Past lists for the My Bookings screen, each card carrying its venue name.
 
 | Function | What it does | Data structures |
 |---|---|---|
-| bookings (property) | Exposes every stored booking as a live list. | StateFlow<List<Booking>> |
-| cancelBooking() | Cancels a booking through the repository. | String |
+| cards (private property) | Combines the live bookings and venues tables and pairs each booking with its venue name. Runs again when either table changes. | Flow<List<Booking>>, Flow<List<Venue>>, Flow<List<BookingWithVenueName>> |
+| upcoming (property) | Maps the cards to confirmed bookings that have not ended, soonest first. Starts as null while Room loads. | StateFlow<List<BookingWithVenueName>?> |
+| past (property) | Maps the cards to ended, cancelled and completed bookings, newest first. Starts as null while Room loads. | StateFlow<List<BookingWithVenueName>?> |
+| cancelBooking() | Cancels a booking through the repository. The lists update by themselves because they read Room live. | String |
 
 ### 4.20 SlotCalculator.kt
 
@@ -417,3 +421,41 @@ Unit tests for the started slot rule and the date format.
 | todayLaterHour_hasNotStarted() | Checks a later hour today has not started. | Int |
 | earlierDateInLaterMonth_comparesAsDateNotNumber() | Checks 31 October counts as before 1 November in text comparison. | String |
 | todayAsText_isYearFirstWithDashes() | Checks today's date matches the yyyy-MM-dd pattern. | String, Regex |
+
+### 4.26 BookingWithVenueName.kt
+
+A data class pairing a Booking with its venue's name for the My Bookings cards, so the bookings table needs no extra column. It has no functions.
+
+### 4.27 BookingLists.kt
+
+Builds the Upcoming and Past lists for My Bookings. Pure Kotlin, so it is unit tested without a device.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| addVenueNames() | Pairs every booking with its venue's name through a lookup by venue id, falling back to the id if the venue is missing. | List<Booking>, List<Venue>, MutableMap<String, String>, List<BookingWithVenueName> |
+| hasPassed() | Returns true if the date is before today, or is today and the slot hour has ended. | String, Int, Boolean |
+| upcoming() | Returns the confirmed bookings that have not ended, soonest first. | List<BookingWithVenueName> |
+| past() | Returns every booking that has ended or is not confirmed, newest first. | List<BookingWithVenueName> |
+| soonestFirst() | Private. Sorts bookings by date, then by hour. | List<BookingWithVenueName>, Comparator |
+
+### 4.28 BookingListsTest.kt
+
+Unit tests for venue names and the Upcoming and Past rules. Every test uses a fixed "now" of 15 November 2026 at 15:30.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| card() | Private helper. Builds a test booking card with only the id, date, hour and status set. | Booking, BookingWithVenueName |
+| addVenueNames_matchesEachBookingToItsVenue() | Checks each booking gets its own venue's name and keeps its order. | List<Venue>, List<Booking> |
+| addVenueNames_missingVenue_usesVenueId() | Checks a booking whose venue is missing shows the venue id. | List<Booking> |
+| addVenueNames_noBookings_givesEmptyList() | Checks no bookings gives an empty list. | List<BookingWithVenueName> |
+| earlierDate_hasPassed() | Checks a slot on an earlier date has passed. | String |
+| laterDate_hasNotPassed() | Checks a slot on a later date has not passed. | String |
+| todayEarlierHour_hasPassed() | Checks a slot that ended earlier today has passed. | Int |
+| todayCurrentHour_hasNotPassed() | Checks a game in progress has not passed, unlike the started slot rule. | Int |
+| upcoming_confirmedFutureBookings_soonestFirst() | Checks future confirmed bookings come back sorted by date, then hour. | List<BookingWithVenueName> |
+| upcoming_leavesOutCancelledBooking() | Checks a cancelled booking is not upcoming. | BookingWithVenueName |
+| upcoming_leavesOutBookingThatHasEnded() | Checks a booking that has ended is not upcoming. | BookingWithVenueName |
+| upcoming_keepsGameInProgress() | Checks a game in progress stays upcoming. | BookingWithVenueName |
+| past_endedAndCancelledBookings_newestFirst() | Checks ended and cancelled bookings come back newest first. | List<BookingWithVenueName> |
+| past_leavesOutConfirmedFutureBooking() | Checks a confirmed future booking is not in Past. | BookingWithVenueName |
+| everyBookingLandsInExactlyOneList() | Checks a mix of five bookings splits into two upcoming and three past with no overlap. | List<BookingWithVenueName> |
