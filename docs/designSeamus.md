@@ -111,7 +111,7 @@ _One sentence: how a booking flows through all four stages._
 ### 3.2 Processing
 
 - Free slots: every whole hour between a venue's opening and closing hour is a slot. A slot is taken if a Confirmed booking holds it for that venue and date. Cancelled bookings free the slot again. A slot is also not free once its hour has started, or if its date is before today. Dates are year first text, so a plain text comparison gives date order.
-- _Venue ranking: filter by sport and indoor or outdoor, sort by GPS distance, small bonus for preferred sports and slots free soon._
+- Venue ranking: venues are filtered by sport and by indoor or outdoor, where no choice means no filter. The ones left are sorted nearest first by straight line distance from the user's GPS position, worked out with the haversine formula. Venues at the same distance keep their name order. The optional bonus for preferred sports and slots free soon is left out to keep the rule easy to explain.
 - _Open game ranking: sort by distance then start time. Hide full and past games._
 - _Quick Book: combine preferences, booking history (most common venue and time) and the next free matching slot. Return the top three, each with its reason, for example "your usual slot, 10 minutes away"._
 - Double booking: two rules are checked against every Confirmed booking at the chosen date and hour. A slot is taken if one of them is at the same venue. A user is already booked if they are the host or a player in one of them, at any venue, so joining an open game counts too. Cancelled bookings never block. Before either rule, a slot that has already started is refused. Then the slot rule is checked, and the booking is only saved if both rules pass. An open game is saved with one filled spot, the host.
@@ -161,7 +161,7 @@ _Notifications caused by another user come from a Firestore listener that raises
 
 _Screen states: every screen shows a progress indicator while loading, plus empty and error states (location refused, no venues nearby, no free slots, no open games, no bookings, no friends, slot taken while deciding, no network on confirm). Offline, screens read cached data from Room and network actions show a snackbar._
 
-The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml.
+The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml. The ranked venue list follows the same null rule. Before the user's position is known it holds the filtered venues in name order with no distance, so the map and list still work when location permission is refused.
 
 ### 3.5 External APIs
 
@@ -180,6 +180,7 @@ The venue list starts as null rather than an empty list. Null means Room has not
 - Booking validation checks then saves as two steps. On one phone with Room this is safe, because one user books one slot at a time. When bookings are shared through Firestore, the save will move into a transaction so two users cannot take the same slot at once.
 - The slot grid works out which hours have started when the bookings change, not every minute. If Venue Detail stays open past the hour, a slot that has just started still looks free until the screen reloads. bookSlot checks the time again, so it is refused with a clear message. The current time comes from the phone clock.
 - My Bookings sorts bookings into Upcoming and Past when the bookings or venues change, not on a timer. If the screen stays open as a game ends, that card moves to Past the next time the data changes or the screen is opened again.
+- The venue ranking inputs in VenueListViewModel (the user's position and the two filters) are placeholders. The position will be filled in once the GPS is built, and how it reaches the ViewModel may change. Until then the list shows venues in name order with no distance.
 
 
 ---
@@ -320,6 +321,12 @@ Holds the venue list for the map and list screens.
 | Function | What it does | Data structures |
 |---|---|---|
 | venues (property) | Exposes all venues as a live list that the screen watches. Starts as null while Room loads, then holds the list, which may be empty. | StateFlow<List<Venue>?> |
+| userLatitude, userLongitude (properties) | Private. Hold the user's position, null until it is known or if location permission is refused. Placeholder until the GPS is built. | MutableStateFlow<Double?> |
+| sportFilter, indoorFilter (properties) | Private. Hold the chosen sport and the indoor or outdoor choice. null means no filter. | MutableStateFlow<String?>, MutableStateFlow<Boolean?> |
+| setUserLocation() | Stores the user's position. Placeholder, its shape will change once the GPS is built. | Double |
+| setSportFilter() | Stores the chosen sport, or null to clear it. | String? |
+| setIndoorFilter() | Stores true for indoor, false for outdoor, or null for either. | Boolean? |
+| rankedVenues (property) | Combines the venues with the position and both filters. With a position it ranks nearest first. Without one it lists the filtered venues in name order with no distance. Starts as null while Room loads. | StateFlow<List<VenueWithDistance>?> |
 
 ### 4.17 VenueDetailViewModel.kt
 
@@ -459,3 +466,40 @@ Unit tests for venue names and the Upcoming and Past rules. Every test uses a fi
 | past_endedAndCancelledBookings_newestFirst() | Checks ended and cancelled bookings come back newest first. | List<BookingWithVenueName> |
 | past_leavesOutConfirmedFutureBooking() | Checks a confirmed future booking is not in Past. | BookingWithVenueName |
 | everyBookingLandsInExactlyOneList() | Checks a mix of five bookings splits into two upcoming and three past with no overlap. | List<BookingWithVenueName> |
+
+### 4.29 VenueWithDistance.kt
+
+A data class pairing a Venue with its distance from the user in metres, for the ranked venue list. The distance is null when the user's position is not known. It is never saved. It has no functions.
+
+### 4.30 VenueRanking.kt
+
+Filters venues and sorts them nearest first. Pure Kotlin, so it is unit tested without a device.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| distanceInMetres() | Returns the straight line distance between two latitude and longitude points using the haversine formula. | Double |
+| filterVenues() | Keeps the venues that offer the chosen sport and match the indoor or outdoor choice. A null choice means no filter. | List<Venue>, String?, Boolean? |
+| rankVenues() | Filters the venues, works out each one's distance from the user and returns them nearest first. | List<Venue>, List<VenueWithDistance>, MutableList<VenueWithDistance> |
+
+### 4.31 VenueRankingTest.kt
+
+Unit tests for the distance formula, the venue filters and the nearest first ranking. Three test venues sit straight north of a pretend user, so a bigger latitude always means further away. They are given in the wrong order on purpose.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| samePoint_distanceIsZero() | Checks two identical points are zero metres apart. | Double |
+| oneDegreeOfLatitude_isAbout111Kilometres() | Checks one degree of latitude comes out close to 111,195 metres. | Double |
+| distance_isTheSameInBothDirections() | Checks the distance from A to B equals the distance from B to A. | Double |
+| noFilters_keepsEveryVenue() | Checks two null filters keep every venue. | List<Venue> |
+| sportFilter_keepsOnlyVenuesWithThatSport() | Checks only venues that list the sport are kept. | List<Venue> |
+| sportFilter_matchesAVenueThatOffersSeveralSports() | Checks a sport listed second at a venue still matches. | List<String> |
+| indoorTrue_keepsOnlyIndoorVenues() | Checks the indoor filter keeps only indoor venues. | Boolean? |
+| indoorFalse_keepsOnlyOutdoorVenues() | Checks the outdoor filter keeps only outdoor venues. | Boolean? |
+| sportAndIndoorTogether_bothMustMatch() | Checks a venue must match the sport and the indoor choice. | List<Venue> |
+| sportNobodyOffers_givesEmptyList() | Checks a sport no venue offers gives an empty list. | List<Venue> |
+| rankVenues_nearestFirst() | Checks venues given out of order come back nearest first. | List<VenueWithDistance> |
+| rankVenues_distancesGrowDownTheList() | Checks each distance is bigger than the one before. | Double |
+| rankVenues_storesTheRealDistance() | Checks the stored distance matches the real one, about 111 metres for 0.001 degrees. | VenueWithDistance |
+| rankVenues_filtersBeforeRanking() | Checks venues that fail the filter are left out of the ranked list. | List<VenueWithDistance> |
+| rankVenues_sameDistance_keepsTheOrderGiven() | Checks two venues at the same distance keep their input order. | List<Venue> |
+| rankVenues_noVenues_givesEmptyList() | Checks no venues gives an empty list. | List<VenueWithDistance> |
