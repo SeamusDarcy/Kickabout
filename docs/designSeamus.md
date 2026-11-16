@@ -473,3 +473,26 @@ Filters venues and sorts them nearest first. Pure Kotlin, so it is unit tested w
 | distanceInMetres() | Returns the straight line distance between two latitude and longitude points using the haversine formula. | Double |
 | filterVenues() | Keeps the venues that offer the chosen sport and match the indoor or outdoor choice. A null choice means no filter. | List<Venue>, String?, Boolean? |
 | rankVenues() | Filters the venues, works out each one's distance from the user and returns them nearest first. | List<Venue>, List<VenueWithDistance>, MutableList<VenueWithDistance> |
+
+### 4.31 VenueRankingTest.kt
+
+Unit tests for the distance formula, the venue filters and the nearest first ranking. Three test venues sit straight north of a pretend user, so a bigger latitude always means further away. They are given in the wrong order on purpose.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| samePoint_distanceIsZero() | Checks two identical points are zero metres apart. | Double |
+| oneDegreeOfLatitude_isAbout111Kilometres() | Checks one degree of latitude comes out close to 111,195 metres. | Double |
+| distance_isTheSameInBothDirections() | Checks the distance from A to B equals the distance from B to A. | Double |
+| noFilters_keepsEveryVenue() | Checks two null filters keep every venue. | List<Venue> |
+| sportFilter_keepsOnlyVenuesWithThatSport() | Checks only venues that list the sport are kept. | List<Venue> |
+| sportFilter_matchesAVenueThatOffersSeveralSports() | Checks a sport listed second at a venue still matches. | List<String> |
+| indoorTrue_keepsOnlyIndoorVenues() | Checks the indoor filter keeps only indoor venues. | Boolean? |
+| indoorFalse_keepsOnlyOutdoorVenues() | Checks the outdoor filter keeps only outdoor venues. | Boolean? |
+| sportAndIndoorTogether_bothMustMatch() | Checks a venue must match the sport and the indoor choice. | List<Venue> |
+| sportNobodyOffers_givesEmptyList() | Checks a sport no venue offers gives an empty list. | List<Venue> |
+| rankVenues_nearestFirst() | Checks venues given out of order come back nearest first. | List<VenueWithDistance> |
+| rankVenues_distancesGrowDownTheList() | Checks each distance is bigger than the one before. | Double |
+| rankVenues_storesTheRealDistance() | Checks the stored distance matches the real one, about 111 metres for 0.001 degrees. | VenueWithDistance |
+| rankVenues_filtersBeforeRanking() | Checks venues that fail the filter are left out of the ranked list. | List<VenueWithDistance> |
+| rankVenues_sameDistance_keepsTheOrderGiven() | Checks two venues at the same distance keep their input order. | List<Venue> |
+| rankVenues_noVenues_givesEmptyList() | Checks no venues gives an empty list. | List<VenueWithDistance> |
