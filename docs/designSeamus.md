@@ -111,7 +111,7 @@ _One sentence: how a booking flows through all four stages._
 ### 3.2 Processing
 
 - Free slots: every whole hour between a venue's opening and closing hour is a slot. A slot is taken if a Confirmed booking holds it for that venue and date. Cancelled bookings free the slot again. A slot is also not free once its hour has started, or if its date is before today. Dates are year first text, so a plain text comparison gives date order.
-- _Venue ranking: filter by sport and indoor or outdoor, sort by GPS distance, small bonus for preferred sports and slots free soon._
+- Venue ranking: venues are filtered by sport and by indoor or outdoor, where no choice means no filter. The ones left are sorted nearest first by straight line distance from the user's GPS position, worked out with the haversine formula. Venues at the same distance keep their name order. The optional bonus for preferred sports and slots free soon is left out to keep the rule easy to explain.
 - _Open game ranking: sort by distance then start time. Hide full and past games._
 - _Quick Book: combine preferences, booking history (most common venue and time) and the next free matching slot. Return the top three, each with its reason, for example "your usual slot, 10 minutes away"._
 - Double booking: two rules are checked against every Confirmed booking at the chosen date and hour. A slot is taken if one of them is at the same venue. A user is already booked if they are the host or a player in one of them, at any venue, so joining an open game counts too. Cancelled bookings never block. Before either rule, a slot that has already started is refused. Then the slot rule is checked, and the booking is only saved if both rules pass. An open game is saved with one filled spot, the host.
@@ -459,3 +459,17 @@ Unit tests for venue names and the Upcoming and Past rules. Every test uses a fi
 | past_endedAndCancelledBookings_newestFirst() | Checks ended and cancelled bookings come back newest first. | List<BookingWithVenueName> |
 | past_leavesOutConfirmedFutureBooking() | Checks a confirmed future booking is not in Past. | BookingWithVenueName |
 | everyBookingLandsInExactlyOneList() | Checks a mix of five bookings splits into two upcoming and three past with no overlap. | List<BookingWithVenueName> |
+
+### 4.29 VenueWithDistance.kt
+
+A data class pairing a Venue with its distance from the user in metres, for the ranked venue list. It is never saved. It has no functions.
+
+### 4.30 VenueRanking.kt
+
+Filters venues and sorts them nearest first. Pure Kotlin, so it is unit tested without a device.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| distanceInMetres() | Returns the straight line distance between two latitude and longitude points using the haversine formula. | Double |
+| filterVenues() | Keeps the venues that offer the chosen sport and match the indoor or outdoor choice. A null choice means no filter. | List<Venue>, String?, Boolean? |
+| rankVenues() | Filters the venues, works out each one's distance from the user and returns them nearest first. | List<Venue>, List<VenueWithDistance>, MutableList<VenueWithDistance> |
