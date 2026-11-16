@@ -95,15 +95,15 @@ class VenueRankingTest {
     @Test
     fun rankVenues_distancesGrowDownTheList() {
         val result = VenueRanking.rankVenues(allVenues, null, null, userLatitude, userLongitude)
-        assertTrue(result[0].distanceMetres < result[1].distanceMetres)
-        assertTrue(result[1].distanceMetres < result[2].distanceMetres)
+        assertTrue(result[0].distanceMetres!! < result[1].distanceMetres!!)
+        assertTrue(result[1].distanceMetres!! < result[2].distanceMetres!!)
     }
 
     @Test
     fun rankVenues_storesTheRealDistance() {
         // 0.001 degrees of latitude is about 111 metres
         val result = VenueRanking.rankVenues(allVenues, null, null, userLatitude, userLongitude)
-        assertEquals(111.2, result[0].distanceMetres, 1.0)
+        assertEquals(111.2, result[0].distanceMetres!!, 1.0)
     }
 
     @Test

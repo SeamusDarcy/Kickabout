@@ -62,6 +62,7 @@ object VenueRanking {
             val distance = distanceInMetres(userLatitude, userLongitude, venue.latitude, venue.longitude)
             withDistance.add(VenueWithDistance(venue = venue, distanceMetres = distance))
         }
-        return withDistance.sortedBy { it.distanceMetres }
+        // Every distance here is real, so the ?: only satisfies the type. It is never used.
+        return withDistance.sortedBy { it.distanceMetres ?: Double.MAX_VALUE }
     }
 }
