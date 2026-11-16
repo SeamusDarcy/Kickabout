@@ -112,7 +112,7 @@ _One sentence: how a booking flows through all four stages._
 
 - Free slots: every whole hour between a venue's opening and closing hour is a slot. A slot is taken if a Confirmed booking holds it for that venue and date. Cancelled bookings free the slot again. A slot is also not free once its hour has started, or if its date is before today. Dates are year first text, so a plain text comparison gives date order.
 - Venue ranking: venues are filtered by sport and by indoor or outdoor, where no choice means no filter. The ones left are sorted nearest first by straight line distance from the user's GPS position, worked out with the haversine formula. Venues at the same distance keep their name order. The optional bonus for preferred sports and slots free soon is left out to keep the rule easy to explain.
-- _Open game ranking: sort by distance then start time. Hide full and past games._
+- Open game ranking: a booking is shown only if it is an open game, is Confirmed, has a free spot, and its hour has not started. Full, cancelled and started games are hidden. The games are sorted nearest first by the same haversine distance as venues, then by date, then by hour. If the user's position is unknown, every distance is null and the order is date then hour. A game whose venue cannot be found shows its venueId and goes last.
 - _Quick Book: combine preferences, booking history (most common venue and time) and the next free matching slot. Return the top three, each with its reason, for example "your usual slot, 10 minutes away"._
 - Double booking: two rules are checked against every Confirmed booking at the chosen date and hour. A slot is taken if one of them is at the same venue. A user is already booked if they are the host or a player in one of them, at any venue, so joining an open game counts too. Cancelled bookings never block. Before either rule, a slot that has already started is refused. Then the slot rule is checked, and the booking is only saved if both rules pass. An open game is saved with one filled spot, the host.
 - My Bookings lists: a booking is Upcoming if it is Confirmed and its slot has not ended. Everything else is Past, including cancelled bookings, so the user keeps a record of them. Upcoming is soonest first and Past is newest first. A slot has ended once the next hour begins, so a game in progress still shows as Upcoming. This differs from the free slot rule, where a slot stops being bookable as soon as it starts.
@@ -503,3 +503,16 @@ Unit tests for the distance formula, the venue filters and the nearest first ran
 | rankVenues_filtersBeforeRanking() | Checks venues that fail the filter are left out of the ranked list. | List<VenueWithDistance> |
 | rankVenues_sameDistance_keepsTheOrderGiven() | Checks two venues at the same distance keep their input order. | List<Venue> |
 | rankVenues_noVenues_givesEmptyList() | Checks no venues gives an empty list. | List<VenueWithDistance> |
+
+### 4.32 OpenGameWithDistance.kt
+
+A data class pairing an open game Booking with its venue name and the venue's distance from the user in metres, for the Open Bookings list. The distance is null when the position or the venue is not known. It is never saved. It has no functions.
+
+### 4.33 OpenGameRanking.kt
+
+Picks the open games a player can still join and sorts them nearest first, then soonest first. Pure Kotlin, so it is unit tested without a device.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| joinableGames() | Keeps bookings that are open games, Confirmed, have a free spot and have not started. | List<Booking> |
+| rankOpenGames() | Filters the bookings, adds each venue's name and distance, and sorts by distance, then date, then hour. | List<Booking>, List<Venue>, MutableMap<String, Venue>, List<OpenGameWithDistance>, Double? |
