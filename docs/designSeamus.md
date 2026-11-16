@@ -161,7 +161,7 @@ _Notifications caused by another user come from a Firestore listener that raises
 
 _Screen states: every screen shows a progress indicator while loading, plus empty and error states (location refused, no venues nearby, no free slots, no open games, no bookings, no friends, slot taken while deciding, no network on confirm). Offline, screens read cached data from Room and network actions show a snackbar._
 
-The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml.
+The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml. The ranked venue list follows the same null rule. Before the user's position is known it holds the filtered venues in name order with no distance, so the map and list still work when location permission is refused.
 
 ### 3.5 External APIs
 
@@ -180,6 +180,7 @@ The venue list starts as null rather than an empty list. Null means Room has not
 - Booking validation checks then saves as two steps. On one phone with Room this is safe, because one user books one slot at a time. When bookings are shared through Firestore, the save will move into a transaction so two users cannot take the same slot at once.
 - The slot grid works out which hours have started when the bookings change, not every minute. If Venue Detail stays open past the hour, a slot that has just started still looks free until the screen reloads. bookSlot checks the time again, so it is refused with a clear message. The current time comes from the phone clock.
 - My Bookings sorts bookings into Upcoming and Past when the bookings or venues change, not on a timer. If the screen stays open as a game ends, that card moves to Past the next time the data changes or the screen is opened again.
+- The venue ranking inputs in VenueListViewModel (the user's position and the two filters) are placeholders. The position will be filled in once the GPS is built, and how it reaches the ViewModel may change. Until then the list shows venues in name order with no distance.
 
 
 ---
@@ -320,6 +321,12 @@ Holds the venue list for the map and list screens.
 | Function | What it does | Data structures |
 |---|---|---|
 | venues (property) | Exposes all venues as a live list that the screen watches. Starts as null while Room loads, then holds the list, which may be empty. | StateFlow<List<Venue>?> |
+| userLatitude, userLongitude (properties) | Private. Hold the user's position, null until it is known or if location permission is refused. Placeholder until the GPS is built. | MutableStateFlow<Double?> |
+| sportFilter, indoorFilter (properties) | Private. Hold the chosen sport and the indoor or outdoor choice. null means no filter. | MutableStateFlow<String?>, MutableStateFlow<Boolean?> |
+| setUserLocation() | Stores the user's position. Placeholder, its shape will change once the GPS is built. | Double |
+| setSportFilter() | Stores the chosen sport, or null to clear it. | String? |
+| setIndoorFilter() | Stores true for indoor, false for outdoor, or null for either. | Boolean? |
+| rankedVenues (property) | Combines the venues with the position and both filters. With a position it ranks nearest first. Without one it lists the filtered venues in name order with no distance. Starts as null while Room loads. | StateFlow<List<VenueWithDistance>?> |
 
 ### 4.17 VenueDetailViewModel.kt
 
@@ -462,7 +469,7 @@ Unit tests for venue names and the Upcoming and Past rules. Every test uses a fi
 
 ### 4.29 VenueWithDistance.kt
 
-A data class pairing a Venue with its distance from the user in metres, for the ranked venue list. It is never saved. It has no functions.
+A data class pairing a Venue with its distance from the user in metres, for the ranked venue list. The distance is null when the user's position is not known. It is never saved. It has no functions.
 
 ### 4.30 VenueRanking.kt
 
