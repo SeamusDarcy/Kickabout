@@ -137,7 +137,7 @@ fun MainMenuScreen(onGoToLogin: () -> Unit) {
             startDestination = TabRoutes.MAP,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable(TabRoutes.MAP) { MapScreen() }
+            composable(TabRoutes.MAP) { MapScreen(onVenueClick = { }) }
             composable(TabRoutes.GAMES) { OpenGamesScreen() }
             composable(TabRoutes.BOOKINGS) { MyBookingsScreen() }
             composable(TabRoutes.FRIENDS) { FriendsScreen() }

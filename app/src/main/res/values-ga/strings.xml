@@ -5,4 +5,6 @@
     <string name="title_bookings">Mo Áirithintí</string>
     <string name="title_friends">Cairde</string>
     <string name="title_settings">Socruithe</string>
+    <string name="map_no_venues">Gan ionaid le taispeáint</string>
+    <string name="map_venue_distance">%1$s · %2$.1f km</string>
 </resources>
