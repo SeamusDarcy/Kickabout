@@ -20,7 +20,7 @@ import com.group24_msd_project.R
 fun PasswordField(password: String, onValueChange: (String) -> Unit) {
     OutlinedTextField(
         value = password,
-        onValueChange = { onValueChange },
+        onValueChange = onValueChange,
         label = { Text(stringResource(R.string.password_field)) },
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
@@ -32,7 +32,7 @@ fun PasswordField(password: String, onValueChange: (String) -> Unit) {
 fun EmailField(email: String, onValueChange: (String) -> Unit) {
     OutlinedTextField(
         value = email,
-        onValueChange = { onValueChange },
+        onValueChange = onValueChange,
         label = { Text(stringResource(R.string.email_field)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth()
@@ -43,7 +43,7 @@ fun EmailField(email: String, onValueChange: (String) -> Unit) {
 fun UsernameField(username: String, onValueChange: (String) -> Unit) {
     OutlinedTextField(
         value = username,
-        onValueChange = { onValueChange },
+        onValueChange = onValueChange,
         label = { Text(stringResource(R.string.user_field)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth()

@@ -32,7 +32,7 @@ fun RegisterScreen(onGoToLogin: () -> Unit, onGoToMenu: () -> Unit) {
         Text("Register", fontSize = 28.sp)
         Spacer(modifier = Modifier.height(24.dp))
         //Username entry field
-        UsernameField(username, {email = it})
+        UsernameField(username, {username = it})
         Spacer(modifier = Modifier.height(24.dp))
         //Email entry field
         EmailField(email, {email = it})
