@@ -104,7 +104,7 @@ _One sentence: how a booking flows through all four stages._
 
 ### 3.1 Input
 
-- _GPS: used for the map, distance to venues and ranking. Requested at runtime with a reason. App still works if refused._
+- GPS: used for the map, distance to venues and ranking. Requested at runtime when the Map tab first opens. The position is kept in one shared LocationRepository, so the Map tab writes it and the Open Bookings and Quick Book ViewModels read the same value. If permission is refused the position stays null and the app still works, with no distances. _Add the rationale text shown to the user once Jonah adds it._
 - _NFC: tap two phones to swap usernames and add a friend with no accept step. Host Card Emulation on one phone, reader on the other. If NFC was replaced by the backup sensor (accelerometer shake to refresh nearby venues), say so here and why._
 - _User input and validation: what is validated on Booking (slot still free, no clash) and on Settings and Add Friend (username rules), and how the user corrects it._
 
@@ -180,7 +180,10 @@ The venue list starts as null rather than an empty list. Null means Room has not
 - Booking validation checks then saves as two steps. On one phone with Room this is safe, because one user books one slot at a time. When bookings are shared through Firestore, the save will move into a transaction so two users cannot take the same slot at once.
 - The slot grid works out which hours have started when the bookings change, not every minute. If Venue Detail stays open past the hour, a slot that has just started still looks free until the screen reloads. bookSlot checks the time again, so it is refused with a clear message. The current time comes from the phone clock.
 - My Bookings sorts bookings into Upcoming and Past when the bookings or venues change, not on a timer. If the screen stays open as a game ends, that card moves to Past the next time the data changes or the screen is opened again.
-- The venue ranking inputs in VenueListViewModel (the user's position and the two filters) are placeholders. The position will be filled in once the GPS is built, and how it reaches the ViewModel may change. Until then the list shows venues in name order with no distance.
+- The plan showed open games as their own markers on the map. They were removed, because every open game is at a venue and its marker would sit on top of that venue's marker. Open games are found on the Open Bookings tab instead.
+- OpenGamesViewModel works out "now" each time the bookings, venues or position change, not on a timer. If the Open Bookings tab stays open as a game starts, that game stays listed until the next data change or until the screen is opened again. Joining it is still refused later by the join checks.
+- Tests aim to cover each rule and its boundary once, not to reach a large count. A rule that shares a code path with another, such as Cancelled and Completed both meaning "not Confirmed", gets one test. This keeps every test small enough to explain.
+- The two venue filters in VenueListViewModel are placeholders until the filter chips are built. The user's position is no longer held in VenueListViewModel. It moved to a shared LocationRepository, because each tab gets its own ViewModel and only the map's would otherwise know the position. The position is only written once the Map tab has opened, and it is read once, not tracked as the user moves. Until it is known, lists show venues in name order with no distance.
 
 
 ---
@@ -266,11 +269,11 @@ Holds the 13 starter venues and adds them to Room the first time the app runs.
 
 ### 4.10 PitchBookingApp.kt
 
-The Application class. Android creates it once at app start. It gets the database and seeds the venues in the background.
+The Application class. Android creates it once at app start. It gets the database, builds the repositories and seeds the venues in the background.
 
 | Function | What it does | Data structures |
 |---|---|---|
-| onCreate() | Gets the shared database and starts the venue seeding on a background thread. | AppDatabase |
+| onCreate() | Gets the shared database, builds the venue, booking and location repositories, and starts the venue seeding on a background thread. | AppDatabase, VenueRepository, BookingRepository, LocationRepository |
 
 ### 4.11 VenueSeederTest.kt
 
@@ -321,12 +324,11 @@ Holds the venue list for the map and list screens.
 | Function | What it does | Data structures |
 |---|---|---|
 | venues (property) | Exposes all venues as a live list that the screen watches. Starts as null while Room loads, then holds the list, which may be empty. | StateFlow<List<Venue>?> |
-| userLatitude, userLongitude (properties) | Private. Hold the user's position, null until it is known or if location permission is refused. Placeholder until the GPS is built. | MutableStateFlow<Double?> |
 | sportFilter, indoorFilter (properties) | Private. Hold the chosen sport and the indoor or outdoor choice. null means no filter. | MutableStateFlow<String?>, MutableStateFlow<Boolean?> |
-| setUserLocation() | Stores the user's position. Placeholder, its shape will change once the GPS is built. | Double |
+| setUserLocation() | Called by the map with the phone's position. Passes it to the shared LocationRepository. | Double |
 | setSportFilter() | Stores the chosen sport, or null to clear it. | String? |
 | setIndoorFilter() | Stores true for indoor, false for outdoor, or null for either. | Boolean? |
-| rankedVenues (property) | Combines the venues with the position and both filters. With a position it ranks nearest first. Without one it lists the filtered venues in name order with no distance. Starts as null while Room loads. | StateFlow<List<VenueWithDistance>?> |
+| rankedVenues (property) | Combines the venues with the shared position and both filters. With a position it ranks nearest first. Without one it lists the filtered venues in name order with no distance. Starts as null while Room loads. | StateFlow<List<VenueWithDistance>?> |
 
 ### 4.17 VenueDetailViewModel.kt
 
@@ -516,3 +518,45 @@ Picks the open games a player can still join and sorts them nearest first, then 
 |---|---|---|
 | joinableGames() | Keeps bookings that are open games, Confirmed, have a free spot and have not started. | List<Booking> |
 | rankOpenGames() | Filters the bookings, adds each venue's name and distance, and sorts by distance, then date, then hour. | List<Booking>, List<Venue>, MutableMap<String, Venue>, List<OpenGameWithDistance>, Double? |
+
+### 4.34 UserLocation.kt
+
+A data class holding the user's latitude and longitude together, so one cannot change without the other. It is never saved. It has no functions.
+
+### 4.35 LocationRepository.kt
+
+Holds the user's last known position for the whole app. PitchBookingApp builds one copy, so a position written by the Map tab can be read by every ViewModel.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| currentLocation (property) | Private. Holds the position, null until it is known or if permission is refused. | MutableStateFlow<UserLocation?> |
+| location (property) | Read only view of the position that ViewModels combine into their own flows. | StateFlow<UserLocation?> |
+| setLocation() | Stores a new position from the phone. | Double, UserLocation |
+
+### 4.36 OpenGameRankingTest.kt
+
+Unit tests for the open game filter and the open game ranking. Every test uses a fixed "now" of 1 December 2026 at 12:30. Two test venues sit straight north of a pretend user, so a bigger latitude means further away. There is one test per rule plus its boundary.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| game() | Private helper. Builds a joinable test game, open, Confirmed, 1 of 4 spots filled, tomorrow at 19:00, so each test changes only one field. | Booking |
+| rankedIds() | Private helper. Ranks the games and returns only their ids, so a test can compare the order in one line. | List<Booking>, List<String> |
+| normalOpenGame_isKept() | Checks a normal open game passes the filter. | List<Booking> |
+| gameThatIsNotOpen_isDropped() | Checks a booking that is not an open game is dropped. | List<Booking> |
+| cancelledGame_isDropped() | Checks a Cancelled game is dropped. | List<Booking> |
+| fullGame_isDropped() | Checks a game with no spots left is dropped. | List<Booking> |
+| gameWithOneSpotLeft_isKept() | Boundary check, 3 of 4 spots filled is still joinable. | List<Booking> |
+| gameThatStartedThisHour_isDropped() | Checks a game today at the current hour is dropped. | List<Booking> |
+| gameStartingNextHour_isKept() | Boundary check, a game today at the next hour is still joinable. | List<Booking> |
+| nearestVenueFirst_evenWhenItsDateIsLater() | Checks distance beats date, and that the venue name and distance are filled in. | List<OpenGameWithDistance>, Double? |
+| sameVenue_sortsByDateThenHour() | Checks games at one venue sort by date, then hour. | List<String> |
+| unknownPosition_hasNoDistancesAndSortsByDateThenHour() | Checks a null position gives null distances and a date then hour order. | List<OpenGameWithDistance>, Double? |
+| gameWithMissingVenue_showsTheVenueIdAndSortsLast() | Checks a game with no venue shows its venueId, has no distance and goes last. | List<OpenGameWithDistance> |
+
+### 4.37 OpenGamesViewModel.kt
+
+Data for the Open Bookings tab. It joins the bookings, the venues and the shared position, and hands the screen the joinable games nearest first. The screen only draws the list.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| openGames (property) | Combines all bookings, all venues and the position, then calls OpenGameRanking.rankOpenGames with today's date and hour. It is null while loading and an empty list when there are no games to join. | StateFlow<List<OpenGameWithDistance>?> |
