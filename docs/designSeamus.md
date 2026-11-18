@@ -181,6 +181,7 @@ The venue list starts as null rather than an empty list. Null means Room has not
 - The slot grid works out which hours have started when the bookings change, not every minute. If Venue Detail stays open past the hour, a slot that has just started still looks free until the screen reloads. bookSlot checks the time again, so it is refused with a clear message. The current time comes from the phone clock.
 - My Bookings sorts bookings into Upcoming and Past when the bookings or venues change, not on a timer. If the screen stays open as a game ends, that card moves to Past the next time the data changes or the screen is opened again.
 - The plan showed open games as their own markers on the map. They were removed, because every open game is at a venue and its marker would sit on top of that venue's marker. Open games are found on the Open Bookings tab instead.
+- OpenGamesViewModel works out "now" each time the bookings, venues or position change, not on a timer. If the Open Bookings tab stays open as a game starts, that game stays listed until the next data change or until the screen is opened again. Joining it is still refused later by the join checks.
 - Tests aim to cover each rule and its boundary once, not to reach a large count. A rule that shares a code path with another, such as Cancelled and Completed both meaning "not Confirmed", gets one test. This keeps every test small enough to explain.
 - The two venue filters in VenueListViewModel are placeholders until the filter chips are built. The user's position is no longer held in VenueListViewModel. It moved to a shared LocationRepository, because each tab gets its own ViewModel and only the map's would otherwise know the position. The position is only written once the Map tab has opened, and it is read once, not tracked as the user moves. Until it is known, lists show venues in name order with no distance.
 
@@ -551,3 +552,11 @@ Unit tests for the open game filter and the open game ranking. Every test uses a
 | sameVenue_sortsByDateThenHour() | Checks games at one venue sort by date, then hour. | List<String> |
 | unknownPosition_hasNoDistancesAndSortsByDateThenHour() | Checks a null position gives null distances and a date then hour order. | List<OpenGameWithDistance>, Double? |
 | gameWithMissingVenue_showsTheVenueIdAndSortsLast() | Checks a game with no venue shows its venueId, has no distance and goes last. | List<OpenGameWithDistance> |
+
+### 4.37 OpenGamesViewModel.kt
+
+Data for the Open Bookings tab. It joins the bookings, the venues and the shared position, and hands the screen the joinable games nearest first. The screen only draws the list.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| openGames (property) | Combines all bookings, all venues and the position, then calls OpenGameRanking.rankOpenGames with today's date and hour. It is null while loading and an empty list when there are no games to join. | StateFlow<List<OpenGameWithDistance>?> |
