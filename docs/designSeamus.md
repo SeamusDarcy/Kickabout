@@ -181,6 +181,7 @@ The venue list starts as null rather than an empty list. Null means Room has not
 - The slot grid works out which hours have started when the bookings change, not every minute. If Venue Detail stays open past the hour, a slot that has just started still looks free until the screen reloads. bookSlot checks the time again, so it is refused with a clear message. The current time comes from the phone clock.
 - My Bookings sorts bookings into Upcoming and Past when the bookings or venues change, not on a timer. If the screen stays open as a game ends, that card moves to Past the next time the data changes or the screen is opened again.
 - The plan showed open games as their own markers on the map. They were removed, because every open game is at a venue and its marker would sit on top of that venue's marker. Open games are found on the Open Bookings tab instead.
+- Tests aim to cover each rule and its boundary once, not to reach a large count. A rule that shares a code path with another, such as Cancelled and Completed both meaning "not Confirmed", gets one test. This keeps every test small enough to explain.
 - The two venue filters in VenueListViewModel are placeholders until the filter chips are built. The user's position is no longer held in VenueListViewModel. It moved to a shared LocationRepository, because each tab gets its own ViewModel and only the map's would otherwise know the position. The position is only written once the Map tab has opened, and it is read once, not tracked as the user moves. Until it is known, lists show venues in name order with no distance.
 
 
@@ -530,3 +531,23 @@ Holds the user's last known position for the whole app. PitchBookingApp builds o
 | currentLocation (property) | Private. Holds the position, null until it is known or if permission is refused. | MutableStateFlow<UserLocation?> |
 | location (property) | Read only view of the position that ViewModels combine into their own flows. | StateFlow<UserLocation?> |
 | setLocation() | Stores a new position from the phone. | Double, UserLocation |
+
+### 4.36 OpenGameRankingTest.kt
+
+Unit tests for the open game filter and the open game ranking. Every test uses a fixed "now" of 1 December 2026 at 12:30. Two test venues sit straight north of a pretend user, so a bigger latitude means further away. There is one test per rule plus its boundary.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| game() | Private helper. Builds a joinable test game, open, Confirmed, 1 of 4 spots filled, tomorrow at 19:00, so each test changes only one field. | Booking |
+| rankedIds() | Private helper. Ranks the games and returns only their ids, so a test can compare the order in one line. | List<Booking>, List<String> |
+| normalOpenGame_isKept() | Checks a normal open game passes the filter. | List<Booking> |
+| gameThatIsNotOpen_isDropped() | Checks a booking that is not an open game is dropped. | List<Booking> |
+| cancelledGame_isDropped() | Checks a Cancelled game is dropped. | List<Booking> |
+| fullGame_isDropped() | Checks a game with no spots left is dropped. | List<Booking> |
+| gameWithOneSpotLeft_isKept() | Boundary check, 3 of 4 spots filled is still joinable. | List<Booking> |
+| gameThatStartedThisHour_isDropped() | Checks a game today at the current hour is dropped. | List<Booking> |
+| gameStartingNextHour_isKept() | Boundary check, a game today at the next hour is still joinable. | List<Booking> |
+| nearestVenueFirst_evenWhenItsDateIsLater() | Checks distance beats date, and that the venue name and distance are filled in. | List<OpenGameWithDistance>, Double? |
+| sameVenue_sortsByDateThenHour() | Checks games at one venue sort by date, then hour. | List<String> |
+| unknownPosition_hasNoDistancesAndSortsByDateThenHour() | Checks a null position gives null distances and a date then hour order. | List<OpenGameWithDistance>, Double? |
+| gameWithMissingVenue_showsTheVenueIdAndSortsLast() | Checks a game with no venue shows its venueId, has no distance and goes last. | List<OpenGameWithDistance> |
