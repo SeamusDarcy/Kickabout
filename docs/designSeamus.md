@@ -105,7 +105,7 @@ _One sentence: how a booking flows through all four stages._
 
 - GPS: used for the map, distance to venues and ranking. Requested at runtime when the Map tab first opens. The position is kept in one shared LocationRepository, so the Map tab writes it and the Open Bookings and Quick Book ViewModels read the same value. If permission is refused the position stays null and the app still works, with no distances. _Add the rationale text shown to the user once Jonah adds it._
 - _Accelerometer: shake to refresh nearby venues. It replaced the planned NFC friend adding, which was cut along with friends. See 3.6._
-- _User input and validation: what is validated on Booking (slot still free, no clash) and on Sign Up and Settings (username rules), and how the user corrects it._
+- User input and validation, Sign Up: before Firebase is called, the app checks that the email has text, one @ and a dot with text after it, that the password is at least 6 characters (Firebase's own minimum), that both password fields match, and that the username is 3 to 20 letters or numbers. Each rule is checked on its own so the screen can show an error under each field that fails. Whether the username is already taken needs Firestore, so it is checked later by the auth repository. Booking validation is described in 3.2. _Settings username rules and how the user corrects errors to be added once the screens exist._
 
 ### 3.2 Processing
 
@@ -555,3 +555,34 @@ Data for the Open Bookings tab. It joins the bookings, the venues and the shared
 | Function | What it does | Data structures |
 |---|---|---|
 | openGames (property) | Combines all bookings, all venues and the position, then calls OpenGameRanking.rankOpenGames with today's date and hour. It is null while loading and an empty list when there are no games to join. | StateFlow<List<OpenGameWithDistance>?> |
+
+### 4.38 SignUpValidator.kt
+
+The sign up rules that need no network. Pure Kotlin, so it is unit tested without a device. The username taken check is not here because it needs Firestore.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| emailLooksValid() | Returns true if the email has no spaces, text before one @, and a dot with text on both sides in the part after it. A small pre-check, Firebase makes the final decision. | String, Boolean |
+| passwordLongEnough() | Returns true if the password is at least 6 characters. | String, Boolean |
+| passwordsMatch() | Returns true if the password and the confirm password are identical. | String, Boolean |
+| usernameValid() | Returns true if the username is 3 to 20 characters and every one is a letter or a number. | String, Char, Boolean |
+
+### 4.39 SignUpValidatorTest.kt
+
+Unit tests for the sign up rules, one per rule and its boundary.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| normalEmail_looksValid() | Checks an ordinary email is accepted. | String |
+| emailWithNoAtSign_isRejected() | Checks an email with no @ is refused. | String |
+| emailWithNoDotAfterAt_isRejected() | Checks an email with no dot after the @ is refused. | String |
+| emailWithTwoAtSigns_isRejected() | Checks an email with a second @ is refused. | String |
+| passwordOfFiveCharacters_isTooShort() | Checks 5 characters is below the minimum. | String |
+| passwordOfSixCharacters_isLongEnough() | Checks 6 characters is exactly enough. | String |
+| samePasswordTwice_matches() | Checks two identical passwords match. | String |
+| differentPasswords_doNotMatch() | Checks two different passwords do not match. | String |
+| usernameOfTwoCharacters_isTooShort() | Checks 2 characters is below the minimum. | String |
+| usernameOfThreeCharacters_isValid() | Checks 3 characters is the shortest allowed. | String |
+| usernameOfTwentyCharacters_isValid() | Checks 20 characters is the longest allowed. | String |
+| usernameOfTwentyOneCharacters_isTooLong() | Checks 21 characters is refused. | String |
+| usernameWithASymbol_isRejected() | Checks a comma in the username is refused. | String |
