@@ -7,4 +7,10 @@
     <string name="title_settings">Settings</string>
     <string name="map_no_venues">No venues to show</string>
     <string name="map_venue_distance">%1$s · %2$.1f km</string>
+    <string name="map_open_venue">Open venue</string>
+    <string name="password_field">Password</string>
+    <string name="log_in">Log in</string>
+    <string name="register">Register</string>
+    <string name="already_have_an_account">Already have an account?</string>
+    <string name="dont_have_an_account">Don\'t have an account?</string>
 </resources>

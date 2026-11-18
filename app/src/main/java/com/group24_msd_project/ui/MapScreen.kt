@@ -20,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -40,6 +39,9 @@ import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberMarkerState
 import com.group24_msd_project.R
 import com.group24_msd_project.viewmodel.VenueListViewModel
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.ui.Alignment
 
 // Where the map starts before we know where the user is (Dublin city centre)
 private val DUBLIN = LatLng(53.3498, -6.2603)
@@ -67,6 +69,7 @@ fun MapScreen(onVenueClick: (String) -> Unit, viewModel: VenueListViewModel = vi
 
     // rememberSaveable survives rotation, so the user isn't asked again every time the screen turns
     var askedForPermission by rememberSaveable { mutableStateOf(false) }
+    var selectedVenueId by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Shows the system permission popup. The lambda runs with the user's answer.
     // Either permission being granted is enough (coarse is less accurate but still works)
@@ -95,18 +98,18 @@ fun MapScreen(onVenueClick: (String) -> Unit, viewModel: VenueListViewModel = vi
     LaunchedEffect(hasLocationPermission) {
         if (hasLocationPermission) {
             LocationServices.getFusedLocationProviderClient(context)
-                .getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
-                .addOnSuccessListener { location ->
-                    // location can be null if the phone has no fix yet, so keep the Dublin view then
-                    if (location != null) {
-                        // Hands the position to Seamus's ranking so venues get distances and sort nearest first
-                                viewModel.setUserLocation(location.latitude, location.longitude)
-                        cameraPositionState.move(
-                            CameraUpdateFactory.newLatLngZoom(LatLng(location.latitude,
-                                location.longitude), 13f)
-                        )
-                    }
+            .getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
+            .addOnSuccessListener { location ->
+                // location can be null if the phone has no fix yet, so keep the Dublin view then
+                if (location != null) {
+                    // Hands the position to Seamus's ranking so venues get distances and sort nearest first
+                    viewModel.setUserLocation(location.latitude, location.longitude)
+                    cameraPositionState.move(
+                        CameraUpdateFactory.newLatLngZoom(LatLng(location.latitude, location.longitude),
+                        13f)
+                    )
                 }
+            }
         }
     }
 
@@ -116,24 +119,29 @@ fun MapScreen(onVenueClick: (String) -> Unit, viewModel: VenueListViewModel = vi
             cameraPositionState = cameraPositionState,
             // Blue dot and "go to my location" button, only allowed once permission is granted
             properties = MapProperties(isMyLocationEnabled = hasLocationPermission),
-            uiSettings = MapUiSettings(myLocationButtonEnabled = hasLocationPermission)
+            uiSettings = MapUiSettings(myLocationButtonEnabled = hasLocationPermission),
+            // Tapping empty map closes the venue card
+            onMapClick = { selectedVenueId = null }
         ) {
             venues?.forEach { item ->
                 // key ties each marker to its venue id so markers don't get mixed up when the list reorders
-                        key(item.venue.id) {
-                            val snippet = item.distanceMetres?.let {
-                                stringResource(R.string.map_venue_distance, item.venue.address, it / 1000)
-                            } ?: item.venue.address
+                key(item.venue.id) {
+                    val snippet = item.distanceMetres?.let {
+                        stringResource(R.string.map_venue_distance, item.venue.address, it / 1000)
+                    } ?: item.venue.address
 
-                            Marker(
-                                state = rememberMarkerState(position = LatLng(item.venue.latitude,
-                                    item.venue.longitude)),
-                                title = item.venue.name,
-                                snippet = snippet,
-                                contentDescription = item.venue.name, // read out by TalkBack
-                                onInfoWindowClick = { onVenueClick(item.venue.id) }
-                            )
+                    Marker(
+                        state = rememberMarkerState(position = LatLng(item.venue.latitude,
+                            item.venue.longitude)),
+                        title = item.venue.name,
+                        snippet = snippet,
+                        contentDescription = item.venue.name, // read out by TalkBack
+                        onClick = {
+                            selectedVenueId = item.venue.id
+                            false // false keeps the normal behaviour, camera moves to the marker and the title pops up
                         }
+                    )
+                }
             }
         }
 
@@ -146,6 +154,19 @@ fun MapScreen(onVenueClick: (String) -> Unit, viewModel: VenueListViewModel = vi
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.align(Alignment.Center).padding(16.dp)
             )
+        }
+        val selectedVenue = venues?.find { it.venue.id == selectedVenueId }
+
+        if (selectedVenue != null) {
+            Button(
+                { onVenueClick(selectedVenue.venue.id) },
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 120.dp, vertical = 16.dp)
+            ) {
+                Text(stringResource(R.string.map_open_venue))
+            }
         }
     }
 }
