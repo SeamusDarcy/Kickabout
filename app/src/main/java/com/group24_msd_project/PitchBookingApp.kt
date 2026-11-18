@@ -3,6 +3,7 @@ package com.group24_msd_project
 import android.app.Application
 import com.group24_msd_project.data.AppDatabase
 import com.group24_msd_project.data.BookingRepository
+import com.group24_msd_project.data.LocationRepository
 import com.group24_msd_project.data.VenueRepository
 import com.group24_msd_project.data.VenueSeeder
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +21,9 @@ class PitchBookingApp : Application() {
         private set
     lateinit var bookingRepository: BookingRepository
         private set
+    // The one shared copy of the user's position, so every tab's ViewModel sees the same value
+    lateinit var locationRepository: LocationRepository
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -28,6 +32,7 @@ class PitchBookingApp : Application() {
 
         venueRepository = VenueRepository(database.venueDao()) //creates new venueRep object passing in the venueDao from instance of database and saved it to this class
         bookingRepository = BookingRepository(database.bookingDao())
+        locationRepository = LocationRepository()
 
         // launch used to start in background so app start isn't held up by seeding
         // CoroutineScope and Dispatcher.IO used to run the seeding on a background thread
