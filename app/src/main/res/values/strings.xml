@@ -9,8 +9,12 @@
     <string name="map_venue_distance">%1$s · %2$.1f km</string>
     <string name="map_open_venue">Open venue</string>
     <string name="password_field">Password</string>
+    <string name="email_field">Email</string>
+    <string name="user_field">Username</string>
     <string name="log_in">Log in</string>
+    <string name="log_out">Log out</string>
     <string name="register">Register</string>
     <string name="already_have_an_account">Already have an account?</string>
     <string name="dont_have_an_account">Don\'t have an account?</string>
+    <string name="forgot_password">Forgot password?</string>
 </resources>

@@ -9,8 +9,12 @@
     <string name="map_venue_distance">%1$s · %2$.1f km</string>
     <string name="map_open_venue">Oscail an t-ionad</string>
     <string name="password_field">Pasfhocal</string>
+    <string name="email_field">Ríomhphost </string>
+    <string name="user_field">Ainm úsáideora</string>
     <string name="log_in">Logáil isteach</string>
+    <string name="log_out">logáil amach</string>
     <string name="register">Cláraigh</string>
     <string name="already_have_an_account">An bhfuil cuntas agat cheana féin?</string>'
     <string name="dont_have_an_account">Nach bhfuil cuntas agat?</string>
+    <string name="forgot_password">Pasfhocal dearmad?</string>
 </resources>
