@@ -7,32 +7,25 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SportsTennis
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import com.group24_msd_project.R
+import com.group24_msd_project.components.AppBottomBar
+import com.group24_msd_project.components.AppIconButton
+import com.group24_msd_project.components.AppNavBarItem
+import com.group24_msd_project.components.AppTopBar
+import com.group24_msd_project.navigation.navigateToTab
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainMenuScreen(onGoToLogin: () -> Unit) {
+    // Displays the main app with the top bar, bottom tabs, and whichever tab is open in between
     val tabNavController = rememberNavController()
 
     val backStackEntry by tabNavController.currentBackStackEntryAsState()
@@ -44,100 +37,52 @@ fun MainMenuScreen(onGoToLogin: () -> Unit) {
         TabRoutes.BOOKINGS -> stringResource(R.string.title_bookings)
         TabRoutes.FRIENDS -> stringResource(R.string.title_friends)
         TabRoutes.SETTINGS -> stringResource(R.string.title_settings)
+        TabRoutes.VENUE_DETAIL -> stringResource(R.string.title_venue)
         else -> ""
     }
     Scaffold(
-        topBar =
-            {
-            CenterAlignedTopAppBar(
-                title = { Text(pageTitle) },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                navigationIcon = { Text("Booker", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 16.dp)) },
-                actions = {
-                    IconButton(
-                        onClick = { tabNavController.navigate(TabRoutes.SETTINGS) {
-                        popUpTo(tabNavController.graph.findStartDestination().id) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                        } }) { Icon(Icons.Default.Settings, contentDescription = "Settings")
-                    }
+        topBar = {
+            AppTopBar(pageTitle, actions = {
+                //Settings button in the top right
+                AppIconButton(Icons.Default.Settings, stringResource(R.string.title_settings)) {
+                    tabNavController.navigateToTab(TabRoutes.SETTINGS)
                 }
-            )
+            })
         },
-        bottomBar =
-            {
-            NavigationBar()
-            {
-                //Map navigation bar item
-                NavigationBarItem(
-                    selected = currentRoute == TabRoutes.MAP,
-                    onClick = {
-                        tabNavController.navigate(TabRoutes.MAP) {
-                            popUpTo(tabNavController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = { Icon(Icons.Default.Map, contentDescription = "Map")},
-                    label = { Text("Map", textAlign = TextAlign.Center)})
-                //Open games navigation bar item
-                NavigationBarItem(selected = currentRoute == TabRoutes.GAMES,
-                    onClick = {
-                        tabNavController.navigate(TabRoutes.GAMES) {
-                            popUpTo(tabNavController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = { Icon(Icons.Default.SportsTennis, contentDescription = "Open Games")},
-                    label = { Text("Open Games", textAlign = TextAlign.Center)})
-                //Bookings navigation bar item
-                NavigationBarItem(selected = currentRoute == TabRoutes.BOOKINGS,
-                    onClick = {
-                        tabNavController.navigate(TabRoutes.BOOKINGS) {
-                            popUpTo(tabNavController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = { Icon(Icons.Default.DateRange, contentDescription = "My Bookings")},
-                    label = { Text("My Bookings", textAlign = TextAlign.Center)})
-                //Friends navigation bar item
-                NavigationBarItem(selected = currentRoute == TabRoutes.FRIENDS,
-                    onClick = {
-                        tabNavController.navigate(TabRoutes.FRIENDS) {
-                            popUpTo(tabNavController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = { Icon(Icons.Default.People, contentDescription = "Friends")},
-                    label = { Text("Friends", textAlign = TextAlign.Center)})
+        bottomBar = {
+            AppBottomBar {
+                //Map tab, also lit up while looking at a venue opened from the map
+                AppNavBarItem(stringResource(R.string.title_map), Icons.Default.Map,
+                    currentRoute == TabRoutes.MAP || currentRoute == TabRoutes.VENUE_DETAIL) { tabNavController.navigateToTab(TabRoutes.MAP) }
+                //Open games tab
+                AppNavBarItem(stringResource(R.string.title_games), Icons.Default.SportsTennis,
+                    currentRoute == TabRoutes.GAMES) { tabNavController.navigateToTab(TabRoutes.GAMES) }
+                //Bookings tab
+                AppNavBarItem(stringResource(R.string.title_bookings), Icons.Default.DateRange,
+                    currentRoute == TabRoutes.BOOKINGS) { tabNavController.navigateToTab(TabRoutes.BOOKINGS) }
+                //Friends tab
+                AppNavBarItem(stringResource(R.string.title_friends), Icons.Default.People,
+                    currentRoute == TabRoutes.FRIENDS) { tabNavController.navigateToTab(TabRoutes.FRIENDS) }
             }
         }
-    )
-    { innerPadding ->
+    ) { innerPadding ->
         NavHost(
             navController = tabNavController,
             startDestination = TabRoutes.MAP,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable(TabRoutes.MAP) { MapScreen(onVenueClick = { }) }
+            composable(TabRoutes.MAP) {
+                MapScreen(onVenueClick = { venueId ->
+                    tabNavController.navigate(TabRoutes.venueDetail(venueId))
+                })
+            }
+            // Reads the venueId back out of the route and hands it to the screen
+            composable(TabRoutes.VENUE_DETAIL) { entry ->
+                VenueDetailScreen(
+                    venueId = entry.arguments?.getString("venueId") ?: "",
+                    onBackToMap = { tabNavController.popBackStack() }
+                )
+            }
             composable(TabRoutes.GAMES) { OpenGamesScreen() }
             composable(TabRoutes.BOOKINGS) { MyBookingsScreen() }
             composable(TabRoutes.FRIENDS) { FriendsScreen() }
@@ -152,4 +97,9 @@ object TabRoutes {
     const val BOOKINGS = "tab_bookings"
     const val FRIENDS = "tab_friends"
     const val SETTINGS = "settings"
+    // {venueId} is a placeholder that gets swapped for a real id when we navigate
+    const val VENUE_DETAIL = "venue_detail/{venueId}"
+
+    // Builds the real route for one venue, e.g. "venue_detail/abc123"
+    fun venueDetail(venueId: String) = "venue_detail/$venueId"
 }

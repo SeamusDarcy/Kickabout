@@ -18,54 +18,35 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.group24_msd_project.R
+import com.group24_msd_project.components.AppButton
+import com.group24_msd_project.components.AppTextButton
+import com.group24_msd_project.components.EmailField
+import com.group24_msd_project.components.FieldsColumn
+import com.group24_msd_project.components.PasswordField
 
 @Composable
 fun LoginScreen(onGoToRegister: () -> Unit, onGoToMenu: () -> Unit) {
-    // Displays the login screen.
-    // Is called by AppNavigation on startup, also called when "Already have an account?" button is clicked from register
+    // Displays the login screen, called on startup and can be called from register page
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    FieldsColumn{
+        //Header text
         Text("Welcome Back", fontSize = 28.sp)
-        Spacer(modifier = Modifier.height(24.dp))
-        OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
-            label = { Text("Email") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        OutlinedTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Password") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        Button(
-            onClick = onGoToMenu,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Log In")
-        }
-
-        TextButton(onClick = { }) {
-            Text("Forgot password?")
-        }
-        TextButton(onClick = onGoToRegister) {
-            Text("Don't have an account?")
-        }
+        Spacer(Modifier.height(24.dp))
+        //Email entry field
+        EmailField(email, {email = it})
+        Spacer(Modifier.height(24.dp))
+        //Password entry field
+        PasswordField(password, {password = it})
+        Spacer(Modifier.height(24.dp))
+        //Button to submit login
+        AppButton(stringResource(R.string.log_in), onGoToMenu, Modifier.fillMaxWidth())
+        //Buttons to reset password, and to swap to register page
+        AppTextButton(stringResource(R.string.forgot_password)) { }
+        AppTextButton(stringResource(R.string.dont_have_an_account), onGoToRegister)
     }
 }
