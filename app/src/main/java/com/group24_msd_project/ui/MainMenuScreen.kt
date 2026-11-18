@@ -37,6 +37,7 @@ fun MainMenuScreen(onGoToLogin: () -> Unit) {
         TabRoutes.BOOKINGS -> stringResource(R.string.title_bookings)
         TabRoutes.FRIENDS -> stringResource(R.string.title_friends)
         TabRoutes.SETTINGS -> stringResource(R.string.title_settings)
+        TabRoutes.VENUE_DETAIL -> stringResource(R.string.title_venue)
         else -> ""
     }
     Scaffold(
@@ -50,9 +51,9 @@ fun MainMenuScreen(onGoToLogin: () -> Unit) {
         },
         bottomBar = {
             AppBottomBar {
-                //Map tab
+                //Map tab, also lit up while looking at a venue opened from the map
                 AppNavBarItem(stringResource(R.string.title_map), Icons.Default.Map,
-                    currentRoute == TabRoutes.MAP) { tabNavController.navigateToTab(TabRoutes.MAP) }
+                    currentRoute == TabRoutes.MAP || currentRoute == TabRoutes.VENUE_DETAIL) { tabNavController.navigateToTab(TabRoutes.MAP) }
                 //Open games tab
                 AppNavBarItem(stringResource(R.string.title_games), Icons.Default.SportsTennis,
                     currentRoute == TabRoutes.GAMES) { tabNavController.navigateToTab(TabRoutes.GAMES) }
@@ -70,7 +71,18 @@ fun MainMenuScreen(onGoToLogin: () -> Unit) {
             startDestination = TabRoutes.MAP,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable(TabRoutes.MAP) { MapScreen(onVenueClick = { }) }
+            composable(TabRoutes.MAP) {
+                MapScreen(onVenueClick = { venueId ->
+                    tabNavController.navigate(TabRoutes.venueDetail(venueId))
+                })
+            }
+            // Reads the venueId back out of the route and hands it to the screen
+            composable(TabRoutes.VENUE_DETAIL) { entry ->
+                VenueDetailScreen(
+                    venueId = entry.arguments?.getString("venueId") ?: "",
+                    onBackToMap = { tabNavController.popBackStack() }
+                )
+            }
             composable(TabRoutes.GAMES) { OpenGamesScreen() }
             composable(TabRoutes.BOOKINGS) { MyBookingsScreen() }
             composable(TabRoutes.FRIENDS) { FriendsScreen() }
@@ -85,4 +97,9 @@ object TabRoutes {
     const val BOOKINGS = "tab_bookings"
     const val FRIENDS = "tab_friends"
     const val SETTINGS = "settings"
+    // {venueId} is a placeholder that gets swapped for a real id when we navigate
+    const val VENUE_DETAIL = "venue_detail/{venueId}"
+
+    // Builds the real route for one venue, e.g. "venue_detail/abc123"
+    fun venueDetail(venueId: String) = "venue_detail/$venueId"
 }

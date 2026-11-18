@@ -5,9 +5,11 @@
     <string name="title_bookings">Mo Áirithintí</string>
     <string name="title_friends">Cairde</string>
     <string name="title_settings">Socruithe</string>
+    <string name="title_venue">Ionad</string>
     <string name="map_no_venues">Gan ionaid le taispeáint</string>
     <string name="map_venue_distance">%1$s · %2$.1f km</string>
     <string name="map_open_venue">Oscail an t-ionad</string>
+    <string name="venue_back_to_map">Ar ais go dtí an léarscáil</string>
     <string name="password_field">Pasfhocal</string>
     <string name="email_field">Ríomhphost </string>
     <string name="user_field">Ainm úsáideora</string>
