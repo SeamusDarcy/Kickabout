@@ -12,3 +12,10 @@ local.properties
 /seamus/
 /jonah/
 
+# Firebase config holds the project API key. Share it privately, never commit it.
+google-services.json
+# Signing keys and service account keys
+*.jks
+*.keystore
+*-adminsdk-*.json
+
