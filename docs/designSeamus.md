@@ -124,7 +124,7 @@ _One sentence: how a booking flows through all four stages._
 
 | Entity | Fields | Stored in |
 |---|---|---|
-| User | _id, username, preferred sports, preferred times, indoor or outdoor preference_ | _Firestore, cached in Room_ |
+| User | id (the Firebase Auth ID), username, preferredSports (list), preferredTimes (list of hours), indoorPreference (true, false or null for no preference). No email | Firestore only for now. A Room cache may be added with the preferences step |
 | Venue | id, name, sports (list), indoor, latitude, longitude, address, openingHour, closingHour | Firestore (seeded), cached in Room |
 | Booking | id, venueId, hostId, sport, date, slotHour, status, openGame, totalSpots, filledSpots, playerIds | Firestore, own bookings cached in Room |
 | JoinRequest | _id, bookingId, userId, status (Pending, Approved, Declined)_ | _Firestore_ |
@@ -586,3 +586,11 @@ Unit tests for the sign up rules, one per rule and its boundary.
 | usernameOfTwentyCharacters_isValid() | Checks 20 characters is the longest allowed. | String |
 | usernameOfTwentyOneCharacters_isTooLong() | Checks 21 characters is refused. | String |
 | usernameWithASymbol_isRejected() | Checks a comma in the username is refused. | String |
+
+### 4.40 User.kt
+
+One signed in person, stored as a Firestore document in the users collection. It has no email or password field, because Firebase Auth holds those and other users must never see them. It is a plain data class, not a Room entity, so the database version does not change.
+
+### 4.41 AuthResult.kt
+
+What happened when the user tried to sign up, sign in or reset a password. A sealed class, so Success can carry the user ID. The screen turns each case into a message from strings.xml. The cases are Success, EmailInUse, UsernameTaken, WrongCredentials, NoNetwork and UnknownError. The local rules are not here, they are in SignUpValidator.
