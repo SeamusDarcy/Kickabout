@@ -11,26 +11,25 @@ _Rules for this file: short sentences, plain English, no instructions on how to 
 
 _Earns marks for Novelty (10%) and Usefulness (15%). Must match Milestone 1._
 
-_Paragraph 1: the idea and the problem. A mobile app for booking sports pitches and courts, with a map, open games and friends. Players check many websites, cannot see what is nearby, and struggle to fill a slot._
+_Paragraph 1: the idea and the problem. A mobile app for booking sports pitches and courts, with a map and open games. Players check many websites, cannot see what is nearby, and struggle to fill a slot._
 
 **Objectives**
 - _Quick booking: one line_
 - _Map: one line_
 - _Open bookings: one line_
-- _Friends: one line_
 - _Alerts: one line_
 
-_Paragraph 2: why someone would keep this app. Quick Book in four taps, open games to find players, rain switch, play habits card._
+_Paragraph 2: why someone would keep this app. Quick Book in four taps, open games to find players, a rain note on outdoor bookings._
 
-_Roles, one line: Seamus built Room, Firestore, auth, booking validation, ranking, Quick Book, weather API, Firestore rules and play habits. Jonah built screens, map, navigation, theme, accessibility, NFC and wireframes. Both worked on testing, notifications and documentation. Both committed throughout, see the git history in the submitted zip._
+_Roles, one line: Seamus built Room, Firestore, auth, booking validation, ranking, Quick Book, weather API and Firestore rules. Jonah built screens, map, navigation, theme, accessibility, the shake sensor and wireframes. Both worked on testing, notifications and documentation. Both committed throughout, see the git history in the submitted zip._
 
 ### Minimum requirements
 
 | Requirement | How the app meets it |
 |---|---|
-| Navigation with shared data | _Navigation Compose, IDs passed between screens (venueId, bookingId, friendId). See 2.1._ |
+| Navigation with shared data | _Navigation Compose, IDs passed between screens (venueId, bookingId). See 2.1._ |
 | Local database (Room) | _Room caches venues, own bookings, preferences and history. See 3.3._ |
-| Multiple sensors | _GPS and NFC (or backup sensor). See 3.1._ |
+| Multiple sensors | _GPS and the accelerometer. See 3.1._ |
 | Continuous GitHub use | _Both members commit throughout, feature branches merged to main._ |
 | Dark mode and accessibility | _See 2.6._ |
 | State management | _ViewModel and StateFlow, state survives rotation._ |
@@ -105,8 +104,8 @@ _One sentence: how a booking flows through all four stages._
 ### 3.1 Input
 
 - GPS: used for the map, distance to venues and ranking. Requested at runtime when the Map tab first opens. The position is kept in one shared LocationRepository, so the Map tab writes it and the Open Bookings and Quick Book ViewModels read the same value. If permission is refused the position stays null and the app still works, with no distances. _Add the rationale text shown to the user once Jonah adds it._
-- _NFC: tap two phones to swap usernames and add a friend with no accept step. Host Card Emulation on one phone, reader on the other. If NFC was replaced by the backup sensor (accelerometer shake to refresh nearby venues), say so here and why._
-- _User input and validation: what is validated on Booking (slot still free, no clash) and on Settings and Add Friend (username rules), and how the user corrects it._
+- _Accelerometer: shake to refresh nearby venues. It replaced the planned NFC friend adding, which was cut along with friends. See 3.6._
+- _User input and validation: what is validated on Booking (slot still free, no clash) and on Sign Up and Settings (username rules), and how the user corrects it._
 
 ### 3.2 Processing
 
@@ -117,8 +116,8 @@ _One sentence: how a booking flows through all four stages._
 - Double booking: two rules are checked against every Confirmed booking at the chosen date and hour. A slot is taken if one of them is at the same venue. A user is already booked if they are the host or a player in one of them, at any venue, so joining an open game counts too. Cancelled bookings never block. Before either rule, a slot that has already started is refused. Then the slot rule is checked, and the booking is only saved if both rules pass. An open game is saved with one filled spot, the host.
 - My Bookings lists: a booking is Upcoming if it is Confirmed and its slot has not ended. Everything else is Past, including cancelled bookings, so the user keeps a record of them. Upcoming is soonest first and Past is newest first. A slot has ended once the next hour begins, so a game in progress still shows as Upcoming. This differs from the free slot rule, where a slot stops being bookable as soon as it starts.
 - _Overfill: block approvals once spots are full. A Firestore transaction stops two users taking the last spot at once._
-- _Weather: the day before an outdoor booking, fetch the forecast at the venue coordinates. If rain probability is above about 60%, send an alert and find the nearest indoor venue for the same sport with a free slot at the same time. One tap moves the booking._
-- _Play habits: most played sport, most used venue and most common slot, calculated from booking history in Room._
+- _Weather: for an outdoor booking, fetch the forecast at the venue coordinates. If rain probability is above about 60%, show a rain note on the booking summary. If the call fails, the note is left out and the booking still succeeds._
+- _Play habits (optional, remove this line if not built): most played sport, most used venue and most common slot, calculated from booking history in Room._
 - _Performance: stable keys in every LazyColumn and LazyRow, Firestore listeners removed when a screen leaves composition, all database work off the main thread through coroutines and Flow._
 
 ### 3.3 Storage
@@ -129,8 +128,6 @@ _One sentence: how a booking flows through all four stages._
 | Venue | id, name, sports (list), indoor, latitude, longitude, address, openingHour, closingHour | Firestore (seeded), cached in Room |
 | Booking | id, venueId, hostId, sport, date, slotHour, status, openGame, totalSpots, filledSpots, playerIds | Firestore, own bookings cached in Room |
 | JoinRequest | _id, bookingId, userId, status (Pending, Approved, Declined)_ | _Firestore_ |
-| Friendship | _id, userA, userB, status (Pending, Accepted)_ | _Firestore_ |
-| Invite | _id, bookingId, fromUserId, toUserId, status (Pending, Accepted, Declined)_ | _Firestore_ |
 
 Dates are stored as text in the form 2026-12-03. This works on Android 7 (API 24), sorts in date order and is easy to query. Booking keeps its own sport because one venue can host several sports.
 
@@ -150,16 +147,12 @@ _Security: every Firestore read and write needs a signed in user, and a user can
 
 | Notification | Trigger | Who receives it |
 |---|---|---|
-| Booking reminder | One hour before the booking | All players |
 | Join request | A user requests to join an open game | Host |
 | Request decision | Host approves or declines | Requester |
-| Invite | Host invites a friend | Invited friend |
-| Cancellation | Host cancels a booking | All players |
-| Rain warning | Day before an outdoor booking, rain likely | All players |
 
 _Notifications caused by another user come from a Firestore listener that raises a local notification while the app is running. Real push would need Firebase Cloud Messaging and a server, so this is a known limit._
 
-_Screen states: every screen shows a progress indicator while loading, plus empty and error states (location refused, no venues nearby, no free slots, no open games, no bookings, no friends, slot taken while deciding, no network on confirm). Offline, screens read cached data from Room and network actions show a snackbar._
+_Screen states: every screen shows a progress indicator while loading, plus empty and error states (location refused, no venues nearby, no free slots, no open games, no bookings, slot taken while deciding, no network on confirm). Offline, screens read cached data from Room and network actions show a snackbar._
 
 The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml. The ranked venue list follows the same null rule. Before the user's position is known it holds the filtered venues in name order with no distance, so the map and list still work when location permission is refused.
 
@@ -168,7 +161,7 @@ The venue list starts as null rather than an empty list. Null means Room has not
 | Question | Weather API | Firestore | Maps |
 |---|---|---|---|
 | What data? | _Forecast at venue coordinates_ | _Shared users, venues, bookings_ | _Map tiles, markers_ |
-| Why needed? | _Rain switch_ | _Sharing between users_ | _Showing venues nearby_ |
+| Why needed? | _Rain note on outdoor bookings_ | _Sharing between users_ | _Showing venues nearby_ |
 | If unavailable? | _Booking still succeeds, rain check skipped, weather note absent_ | _App opens from Room cache_ | _List view still works_ |
 | Errors handled? | _One line_ | _One line_ | _One line_ |
 | Key security | _Key in local.properties (git ignored), reaches the app through buildConfigField, never in a Kotlin file_ | _Firestore rules and auth_ | _One line_ |
@@ -183,6 +176,7 @@ The venue list starts as null rather than an empty list. Null means Room has not
 - The plan showed open games as their own markers on the map. They were removed, because every open game is at a venue and its marker would sit on top of that venue's marker. Open games are found on the Open Bookings tab instead.
 - OpenGamesViewModel works out "now" each time the bookings, venues or position change, not on a timer. If the Open Bookings tab stays open as a game starts, that game stays listed until the next data change or until the screen is opened again. Joining it is still refused later by the join checks.
 - Firebase is added through the Firebase BoM at version 34.19.0, not the newest 35.x that the console suggests. The 35.x Auth library was built with a newer Kotlin than the project uses (2.2.10), so the build failed. Upgrading Kotlin would have affected Room, KSP and Compose, so the older BoM was chosen. The Firebase config file google-services.json holds the project API key, so it is git ignored and shared privately.
+- The plan included friends, game invites and adding friends by NFC. They were cut so the time goes to the booking and open game flow, because the project is judged on a coherent app and not on the number of features. The second sensor becomes the accelerometer, with a shake to refresh nearby venues. The rain switch that moved a booking to an indoor venue became a rain note on outdoor bookings, and notifications were reduced to join requests and their decisions.
 - Tests aim to cover each rule and its boundary once, not to reach a large count. A rule that shares a code path with another, such as Cancelled and Completed both meaning "not Confirmed", gets one test. This keeps every test small enough to explain.
 - The two venue filters in VenueListViewModel are placeholders until the filter chips are built. The user's position is no longer held in VenueListViewModel. It moved to a shared LocationRepository, because each tab gets its own ViewModel and only the map's would otherwise know the position. The position is only written once the Map tab has opened, and it is read once, not tracked as the user moves. Until it is known, lists show venues in name order with no distance.
 
@@ -287,7 +281,7 @@ Unit tests for the starter venue data.
 | openingHoursAreValid() | Checks opening and closing hours are inside the day and in order. | List<Venue> |
 | everyVenueHasSportsWithoutCommas() | Checks every venue has a sport and no sport name has a comma. | List<String> |
 | everyVenueIsInTheDublinArea() | Checks every venue's coordinates are around Dublin. | Double |
-| everyOutdoorSportHasAnIndoorVenue() | Checks every sport played outdoors also has an indoor venue, so the rain switch always has an option. | Set<String> |
+| everyOutdoorSportHasAnIndoorVenue() | Checks every sport played outdoors also has an indoor venue, so players always have an indoor option in bad weather. | Set<String> |
 
 ### 4.12 VenueRepository.kt
 
