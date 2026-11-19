@@ -34,6 +34,7 @@ fun LoginScreen(onGoToRegister: () -> Unit, onGoToMenu: () -> Unit) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     FieldsColumn{
+        // ToDo add AuthViewModel, call .signIn(email, password) and only go to menu if it passes
         //Header text
         Text("Welcome Back", fontSize = 28.sp)
         Spacer(Modifier.height(24.dp))

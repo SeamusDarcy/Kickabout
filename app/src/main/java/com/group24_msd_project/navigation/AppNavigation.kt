@@ -15,6 +15,7 @@ fun AppNavigation() {
 
     NavHost(
         navController = navController,
+        // ToDo : authViewModel.currentUserId() to pick start, null means login anything else straight to menu, Firebase set up to keep user logged in so dont need to see login again
         startDestination = Routes.LOGIN
     ) {
         composable(Routes.REGISTER) {

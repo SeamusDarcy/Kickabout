@@ -28,6 +28,9 @@ fun RegisterScreen(onGoToLogin: () -> Unit, onGoToMenu: () -> Unit) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     FieldsColumn {
+        // ToDo : add confirm password to fit fireStore requirements, add AuthViewModel and call .signUp
+        // ToDo : show error under each box when AuthFieldErrors."field" is true, each of 4 fields have a boolean in AuthFieldErrors.kt that will run itself when you run sign in through view model
+        // ToDo : two new messages for email in use and username in use, backend logic already done
         //Header text
         Text("Register", fontSize = 28.sp)
         Spacer(modifier = Modifier.height(24.dp))
