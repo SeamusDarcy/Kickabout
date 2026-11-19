@@ -9,7 +9,7 @@
 - [In progress] Ranking for venues and open games
 - [Not started] Quick Book suggestions, with the reason shown on each
 - [Not started] Weather API, the rain decision and the quiet failure path
-- [Not started] firestore.rules and API key handling through local.properties
+- [In progress] firestore.rules and API key handling through local.properties
 - [Not started] Play habits calculation
 - [Not started] Performance measures for Room and Firestore
 ## Jonah

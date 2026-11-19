@@ -80,6 +80,13 @@
 - lFirebase calls like createUsrwithEmailPswd dont return answers they return a task which means this is running, result comes in later so we use .await() to run them
 - .await() paused coroutines until a firebase call finishes then gives results. It saves you from writting callbacks
 
+## FireStore Security Rules
+- file that runs on googles servers and decides who can read or write each document 
+- Its similar to Spring security rules on a endpoint 
+- E.g. allow to create: if request.auth != null && request.auth.uid == userId;
+- We allow users to read but not write usernames/{name}: as firestore has not UNIQUE like sql so they can check other names to see if it exists already 
+
+
 ## Differnce between .await() and coroutine 
 - coroutine is a block of code that can run off main thread and pause / resume we start it with launch 
 - .await() one pause point inside a coroutine that waits for a firebase task to finish and gives back the result
