@@ -173,6 +173,7 @@ The venue list starts as null rather than an empty list. Null means Room has not
 
 - Venue data is demo data we seeded ourselves. Names are generic and locations are approximate, because the app is the booking system and there is no real venue system to connect to.
 - The milestone plan described the booking result as a simple list of outcomes. It became a sealed class so a successful result can carry the saved booking to the Confirmation screen.
+- Booking used a fixed placeholder user, local-user, until sign in existed. It now uses the signed in user's ID. If there is none, bookSlot returns NotSignedIn and the screen shows an error, so the app never saves a booking with no host.
 - Booking validation checks then saves as two steps. On one phone with Room this is safe, because one user books one slot at a time. When bookings are shared through Firestore, the save will move into a transaction so two users cannot take the same slot at once.
 - The slot grid works out which hours have started when the bookings change, not every minute. If Venue Detail stays open past the hour, a slot that has just started still looks free until the screen reloads. bookSlot checks the time again, so it is refused with a clear message. The current time comes from the phone clock.
 - My Bookings sorts bookings into Upcoming and Past when the bookings or venues change, not on a timer. If the screen stays open as a game ends, that card moves to Past the next time the data changes or the screen is opened again.
@@ -311,7 +312,7 @@ The only way the app reads and changes bookings. It wraps BookingDao.
 
 ### 4.14 BookingResult.kt
 
-A sealed class of the possible outcomes of a booking attempt: Success holding the saved Booking, SlotTaken, AlreadyHasBooking and SlotInPast. A sealed class was chosen over an enum so Success can carry data. It has no functions.
+A sealed class of the possible outcomes of a booking attempt: Success holding the saved Booking, SlotTaken, AlreadyHasBooking, SlotInPast and NotSignedIn. A sealed class was chosen over an enum so Success can carry data. It has no functions.
 
 ### 4.15 Slot.kt
 
@@ -347,7 +348,7 @@ Handles a booking attempt for the Booking and Confirmation screens.
 
 | Function | What it does | Data structures |
 |---|---|---|
-| bookSlot() | Refuses a slot that has already started, then fetches the confirmed bookings at that date and hour, checks the slot and user clash rules, and saves a confirmed booking if both pass. Open games start with the host in one spot. Reports Success, SlotTaken, AlreadyHasBooking or SlotInPast. | List<Booking>, Booking, StateFlow<BookingResult?> |
+| bookSlot() | Gets the signed in user's ID from the auth repository and reports NotSignedIn if there is none. That ID is the host and the first player, and it is used for the clash check. Then it refuses a slot that has already started, then fetches the confirmed bookings at that date and hour, checks the slot and user clash rules, and saves a confirmed booking if both pass. Open games start with the host in one spot. Reports Success, SlotTaken, AlreadyHasBooking, SlotInPast or NotSignedIn. | List<Booking>, Booking, StateFlow<BookingResult?> |
 | clearResult() | Resets the result after the screen has shown it. | StateFlow<BookingResult?> |
 
 ### 4.19 MyBookingsViewModel.kt

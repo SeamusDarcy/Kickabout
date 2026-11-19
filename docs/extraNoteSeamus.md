@@ -17,6 +17,7 @@
 - Flow used for a stream one by one in DAO's allows updates to come in if a booking is added etc
 - Suspend used on DAO's for functions that might take a while to return, allows to run in backround without freezing screen
 - Object is a class with exaclty one instance created auto by kotlin, like a static class in java
+- return@launch : a return that leaves only the current coroutine block you name and not the whole funciton  
 
 ## PitchBookingApp vs MainActivity 
 - PitchingBookingApp is the actual app itself runs at launch and lives as long as the app is running, builds everything the app needs
