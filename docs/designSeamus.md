@@ -155,6 +155,8 @@ _Notifications caused by another user come from a Firestore listener that raises
 
 _Screen states: every screen shows a progress indicator while loading, plus empty and error states (location refused, no venues nearby, no free slots, no open games, no bookings, slot taken while deciding, no network on confirm). Offline, screens read cached data from Room and network actions show a snackbar._
 
+Sign up and sign in show their state from AuthViewModel. A loading flag is true while Firebase answers, so the screen can show a spinner and turn the button off. The sign up fields have their own errors, one for each of email, password length, matching passwords and username, shown under the field. The last result is null until something is tried, then Success or one of the error cases, which the screen turns into a message from strings.xml.
+
 The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml. The ranked venue list follows the same null rule. Before the user's position is known it holds the filtered venues in name order with no distance, so the map and list still work when location permission is refused.
 
 ### 3.5 External APIs
@@ -271,7 +273,7 @@ The Application class. Android creates it once at app start. It gets the databas
 
 | Function | What it does | Data structures |
 |---|---|---|
-| onCreate() | Gets the shared database, builds the venue, booking and location repositories, and starts the venue seeding on a background thread. | AppDatabase, VenueRepository, BookingRepository, LocationRepository |
+| onCreate() | Gets the shared database, builds the venue, booking, location and auth repositories, and starts the venue seeding on a background thread. The auth repository is given the shared Firebase Auth and Firestore objects. | AppDatabase, VenueRepository, BookingRepository, LocationRepository, AuthRepository |
 
 ### 4.11 VenueSeederTest.kt
 
@@ -611,3 +613,26 @@ Talks to Firebase Auth and Firestore for sign up, sign in, sign out and password
 | sendPasswordReset() | Asks Firebase to email a reset link. | String, AuthResult |
 | reserveUsernameAndSaveUser() | One Firestore transaction. If the lower case username document exists it returns false, otherwise it writes the usernames document and the User document and returns true. | String, Boolean, User |
 | resultForError() | Turns a Firebase exception into an AuthResult. A wrong password and an unknown email give the same result. | Exception, AuthResult |
+
+### 4.43 AuthFieldErrors.kt
+
+Which sign up fields the local checks rejected, so the screen can show an error under each one. All false means everything passed. It lives in the viewmodel package because it is only for the screen and is never saved.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| hasErrors() | Returns true if any one field failed. The ViewModel uses it to decide whether to call Firebase. | Boolean |
+
+### 4.44 AuthViewModel.kt
+
+Data for the Sign In and Sign Up screens. It checks the form with SignUpValidator first and only then asks AuthRepository to talk to Firebase. It exposes the last result, a loading flag and the field errors.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| authResult (property) | The last answer from Firebase. It is null until something has been tried. | StateFlow<AuthResult?> |
+| loading (property) | True while we wait for Firebase. | StateFlow<Boolean> |
+| fieldErrors (property) | Which sign up fields failed the local checks. | StateFlow<AuthFieldErrors> |
+| signUp() | Runs the four local rules, stops with field errors if any fail, and otherwise calls the repository inside a coroutine. | String, AuthFieldErrors, AuthResult |
+| signIn() | Checks only the email shape locally, then calls the repository. A wrong password is only known to Firebase. | String, AuthResult |
+| signOut() | Signs out through the repository and clears the result. | None |
+| currentUserId() | Returns the signed in user's ID or null, so navigation can pick Login or the Map on start. | String? |
+| clearResult() | Sets the result back to null and clears the field errors, so a message is not shown twice. | None |
