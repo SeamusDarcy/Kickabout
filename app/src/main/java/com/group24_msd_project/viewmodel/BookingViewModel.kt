@@ -19,6 +19,9 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
 
     private val bookingRepository = (application as PitchBookingApp).bookingRepository
 
+    // only used to ask who is signed in, the booking needs the real user id as host
+    private val authRepository = (application as PitchBookingApp).authRepository
+
     // null means nothing has been tried yet. The screen watches this to show success or an error.
     private val _bookingResult = MutableStateFlow<BookingResult?>(null)
     val bookingResult: StateFlow<BookingResult?> = _bookingResult
@@ -34,6 +37,16 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
         totalSpots: Int = 0
     ) {
         viewModelScope.launch {
+            // currentUserId() is String? so it can be null if nobody is signed in
+            // checked first because every rule below needs a real user id
+            val userId = authRepository.currentUserId()
+            if (userId == null) {
+                _bookingResult.value = BookingResult.NotSignedIn
+                // return@launch leaves just this coroutine block, a plain return would try to leave bookSlot itself
+                return@launch
+            }
+            // after the null check above kotlin knows userId is a plain String from here on, thats the smart cast
+
             // One query gives every confirmed booking at this date and hour, at any venue. Both rules use it.
             val bookingsAtTime = bookingRepository.getConfirmedBookingsAtTime(date, slotHour)
 
@@ -49,7 +62,7 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
                 _bookingResult.value = BookingResult.SlotInPast
             } else if (BookingValidator.slotTaken(venueId, bookingsAtTime)) {
                 _bookingResult.value = BookingResult.SlotTaken
-            } else if (BookingValidator.userAlreadyBooked(TEMP_USER_ID, bookingsAtTime)) {
+            } else if (BookingValidator.userAlreadyBooked(userId, bookingsAtTime)) {
                 _bookingResult.value = BookingResult.AlreadyHasBooking
             } else {
                 // The host takes the first spot of an open game. A private booking does not use spots.
@@ -58,7 +71,7 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
                 val booking = Booking(
                     id = UUID.randomUUID().toString(),
                     venueId = venueId,
-                    hostId = TEMP_USER_ID,
+                    hostId = userId,
                     sport = sport,
                     date = date,
                     slotHour = slotHour,
@@ -66,7 +79,7 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
                     openGame = openGame,
                     totalSpots = totalSpots,
                     filledSpots = filledSpots,
-                    playerIds = listOf(TEMP_USER_ID)
+                    playerIds = listOf(userId)
                 )
                 bookingRepository.insertBooking(booking)
                 _bookingResult.value = BookingResult.Success(booking)
@@ -77,10 +90,5 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
     // The screen calls this after it has shown the result, so it is not shown twice.
     fun clearResult() {
         _bookingResult.value = null
-    }
-
-    companion object {
-        // Replaced by the signed-in user's id when Firebase Auth is added
-        private const val TEMP_USER_ID = "local-user"
     }
 }

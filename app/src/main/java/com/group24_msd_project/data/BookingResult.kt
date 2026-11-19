@@ -15,4 +15,7 @@ sealed class BookingResult {
 
     // The slot has already started or is on an earlier date, so it can no longer be booked.
     data object SlotInPast : BookingResult()
+
+    // Nobody is signed in, so there is no user ID to be the host. The screen shows an error instead of crashing.
+    data object NotSignedIn : BookingResult()
 }
