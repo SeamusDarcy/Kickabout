@@ -36,8 +36,7 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
             initialValue = null
         )
 
-    // this will hold all the methods for inputs the ranking logic needs, will add once jonah finishes gps build
-    // below are suggestions for what methods and vars i think would work best
+    // inputs the ranking logic needs, gps added and working so setUserLocation below will give position
 
     private val sportFilter = MutableStateFlow<String?>(null)
     private val indoorFilter = MutableStateFlow<Boolean?>(null)
@@ -58,8 +57,10 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
 
-
+    // rankedVenues val is build fully with the inline lambda method below
     // rankedVenues is a stateFlow of venues with dist combined, use combine to take the info from the 4 flows and it waits until it has all of them
+    // When view model is created combine flow is built and wraps it in stateIn then stores in rankedVenues
+    // ^ Ranked venues sits as a live stateflow and every time venues, position or filter changes combine runs again and pushes new list into stateFlow
     val rankedVenues: StateFlow<List<VenueWithDistance>?> = combine(
         venueRepository.getAllVenues(),
         locationRepository.location,
@@ -69,8 +70,7 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
     // the lambda method for making the combined flow, lambda used here since combine only waits you can add an operation so just add it in here as lambda
         allVenues, location, sport, indoor ->
         if (location == null) {
-            // TODO: dont have position yet. in the no position branch just list filtered venues in name order with no distance
-            // this allows the code to still run if location is off or cant be received
+            // this allows the code to still run if location is off or cant be received -> shows just the filter Venues in name order, no distance
             VenueRanking.filterVenues(allVenues, sport, indoor)
                 .map { venue -> VenueWithDistance(venue = venue, distanceMetres = null) } // second lambda for map runs once for each venue
         } else {
