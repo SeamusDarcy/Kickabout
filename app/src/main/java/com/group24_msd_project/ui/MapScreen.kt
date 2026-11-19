@@ -60,11 +60,15 @@ fun MapScreen(onVenueClick: (String) -> Unit, viewModel: VenueListViewModel = vi
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(DUBLIN, 14f)
     }
+    var hasCentred by rememberSaveable { mutableStateOf(false) }
 
     UserLocationEffect(hasLocationPermission) { location ->
         // Hands the position to Seamus's ranking so venues get distances and sort nearest first
         viewModel.setUserLocation(location.latitude, location.longitude)
-        cameraPositionState.move(CameraUpdateFactory.newLatLngZoom(location, 14f))
+        if (!hasCentred) {
+            cameraPositionState.move(CameraUpdateFactory.newLatLngZoom(location, 14f))
+            hasCentred = true
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
