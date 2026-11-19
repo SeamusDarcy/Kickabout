@@ -28,13 +28,26 @@ class AuthRepository(
     // Order is Create firebase act which sings in, Then write the username and documents to firestore
     // we do account first because firestore only lets a singed in user write
     // If the username is already taken, the new account is deleted again so no half made user is left.
+    // same if the firestore write itself blows up (rules say no, network drops mid way), account gets deleted then the error goes back
     suspend fun signUp(email: String, password: String, username: String): AuthResult {
         try {
             val created = auth.createUserWithEmailAndPassword(email, password).await()
             val firebaseUser = created.user ?: return AuthResult.UnknownError
             val userId = firebaseUser.uid
 
-            val usernameWasFree = reserveUsernameAndSaveUser(userId, username)
+            // val declared here with no value yet, the try below gives it one
+            // kotlin is fine with that as long as every path sets it before it gets read, java does the same with a final local
+            val usernameWasFree: Boolean
+            try {
+                usernameWasFree = reserveUsernameAndSaveUser(userId, username)
+            } catch (e: CancellationException) {
+                throw e // same as below, a cancelled coroutine has to keep cancelling
+            } catch (e: Exception) {
+                // the Auth account exists but has no user doc or username, so delete it or that email is stuck with no username
+                firebaseUser.delete().await()
+                return resultForError(e)
+            }
+
             if (!usernameWasFree) {
                 firebaseUser.delete().await()
                 return AuthResult.UsernameTaken // the Auth Result seal class acting like enum with values for our throws

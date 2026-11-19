@@ -614,7 +614,7 @@ Talks to Firebase Auth and Firestore for sign up, sign in, sign out and password
 | Function | What it does | Data structures |
 |---|---|---|
 | currentUserId() | Returns the signed in user's Firebase ID, or null if nobody is signed in. Firebase remembers the user between launches. | String? |
-| signUp() | Creates the Firebase account, reserves the username in a transaction and saves the User document. If the username is taken the new account is deleted and UsernameTaken is returned. | String, AuthResult |
+| signUp() | Creates the Firebase account, reserves the username in a transaction and saves the User document. If the username is taken, or the Firestore write fails, the new account is deleted so no account is left without a username. | String, AuthResult |
 | signIn() | Signs in with an email and password and returns Success with the user ID, or the matching error. | String, AuthResult |
 | signOut() | Signs out of Firebase. | None |
 | sendPasswordReset() | Asks Firebase to email a reset link. | String, AuthResult |
