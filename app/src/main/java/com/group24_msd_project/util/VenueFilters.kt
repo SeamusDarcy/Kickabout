@@ -48,7 +48,7 @@ object VenueFilters {
         return result
     }
 
-    // every sport offered by at least one venue, each one only once and A to Z, used for the filter checkboxes to list all sports 
+    // every sport offered by at least one venue, each one only once and A to Z, used for the filter checkboxes to list all sports
     // flatMap turns the list of sports lists into one long list, distinct drops the duplicates, sorted puts it A to Z
     // same as stream().flatMap().distinct().sorted() in java
     //flatMap is just like a normal map, but it returns everything it goes through together in one return list
