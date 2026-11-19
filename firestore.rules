@@ -1,0 +1,37 @@
+rules_version = '2';
+
+// First version of the Firestore security rules, covers sign up only.
+// Bookings, join requests and the rest are added when those steps are built.
+// Anything not matched below is refused, so the other collections stay closed for now.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // One document per user, the document ID is the Firebase Auth user ID.
+    match /users/{userId} {
+      // any signed in user can read a user, because other users see usernames
+      allow read: if request.auth != null;
+
+      // a user can only create or change their own document, and its id field must match
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.id == userId;
+
+      allow delete: if false;
+    }
+
+    // One document per taken username, the document ID is the lower case username.
+    // It only holds the userId of the owner, which is how sign up stops two people taking one name.
+    match /usernames/{name} {
+      allow read: if request.auth != null;
+
+      // can only be created by the signed in user, for their own ID, with a lower case name
+      allow create: if request.auth != null
+        && name == name.lower()
+        && request.resource.data.keys().hasOnly(['userId'])
+        && request.resource.data.userId == request.auth.uid;
+
+      // a taken username can never be changed or released from the app
+      allow update, delete: if false;
+    }
+  }
+}

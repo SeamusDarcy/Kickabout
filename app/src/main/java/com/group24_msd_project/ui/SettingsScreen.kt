@@ -18,6 +18,7 @@ fun SettingsScreen(onGoLogOut: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxSize().padding(16.dp)
     ){
+        // ToDo : call authViewModel.signOut() before onGoLogOut -> firebase sign out
         Spacer(modifier = Modifier.weight(1f))
         AppButton(stringResource(R.string.log_out), onGoLogOut)
     }

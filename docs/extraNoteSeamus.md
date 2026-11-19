@@ -17,6 +17,7 @@
 - Flow used for a stream one by one in DAO's allows updates to come in if a booking is added etc
 - Suspend used on DAO's for functions that might take a while to return, allows to run in backround without freezing screen
 - Object is a class with exaclty one instance created auto by kotlin, like a static class in java
+- return@launch : a return that leaves only the current coroutine block you name and not the whole funciton  
 
 ## PitchBookingApp vs MainActivity 
 - PitchingBookingApp is the actual app itself runs at launch and lives as long as the app is running, builds everything the app needs
@@ -78,6 +79,13 @@
 - AuthRepository is the one and only class that talks to firebase Auth and Firestore users and usernames data, this keep all the firestore code in one place
 - lFirebase calls like createUsrwithEmailPswd dont return answers they return a task which means this is running, result comes in later so we use .await() to run them
 - .await() paused coroutines until a firebase call finishes then gives results. It saves you from writting callbacks
+
+## FireStore Security Rules
+- file that runs on googles servers and decides who can read or write each document 
+- Its similar to Spring security rules on a endpoint 
+- E.g. allow to create: if request.auth != null && request.auth.uid == userId;
+- We allow users to read but not write usernames/{name}: as firestore has not UNIQUE like sql so they can check other names to see if it exists already 
+
 
 ## Differnce between .await() and coroutine 
 - coroutine is a block of code that can run off main thread and pause / resume we start it with launch 

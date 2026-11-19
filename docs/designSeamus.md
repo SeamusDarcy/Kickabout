@@ -142,7 +142,7 @@ The venues table is filled with 13 starter venues the first time the app runs. S
 
 _Why Room and Firestore together: Firestore holds anything shared between users and gives live updates. Room holds an offline cache and local preferences so the app opens with no signal. The UI reads Room, Firestore keeps Room up to date (Firestore listener -> write to Room -> screens read Room through Flow). Neither alone would give both sharing and offline use._
 
-_Security: every Firestore read and write needs a signed in user, and a user can only write their own user document, their own join requests and bookings they host (firestore.rules is in the repository). Users sign up with an email and password through Firebase Auth, which stores passwords hashed. The app never saves or logs a password and never copies an email into Firestore or Room, so other users only see the chosen username._
+Security: every Firestore read and write needs a signed in user, and the rules are in firestore.rules in the repository. Users sign up with an email and password through Firebase Auth, which stores passwords hashed. The app never saves or logs a password and never copies an email into Firestore or Room, so other users only see the chosen username. The first version covers sign up. A user can read any user document but can only create or change their own, and its id field must match their Firebase ID. A username document can only be created by the signed in user, for their own ID, with a lower case name, and can never be changed or deleted from the app. Anything not matched is refused. _Rules for bookings and join requests will be added when those steps are built._
 
 ### 3.4 Output
 
@@ -173,6 +173,7 @@ The venue list starts as null rather than an empty list. Null means Room has not
 
 - Venue data is demo data we seeded ourselves. Names are generic and locations are approximate, because the app is the booking system and there is no real venue system to connect to.
 - The milestone plan described the booking result as a simple list of outcomes. It became a sealed class so a successful result can carry the saved booking to the Confirmation screen.
+- Booking used a fixed placeholder user, local-user, until sign in existed. It now uses the signed in user's ID. If there is none, bookSlot returns NotSignedIn and the screen shows an error, so the app never saves a booking with no host.
 - Booking validation checks then saves as two steps. On one phone with Room this is safe, because one user books one slot at a time. When bookings are shared through Firestore, the save will move into a transaction so two users cannot take the same slot at once.
 - The slot grid works out which hours have started when the bookings change, not every minute. If Venue Detail stays open past the hour, a slot that has just started still looks free until the screen reloads. bookSlot checks the time again, so it is refused with a clear message. The current time comes from the phone clock.
 - My Bookings sorts bookings into Upcoming and Past when the bookings or venues change, not on a timer. If the screen stays open as a game ends, that card moves to Past the next time the data changes or the screen is opened again.
@@ -311,7 +312,7 @@ The only way the app reads and changes bookings. It wraps BookingDao.
 
 ### 4.14 BookingResult.kt
 
-A sealed class of the possible outcomes of a booking attempt: Success holding the saved Booking, SlotTaken, AlreadyHasBooking and SlotInPast. A sealed class was chosen over an enum so Success can carry data. It has no functions.
+A sealed class of the possible outcomes of a booking attempt: Success holding the saved Booking, SlotTaken, AlreadyHasBooking, SlotInPast and NotSignedIn. A sealed class was chosen over an enum so Success can carry data. It has no functions.
 
 ### 4.15 Slot.kt
 
@@ -347,7 +348,7 @@ Handles a booking attempt for the Booking and Confirmation screens.
 
 | Function | What it does | Data structures |
 |---|---|---|
-| bookSlot() | Refuses a slot that has already started, then fetches the confirmed bookings at that date and hour, checks the slot and user clash rules, and saves a confirmed booking if both pass. Open games start with the host in one spot. Reports Success, SlotTaken, AlreadyHasBooking or SlotInPast. | List<Booking>, Booking, StateFlow<BookingResult?> |
+| bookSlot() | Gets the signed in user's ID from the auth repository and reports NotSignedIn if there is none. That ID is the host and the first player, and it is used for the clash check. Then it refuses a slot that has already started, then fetches the confirmed bookings at that date and hour, checks the slot and user clash rules, and saves a confirmed booking if both pass. Open games start with the host in one spot. Reports Success, SlotTaken, AlreadyHasBooking, SlotInPast or NotSignedIn. | List<Booking>, Booking, StateFlow<BookingResult?> |
 | clearResult() | Resets the result after the screen has shown it. | StateFlow<BookingResult?> |
 
 ### 4.19 MyBookingsViewModel.kt
