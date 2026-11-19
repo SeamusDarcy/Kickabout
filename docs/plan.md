@@ -6,7 +6,7 @@
 - [Not started] Firestore: sync, live listeners, and the transaction that stops overfilling
 - [In progress] Auth: email and password sign up, sign in and sign out, username check, password reset
 - [In progress] Booking validation: no double booking, no clashing bookings for one user
-- [In progress] Ranking for venues and open games
+- [Done] Ranking for venues and open games
 - [Not started] Quick Book suggestions, with the reason shown on each
 - [Not started] Weather API, the rain decision and the quiet failure path
 - [In progress] firestore.rules and API key handling through local.properties

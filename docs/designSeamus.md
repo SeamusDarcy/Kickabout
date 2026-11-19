@@ -111,6 +111,7 @@ _One sentence: how a booking flows through all four stages._
 
 - Free slots: every whole hour between a venue's opening and closing hour is a slot. A slot is taken if a Confirmed booking holds it for that venue and date. Cancelled bookings free the slot again. A slot is also not free once its hour has started, or if its date is before today. Dates are year first text, so a plain text comparison gives date order.
 - Venue ranking: venues are filtered by sport and by indoor or outdoor, where no choice means no filter. The ones left are sorted nearest first by straight line distance from the user's GPS position, worked out with the haversine formula. Venues at the same distance keep their name order. The optional bonus for preferred sports and slots free soon is left out to keep the rule easy to explain.
+- Map filters: the map runs three steps in order each time the venues, position or a filter changes. First it keeps venues that offer at least one ticked sport. Untouched checkboxes mean every sport is ticked, and nothing ticked shows no venues. Then it ranks the venues as above. Last it removes venues further than the chosen distance. The slider top of 25 km means no limit, a venue exactly on the limit is kept, and a venue with no known distance is always kept so the map still works with location off. The sport filter runs first so no distance is worked out for a venue that is about to be removed. The checkbox list is every sport offered by any venue, once each, A to Z, taken from all venues so a sport's checkbox never disappears when it is unticked.
 - Open game ranking: a booking is shown only if it is an open game, is Confirmed, has a free spot, and its hour has not started. Full, cancelled and started games are hidden. The games are sorted nearest first by the same haversine distance as venues, then by date, then by hour. If the user's position is unknown, every distance is null and the order is date then hour. A game whose venue cannot be found shows its venueId and goes last.
 - _Quick Book: combine preferences, booking history (most common venue and time) and the next free matching slot. Return the top three, each with its reason, for example "your usual slot, 10 minutes away"._
 - Double booking: two rules are checked against every Confirmed booking at the chosen date and hour. A slot is taken if one of them is at the same venue. A user is already booked if they are the host or a player in one of them, at any venue, so joining an open game counts too. Cancelled bookings never block. Before either rule, a slot that has already started is refused. Then the slot rule is checked, and the booking is only saved if both rules pass. An open game is saved with one filled spot, the host.
@@ -157,7 +158,7 @@ _Screen states: every screen shows a progress indicator while loading, plus empt
 
 Sign up and sign in show their state from AuthViewModel. A loading flag is true while Firebase answers, so the screen can show a spinner and turn the button off. The sign up fields have their own errors, one for each of email, password length, matching passwords and username, shown under the field. The last result is null until something is tried, then Success or one of the error cases, which the screen turns into a message from strings.xml.
 
-The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml. The ranked venue list follows the same null rule. Before the user's position is known it holds the filtered venues in name order with no distance, so the map and list still work when location permission is refused.
+The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml. The ranked venue list follows the same null rule. Before the user's position is known it holds the filtered venues in name order with no distance, so the map and list still work when location permission is refused. If every sport is unticked the filtered list is empty, so the map shows the same empty message as when there are no venues.
 
 ### 3.5 External APIs
 
@@ -182,7 +183,7 @@ The venue list starts as null rather than an empty list. Null means Room has not
 - Firebase is added through the Firebase BoM at version 34.19.0, not the newest 35.x that the console suggests. The 35.x Auth library was built with a newer Kotlin than the project uses (2.2.10), so the build failed. Upgrading Kotlin would have affected Room, KSP and Compose, so the older BoM was chosen. The Firebase config file google-services.json holds the project API key, so it is git ignored and shared privately.
 - The plan included friends, game invites and adding friends by NFC. They were cut so the time goes to the booking and open game flow, because the project is judged on a coherent app and not on the number of features. The second sensor becomes the accelerometer, with a shake to refresh nearby venues. The rain switch that moved a booking to an indoor venue became a rain note on outdoor bookings, and notifications were reduced to join requests and their decisions.
 - Tests aim to cover each rule and its boundary once, not to reach a large count. A rule that shares a code path with another, such as Cancelled and Completed both meaning "not Confirmed", gets one test. This keeps every test small enough to explain.
-- The two venue filters in VenueListViewModel are placeholders until the filter chips are built. The user's position is no longer held in VenueListViewModel. It moved to a shared LocationRepository, because each tab gets its own ViewModel and only the map's would otherwise know the position. The position is only written once the Map tab has opened, and it is read once, not tracked as the user moves. Until it is known, lists show venues in name order with no distance.
+- The plan had filter chips for one sport and for indoor or outdoor. The map instead has a filter sheet with a checkbox per sport, so several sports can be ticked, and a maximum distance slider, which the plan did not have. The sheet was first built with its filter logic inside VenueListViewModel. The rules were then moved into VenueFilters in util, with unit tests, and the ViewModel calls them, so the logic that runs is the logic that is tested. The single sport filter was removed because the ticked sports replace it. The indoor filter is kept but has no chip yet. The user's position is no longer held in VenueListViewModel. It moved to a shared LocationRepository, because each tab gets its own ViewModel and only the map's would otherwise know the position. The position is only written once the Map tab has opened, and it is read once, not tracked as the user moves. Until it is known, lists show venues in name order with no distance.
 
 - Sign up creates the Firebase account first and then reserves the username, the reverse of the plan. The Firestore rules only let a signed in user write, so the username cannot be reserved before the account exists. If the username is taken, the new account is deleted again. If the phone loses the network between the two steps, an account with no username can be left behind. The user can sign in again, but there is no User document yet. This is rare, so it is not handled.
 - Waiting for Firebase uses the kotlinx-coroutines-play-services library (1.9.0, the version already in the build), so that .await() turns a Firebase Task into a suspend fun. Without it the code would need hand written callbacks.
@@ -325,11 +326,16 @@ Holds the venue list for the map and list screens.
 | Function | What it does | Data structures |
 |---|---|---|
 | venues (property) | Exposes all venues as a live list that the screen watches. Starts as null while Room loads, then holds the list, which may be empty. | StateFlow<List<Venue>?> |
-| sportFilter, indoorFilter (properties) | Private. Hold the chosen sport and the indoor or outdoor choice. null means no filter. | MutableStateFlow<String?>, MutableStateFlow<Boolean?> |
+| _selectedSports, indoorFilter, _maxDistanceKm (properties) | Private inputs. The ticked sports (null means untouched, so all ticked), the indoor or outdoor choice (null means either) and the distance limit in km. | MutableStateFlow<Set<String>?>, MutableStateFlow<Boolean?>, MutableStateFlow<Int> |
+| MAX_DISTANCE_KM (constant) | The top of the distance slider, 25, which means no limit. Outside the class so the screens can import it. | Int |
 | setUserLocation() | Called by the map with the phone's position. Passes it to the shared LocationRepository. | Double |
-| setSportFilter() | Stores the chosen sport, or null to clear it. | String? |
-| setIndoorFilter() | Stores true for indoor, false for outdoor, or null for either. | Boolean? |
-| rankedVenues (property) | Combines the venues with the shared position and both filters. With a position it ranks nearest first. Without one it lists the filtered venues in name order with no distance. Starts as null while Room loads. | StateFlow<List<VenueWithDistance>?> |
+| setIndoorFilter() | Stores true for indoor, false for outdoor, or null for either. No chip calls it yet. | Boolean? |
+| availableSports (property) | Every sport at any venue, once each, A to Z, for the checkboxes. Read from all venues so a checkbox never disappears. | StateFlow<List<String>> |
+| selectedSports (property) | The ticked sports the checkboxes show, or every sport if the user has not touched them. | StateFlow<Set<String>> |
+| toggleSport() | Ticks a sport if it is not ticked and unticks it if it is. | String, Set<String> |
+| maxDistanceKm (property) | Read only view of the distance limit for the slider. | StateFlow<Int> |
+| setMaxDistance() | Stores the distance limit, clamped to 1 to 25 km. | Int |
+| filteredVenues (property) | Combines the venues, the shared position and the three filters. Keeps ticked sports, ranks nearest first (or name order with no distance if the position is unknown), then removes venues past the limit. Starts as null while Room loads. | StateFlow<List<VenueWithDistance>?> |
 
 ### 4.17 VenueDetailViewModel.kt
 
@@ -637,3 +643,27 @@ Data for the Sign In and Sign Up screens. It checks the form with SignUpValidato
 | signOut() | Signs out through the repository and clears the result. | None |
 | currentUserId() | Returns the signed in user's ID or null, so navigation can pick Login or the Map on start. | String? |
 | clearResult() | Sets the result back to null and clears the field errors, so a message is not shown twice. | None |
+
+### 4.45 VenueFilters.kt
+
+The rules behind the map filter sheet. Pure Kotlin, so it is unit tested without a device. The distance limit is taken in metres so this file does not depend on the ViewModel.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| filterBySports() | Keeps venues that offer at least one ticked sport. null keeps every venue and an empty set keeps none. | List<Venue>, Set<String>? |
+| filterByDistance() | Keeps venues within the limit, including one exactly on it. A null limit keeps all, and a venue with no distance is always kept. | List<VenueWithDistance>, Double? |
+| allSports() | Lists every sport offered by any venue, once each, A to Z. | List<Venue>, List<String> |
+
+### 4.46 VenueFiltersTest.kt
+
+Unit tests for the map filter rules, one per rule plus the distance boundary. The three test venues match VenueRankingTest.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| sportsNull_keepsEveryVenue() | Checks untouched checkboxes remove nothing. | List<Venue> |
+| severalTickedSports_keepsVenuesWithAnyOfThem() | Checks two ticked sports keep both venues, each matching only through its second sport. | Set<String> |
+| emptySet_givesEmptyList() | Checks nothing ticked gives no venues. | Set<String> |
+| noLimit_keepsEveryVenue() | Checks a null limit keeps even a venue 50 km away. | List<VenueWithDistance> |
+| exactlyOnTheLimit_isKept_andJustOver_isRemoved() | Checks 1000 m is kept and 1000.1 m is removed with a 1000 m limit. | List<VenueWithDistance> |
+| unknownDistance_isKept() | Checks a venue with no distance stays when there is a limit. | VenueWithDistance |
+| allSports_eachSportOnce_inAToZOrder() | Checks a sport at two venues appears once and the list is A to Z. | List<String> |
