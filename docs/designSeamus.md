@@ -127,6 +127,7 @@ _One sentence: how a booking flows through all four stages._
 | User | id (the Firebase Auth ID), username, preferredSports (list), preferredTimes (list of hours), indoorPreference (true, false or null for no preference). No email | Firestore only for now. A Room cache may be added with the preferences step |
 | Venue | id, name, sports (list), indoor, latitude, longitude, address, openingHour, closingHour | Firestore (seeded), cached in Room |
 | Booking | id, venueId, hostId, sport, date, slotHour, status, openGame, totalSpots, filledSpots, playerIds | Firestore, own bookings cached in Room |
+| Username | document ID is the lower case username, field userId. Reserved in a transaction so two people cannot take the same name | Firestore only (usernames collection) |
 | JoinRequest | _id, bookingId, userId, status (Pending, Approved, Declined)_ | _Firestore_ |
 
 Dates are stored as text in the form 2026-12-03. This works on Android 7 (API 24), sorts in date order and is easy to query. Booking keeps its own sport because one venue can host several sports.
@@ -180,6 +181,8 @@ The venue list starts as null rather than an empty list. Null means Room has not
 - Tests aim to cover each rule and its boundary once, not to reach a large count. A rule that shares a code path with another, such as Cancelled and Completed both meaning "not Confirmed", gets one test. This keeps every test small enough to explain.
 - The two venue filters in VenueListViewModel are placeholders until the filter chips are built. The user's position is no longer held in VenueListViewModel. It moved to a shared LocationRepository, because each tab gets its own ViewModel and only the map's would otherwise know the position. The position is only written once the Map tab has opened, and it is read once, not tracked as the user moves. Until it is known, lists show venues in name order with no distance.
 
+- Sign up creates the Firebase account first and then reserves the username, the reverse of the plan. The Firestore rules only let a signed in user write, so the username cannot be reserved before the account exists. If the username is taken, the new account is deleted again. If the phone loses the network between the two steps, an account with no username can be left behind. The user can sign in again, but there is no User document yet. This is rare, so it is not handled.
+- Waiting for Firebase uses the kotlinx-coroutines-play-services library (1.9.0, the version already in the build), so that .await() turns a Firebase Task into a suspend fun. Without it the code would need hand written callbacks.
 
 ---
 
@@ -594,3 +597,17 @@ One signed in person, stored as a Firestore document in the users collection. It
 ### 4.41 AuthResult.kt
 
 What happened when the user tried to sign up, sign in or reset a password. A sealed class, so Success can carry the user ID. The screen turns each case into a message from strings.xml. The cases are Success, EmailInUse, UsernameTaken, WrongCredentials, NoNetwork and UnknownError. The local rules are not here, they are in SignUpValidator.
+
+### 4.42 AuthRepository.kt
+
+Talks to Firebase Auth and Firestore for sign up, sign in, sign out and password reset. The email and password only go to Firebase Auth. They are never saved or logged by us.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| currentUserId() | Returns the signed in user's Firebase ID, or null if nobody is signed in. Firebase remembers the user between launches. | String? |
+| signUp() | Creates the Firebase account, reserves the username in a transaction and saves the User document. If the username is taken the new account is deleted and UsernameTaken is returned. | String, AuthResult |
+| signIn() | Signs in with an email and password and returns Success with the user ID, or the matching error. | String, AuthResult |
+| signOut() | Signs out of Firebase. | None |
+| sendPasswordReset() | Asks Firebase to email a reset link. | String, AuthResult |
+| reserveUsernameAndSaveUser() | One Firestore transaction. If the lower case username document exists it returns false, otherwise it writes the usernames document and the User document and returns true. | String, Boolean, User |
+| resultForError() | Turns a Firebase exception into an AuthResult. A wrong password and an unknown email give the same result. | Exception, AuthResult |
