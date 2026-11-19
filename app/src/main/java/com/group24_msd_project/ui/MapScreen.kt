@@ -33,7 +33,6 @@ import com.group24_msd_project.components.VenueMarkers
 import com.group24_msd_project.components.rememberLocationPermission
 import com.group24_msd_project.viewmodel.MAX_DISTANCE_KM
 import com.group24_msd_project.viewmodel.VenueListViewModel
-import java.util.logging.Filter
 
 // Where the map starts before we know where the user is
 private val DUBLIN = LatLng(53.3498, -6.2603)

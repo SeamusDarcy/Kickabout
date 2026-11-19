@@ -190,7 +190,7 @@ fun DistanceFilter(maxKm: Int, enabled: Boolean, onChange: (Int) -> Unit) {
             ),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             modifier = Modifier
-                .width(100.dp)
+                .width(75.dp)
                 .onFocusChanged { if (!it.isFocused) commit() } // saves on Done or tapping away
         )
 
