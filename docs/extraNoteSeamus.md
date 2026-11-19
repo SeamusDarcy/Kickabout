@@ -18,6 +18,10 @@
 - Suspend used on DAO's for functions that might take a while to return, allows to run in backround without freezing screen
 - Object is a class with exaclty one instance created auto by kotlin, like a static class in java
 
+## PitchBookingApp vs MainActivity 
+- PitchingBookingApp is the actual app itself runs at launch and lives as long as the app is running, builds everything the app needs
+- MainActivity is just one screen host and is recreated whenever screen is opened or rotated etc 
+
 ## DAO 
 - Data access object, holds all the questions that the app can ask a table e.g. give all venues, bookings on x date
 
