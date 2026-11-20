@@ -638,8 +638,8 @@ Data for the Sign In and Sign Up screens. It checks the form with SignUpValidato
 | authResult (property) | The last answer from Firebase. It is null until something has been tried. | StateFlow<AuthResult?> |
 | loading (property) | True while we wait for Firebase. | StateFlow<Boolean> |
 | fieldErrors (property) | Which sign up fields failed the local checks. | StateFlow<AuthFieldErrors> |
-| signUp() | Runs the four local rules, stops with field errors if any fail, and otherwise calls the repository inside a coroutine. | String, AuthFieldErrors, AuthResult |
-| signIn() | Checks only the email shape locally, then calls the repository. A wrong password is only known to Firebase. | String, AuthResult |
+| signUp() | Clears the last Firebase answer, runs the four local rules, stops with field errors if any fail, and otherwise calls the repository inside a coroutine. | String, AuthFieldErrors, AuthResult |
+| signIn() | Clears the last Firebase answer, checks only the email shape locally, then calls the repository. A wrong password is only known to Firebase. | String, AuthResult |
 | signOut() | Signs out through the repository and clears the result. | None |
 | currentUserId() | Returns the signed in user's ID or null, so navigation can pick Login or the Map on start. | String? |
 | clearResult() | Sets the result back to null and clears the field errors, so a message is not shown twice. | None |

@@ -43,6 +43,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             usernameInvalid = !SignUpValidator.usernameValid(username)
         )
         _fieldErrors.value = errors
+        // wipe the last Firebase answer, or an old "email in use" would stay on screen after the next press
+        _authResult.value = null
 
         if (errors.hasErrors()) {
             // stop here, nothing is sent to Firebase and the screen shows the errors under the fields
@@ -62,6 +64,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     fun signIn(email: String, password: String) {
         val emailBad = !SignUpValidator.emailLooksValid(email)
         _fieldErrors.value = AuthFieldErrors(emailInvalid = emailBad)
+        _authResult.value = null // same as signUp, old message goes before a new try
 
         if (emailBad) {
             return
