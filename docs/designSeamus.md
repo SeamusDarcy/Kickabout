@@ -156,7 +156,7 @@ _Notifications caused by another user come from a Firestore listener that raises
 
 _Screen states: every screen shows a progress indicator while loading, plus empty and error states (location refused, no venues nearby, no free slots, no open games, no bookings, slot taken while deciding, no network on confirm). Offline, screens read cached data from Room and network actions show a snackbar._
 
-Sign up and sign in show their state from AuthViewModel. A loading flag is true while Firebase answers, so the screen can show a spinner and turn the button off. The sign up fields have their own errors, one for each of email, password length, matching passwords and username, shown under the field. The last result is null until something is tried, then Success or one of the error cases, which the screen turns into a message from strings.xml.
+Sign up and sign in show their state from AuthViewModel. A loading flag is true while Firebase answers, so the screen can show a spinner and turn the button off. The sign up fields have their own errors, one for each of email, password length, matching passwords and username, shown under the field. The last result is null until something is tried, then Success or one of the error cases, which the screen turns into a message from strings.xml. One function, authErrorMessage, picks the strings.xml message for each Firebase case, so Register and Login show the same words. Email in use and username taken show under their field, and no network or an unknown error show above the button.
 
 The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml. The ranked venue list follows the same null rule. Before the user's position is known it holds the filtered venues in name order with no distance, so the map and list still work when location permission is refused. If every sport is unticked the filtered list is empty, so the map shows the same empty message as when there are no venues.
 
@@ -667,3 +667,21 @@ Unit tests for the map filter rules, one per rule plus the distance boundary. Th
 | exactlyOnTheLimit_isKept_andJustOver_isRemoved() | Checks 1000 m is kept and 1000.1 m is removed with a 1000 m limit. | List<VenueWithDistance> |
 | unknownDistance_isKept() | Checks a venue with no distance stays when there is a limit. | VenueWithDistance |
 | allSports_eachSportOnce_inAToZOrder() | Checks a sport at two venues appears once and the list is A to Z. | List<String> |
+
+### 4.47 AuthMessages.kt
+
+Picks the strings.xml message the Register and Login screens show for a Firebase answer. It returns a string ID rather than text, so it runs in a plain unit test.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| authErrorMessage() | Returns the string ID for EmailInUse, UsernameTaken, WrongCredentials, NoNetwork or UnknownError, and null for Success or when nothing has been tried. The sealed class means every case must be covered. | AuthResult?, Int? |
+
+### 4.48 AuthMessagesTest.kt
+
+Unit tests for authErrorMessage. The Firebase error cases share one code path, so one of them stands for the rest.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| nothingTriedYet_hasNoMessage() | Checks null gives no message. | AuthResult? |
+| success_hasNoMessage() | Checks Success gives no message. | AuthResult.Success |
+| usernameTaken_givesUsernameTakenMessage() | Checks UsernameTaken gives the username taken string. | Int? |

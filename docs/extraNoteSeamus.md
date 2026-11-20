@@ -17,7 +17,8 @@
 - Flow used for a stream one by one in DAO's allows updates to come in if a booking is added etc
 - Suspend used on DAO's for functions that might take a while to return, allows to run in backround without freezing screen
 - Object is a class with exaclty one instance created auto by kotlin, like a static class in java
-- return@launch : a return that leaves only the current coroutine block you name and not the whole funciton  
+- return@launch : a return that leaves only the current coroutine block you name and not the whole funciton 
+- Top level function : function that sits on its own field not inside a class -> useful for helper functions that don't need to remember anything 
 
 ## PitchBookingApp vs MainActivity 
 - PitchingBookingApp is the actual app itself runs at launch and lives as long as the app is running, builds everything the app needs
@@ -92,3 +93,6 @@
 - .await() one pause point inside a coroutine that waits for a firebase task to finish and gives back the result
 - .await() runs inside a coroutine 
 - we use .await() as it doesn't block the thread, it can do other stuff when it waits for the return 
+
+## Strings.xml
+- R.string IDs every string in string.xml gets an int id in the generated R class, at run time phone picks the English or Irish text for that iD 
