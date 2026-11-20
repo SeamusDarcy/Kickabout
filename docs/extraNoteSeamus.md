@@ -19,6 +19,7 @@
 - Object is a class with exaclty one instance created auto by kotlin, like a static class in java
 - return@launch : a return that leaves only the current coroutine block you name and not the whole funciton 
 - Top level function : function that sits on its own field not inside a class -> useful for helper functions that don't need to remember anything 
+- popUpTo(Routes.LOGIN) { inclusive = true} : remove everything back to login to stop users from pressing back and getting back to loggin screen once they signed in alraedy 
 
 ## PitchBookingApp vs MainActivity 
 - PitchingBookingApp is the actual app itself runs at launch and lives as long as the app is running, builds everything the app needs
@@ -72,8 +73,7 @@
 
 ## FireStore / FireBase
 - Using a NoSQL database for the firestore which will hold users, usernames, shared bookings, join request 
-- it is all stored in google servers and syncs to phone auto unlike room which is local 
-- 
+- it is all stored in google servers and syncs to phone auto unlike room which is local
 - Note -> did not choose NoSQL over realtional like Postgres firestore just comes as noSQL instead of realtional and it fits 
 - It stores Coollections which are like tables, Document which is like Row, field which is like column, and Document ID which is like PK
 - AuthResult is escentaily a enum that also carries data used for Cases like Success, Email in use, No Network etc 
