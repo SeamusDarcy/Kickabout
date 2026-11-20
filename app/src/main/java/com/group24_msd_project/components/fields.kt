@@ -45,12 +45,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 
+// label defaults to "Password", confirm password passes its own
 @Composable
-fun PasswordField(password: String, onValueChange: (String) -> Unit) {
+fun PasswordField(password: String, onValueChange: (String) -> Unit, label: String = stringResource(R.string.password_field)) {
     OutlinedTextField(
         value = password,
         onValueChange = onValueChange,
-        label = { Text(stringResource(R.string.password_field)) },
+        label = { Text(label) },
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         modifier = Modifier.fillMaxWidth()
@@ -77,6 +78,19 @@ fun UsernameField(username: String, onValueChange: (String) -> Unit) {
         singleLine = true,
         modifier = Modifier.fillMaxWidth()
     )
+}
+
+// Red text under a field, only drawn when show is true
+@Composable
+fun FieldError(show: Boolean, text: String) {
+    if (show) {
+        Text(
+            text = text,
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
 }
 
 @Composable
