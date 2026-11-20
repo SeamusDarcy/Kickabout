@@ -17,7 +17,9 @@
 - Flow used for a stream one by one in DAO's allows updates to come in if a booking is added etc
 - Suspend used on DAO's for functions that might take a while to return, allows to run in backround without freezing screen
 - Object is a class with exaclty one instance created auto by kotlin, like a static class in java
-- return@launch : a return that leaves only the current coroutine block you name and not the whole funciton  
+- return@launch : a return that leaves only the current coroutine block you name and not the whole funciton 
+- Top level function : function that sits on its own field not inside a class -> useful for helper functions that don't need to remember anything 
+- popUpTo(Routes.LOGIN) { inclusive = true} : remove everything back to login to stop users from pressing back and getting back to loggin screen once they signed in alraedy 
 
 ## PitchBookingApp vs MainActivity 
 - PitchingBookingApp is the actual app itself runs at launch and lives as long as the app is running, builds everything the app needs
@@ -69,15 +71,15 @@
 - viewModelScope.launch{} to call suspended repository functions.
 - starting a background tasks that auto cancles when screen shutsdown 
 
-## FireStore 
+## FireStore / FireBase
 - Using a NoSQL database for the firestore which will hold users, usernames, shared bookings, join request 
-- it is all stored in google servers and syncs to phone auto unlike room which is local 
+- it is all stored in google servers and syncs to phone auto unlike room which is local
 - Note -> did not choose NoSQL over realtional like Postgres firestore just comes as noSQL instead of realtional and it fits 
 - It stores Coollections which are like tables, Document which is like Row, field which is like column, and Document ID which is like PK
 - AuthResult is escentaily a enum that also carries data used for Cases like Success, Email in use, No Network etc 
-- FireBase is used for email and password check, Firestore is used for UserId and user data
+- FireBase Auth  is used for email and password check, Firestore (Firebase product) is used for UserId and user data
 - AuthRepository is the one and only class that talks to firebase Auth and Firestore users and usernames data, this keep all the firestore code in one place
-- lFirebase calls like createUsrwithEmailPswd dont return answers they return a task which means this is running, result comes in later so we use .await() to run them
+- Firebase calls like createUsrwithEmailPswd dont return answers they return a task which means this is running, result comes in later so we use .await() to run them
 - .await() paused coroutines until a firebase call finishes then gives results. It saves you from writting callbacks
 
 ## FireStore Security Rules
@@ -92,3 +94,6 @@
 - .await() one pause point inside a coroutine that waits for a firebase task to finish and gives back the result
 - .await() runs inside a coroutine 
 - we use .await() as it doesn't block the thread, it can do other stuff when it waits for the return 
+
+## Strings.xml
+- R.string IDs every string in string.xml gets an int id in the generated R class, at run time phone picks the English or Irish text for that iD 

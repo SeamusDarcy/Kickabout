@@ -48,6 +48,8 @@ _Text flow: Map -> Venue Detail (venueId) -> Booking (venueId, slot) -> Confirma
 
 _One paragraph: why a bottom navigation bar with four tabs, and why Settings sits outside it._
 
+Sign In and Sign Up sit before the bottom bar. On launch the app opens on the main menu if Firebase still has a signed in user, and on Sign In otherwise. After signing in or up those screens are taken off the back stack, so Back does not return to a form, and Log out signs out of Firebase before going back to Sign In.
+
 ![Navigation diagram](images/navigation.png)
 
 ### 2.2 Map and Venue Detail
@@ -156,7 +158,7 @@ _Notifications caused by another user come from a Firestore listener that raises
 
 _Screen states: every screen shows a progress indicator while loading, plus empty and error states (location refused, no venues nearby, no free slots, no open games, no bookings, slot taken while deciding, no network on confirm). Offline, screens read cached data from Room and network actions show a snackbar._
 
-Sign up and sign in show their state from AuthViewModel. A loading flag is true while Firebase answers, so the screen can show a spinner and turn the button off. The sign up fields have their own errors, one for each of email, password length, matching passwords and username, shown under the field. The last result is null until something is tried, then Success or one of the error cases, which the screen turns into a message from strings.xml.
+Sign up and sign in show their state from AuthViewModel. A loading flag is true while Firebase answers, so the screen can show a spinner and turn the button off. The sign up fields have their own errors, one for each of email, password length, matching passwords and username, shown under the field. The last result is null until something is tried, then Success or one of the error cases, which the screen turns into a message from strings.xml. One function, authErrorMessage, picks the strings.xml message for each Firebase case, so Register and Login show the same words. Email in use and username taken show under their field, and no network or an unknown error show above the button.
 
 The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml. The ranked venue list follows the same null rule. Before the user's position is known it holds the filtered venues in name order with no distance, so the map and list still work when location permission is refused. If every sport is unticked the filtered list is empty, so the map shows the same empty message as when there are no venues.
 
@@ -614,7 +616,7 @@ Talks to Firebase Auth and Firestore for sign up, sign in, sign out and password
 | Function | What it does | Data structures |
 |---|---|---|
 | currentUserId() | Returns the signed in user's Firebase ID, or null if nobody is signed in. Firebase remembers the user between launches. | String? |
-| signUp() | Creates the Firebase account, reserves the username in a transaction and saves the User document. If the username is taken the new account is deleted and UsernameTaken is returned. | String, AuthResult |
+| signUp() | Creates the Firebase account, reserves the username in a transaction and saves the User document. If the username is taken, or the Firestore write fails, the new account is deleted so no account is left without a username. | String, AuthResult |
 | signIn() | Signs in with an email and password and returns Success with the user ID, or the matching error. | String, AuthResult |
 | signOut() | Signs out of Firebase. | None |
 | sendPasswordReset() | Asks Firebase to email a reset link. | String, AuthResult |
@@ -638,8 +640,8 @@ Data for the Sign In and Sign Up screens. It checks the form with SignUpValidato
 | authResult (property) | The last answer from Firebase. It is null until something has been tried. | StateFlow<AuthResult?> |
 | loading (property) | True while we wait for Firebase. | StateFlow<Boolean> |
 | fieldErrors (property) | Which sign up fields failed the local checks. | StateFlow<AuthFieldErrors> |
-| signUp() | Runs the four local rules, stops with field errors if any fail, and otherwise calls the repository inside a coroutine. | String, AuthFieldErrors, AuthResult |
-| signIn() | Checks only the email shape locally, then calls the repository. A wrong password is only known to Firebase. | String, AuthResult |
+| signUp() | Clears the last Firebase answer, runs the four local rules, stops with field errors if any fail, and otherwise calls the repository inside a coroutine. | String, AuthFieldErrors, AuthResult |
+| signIn() | Clears the last Firebase answer, checks only the email shape locally, then calls the repository. A wrong password is only known to Firebase. | String, AuthResult |
 | signOut() | Signs out through the repository and clears the result. | None |
 | currentUserId() | Returns the signed in user's ID or null, so navigation can pick Login or the Map on start. | String? |
 | clearResult() | Sets the result back to null and clears the field errors, so a message is not shown twice. | None |
@@ -667,3 +669,21 @@ Unit tests for the map filter rules, one per rule plus the distance boundary. Th
 | exactlyOnTheLimit_isKept_andJustOver_isRemoved() | Checks 1000 m is kept and 1000.1 m is removed with a 1000 m limit. | List<VenueWithDistance> |
 | unknownDistance_isKept() | Checks a venue with no distance stays when there is a limit. | VenueWithDistance |
 | allSports_eachSportOnce_inAToZOrder() | Checks a sport at two venues appears once and the list is A to Z. | List<String> |
+
+### 4.47 AuthMessages.kt
+
+Picks the strings.xml message the Register and Login screens show for a Firebase answer. It returns a string ID rather than text, so it runs in a plain unit test.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| authErrorMessage() | Returns the string ID for EmailInUse, UsernameTaken, WrongCredentials, NoNetwork or UnknownError, and null for Success or when nothing has been tried. The sealed class means every case must be covered. | AuthResult?, Int? |
+
+### 4.48 AuthMessagesTest.kt
+
+Unit tests for authErrorMessage. The Firebase error cases share one code path, so one of them stands for the rest.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| nothingTriedYet_hasNoMessage() | Checks null gives no message. | AuthResult? |
+| success_hasNoMessage() | Checks Success gives no message. | AuthResult.Success |
+| usernameTaken_givesUsernameTakenMessage() | Checks UsernameTaken gives the username taken string. | Int? |
