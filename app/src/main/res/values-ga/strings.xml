@@ -29,4 +29,14 @@
     <string name="filter_distance_less">Laghdaigh an fad</string>
     <string name="filter_distance_more">Méadaigh an fad</string>
     <string name="filter_distance_no_location">Cuir an suíomh ar siúl chun scagadh de réir faid</string>
+    <string name="confirm_password_field">Deimhnigh an pasfhocal</string>
+    <string name="error_email_invalid">Cuir isteach ríomhphost bailí</string>
+    <string name="error_password_short">Caithfidh 6 charachtar ar a laghad a bheith sa phasfhocal</string>
+    <string name="error_passwords_differ">Níl na pasfhocail mar a chéile</string>
+    <string name="error_username_invalid">Caithfidh 3 go 20 litir nó uimhir a bheith san ainm úsáideora</string>
+    <string name="error_email_in_use">Tá an ríomhphost seo in úsáid cheana</string>
+    <string name="error_username_taken">Tá an t-ainm úsáideora seo tógtha</string>
+    <string name="error_wrong_credentials">Ríomhphost nó pasfhocal mícheart</string>
+    <string name="error_no_network">Gan cheangal idirlín, bain triail eile as</string>
+    <string name="error_unknown">Chuaigh rud éigin mícheart, bain triail eile as</string>
 </resources>
