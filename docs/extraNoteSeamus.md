@@ -70,15 +70,16 @@
 - viewModelScope.launch{} to call suspended repository functions.
 - starting a background tasks that auto cancles when screen shutsdown 
 
-## FireStore 
+## FireStore / FireBase
 - Using a NoSQL database for the firestore which will hold users, usernames, shared bookings, join request 
 - it is all stored in google servers and syncs to phone auto unlike room which is local 
+- 
 - Note -> did not choose NoSQL over realtional like Postgres firestore just comes as noSQL instead of realtional and it fits 
 - It stores Coollections which are like tables, Document which is like Row, field which is like column, and Document ID which is like PK
 - AuthResult is escentaily a enum that also carries data used for Cases like Success, Email in use, No Network etc 
-- FireBase is used for email and password check, Firestore is used for UserId and user data
+- FireBase Auth  is used for email and password check, Firestore (Firebase product) is used for UserId and user data
 - AuthRepository is the one and only class that talks to firebase Auth and Firestore users and usernames data, this keep all the firestore code in one place
-- lFirebase calls like createUsrwithEmailPswd dont return answers they return a task which means this is running, result comes in later so we use .await() to run them
+- Firebase calls like createUsrwithEmailPswd dont return answers they return a task which means this is running, result comes in later so we use .await() to run them
 - .await() paused coroutines until a firebase call finishes then gives results. It saves you from writting callbacks
 
 ## FireStore Security Rules

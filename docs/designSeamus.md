@@ -48,6 +48,8 @@ _Text flow: Map -> Venue Detail (venueId) -> Booking (venueId, slot) -> Confirma
 
 _One paragraph: why a bottom navigation bar with four tabs, and why Settings sits outside it._
 
+Sign In and Sign Up sit before the bottom bar. On launch the app opens on the main menu if Firebase still has a signed in user, and on Sign In otherwise. After signing in or up those screens are taken off the back stack, so Back does not return to a form, and Log out signs out of Firebase before going back to Sign In.
+
 ![Navigation diagram](images/navigation.png)
 
 ### 2.2 Map and Venue Detail
