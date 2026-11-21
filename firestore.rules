@@ -1,7 +1,7 @@
 rules_version = '2';
 
-// First version of the Firestore security rules, covers sign up only.
-// Bookings, join requests and the rest are added when those steps are built.
+// Firestore security rules, covers sign up and bookings.
+// Join requests and the rest are added when those steps are built.
 // Anything not matched below is refused, so the other collections stay closed for now.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -32,6 +32,45 @@ service cloud.firestore {
 
       // a taken username can never be changed or released from the app
       allow update, delete: if false;
+    }
+
+    // One document per booked slot, the document ID is venueId_date_slotHour, for example stoneybatter-astro_2026-12-03_19
+    // resource is the doc as it is now in firestore, request.resource is how the doc would look after this write
+    match /bookings/{bookingId} {
+      // any signed in user can read bookings, other phones need them to grey out taken slots and list open games
+      allow read: if request.auth != null;
+
+      // a new booking, the signed in user must be the host, the doc id must be built from its own venue date and hour
+      // and it must start CONFIRMED. string() turns the slotHour number into text so it can be joined on
+      allow create: if request.auth != null
+        && validNewBooking(bookingId);
+
+      // two kinds of update are allowed
+      // 1. the host cancels their own booking, only the status may change and only to CANCELLED
+      // 2. anyone rebooks a slot that is not CONFIRMED any more (it was cancelled), same checks as a new booking
+      allow update: if request.auth != null
+        && (
+          (resource.data.hostId == request.auth.uid
+            && resource.data.status == 'CONFIRMED'
+            && request.resource.data.status == 'CANCELLED'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+          ||
+          (resource.data.status != 'CONFIRMED'
+            && validNewBooking(bookingId))
+        );
+
+      // cancelling only changes the status, so a booking is never deleted and the history stays
+      allow delete: if false;
+    }
+
+    // The checks a booking has to pass when it is first made, or when a cancelled slot is booked again.
+    function validNewBooking(bookingId) {
+      let b = request.resource.data;
+      return b.hostId == request.auth.uid
+        && b.id == bookingId
+        && bookingId == b.venueId + '_' + b.date + '_' + string(b.slotHour)
+        && b.status == 'CONFIRMED'
+        && b.playerIds == [request.auth.uid];
     }
   }
 }
