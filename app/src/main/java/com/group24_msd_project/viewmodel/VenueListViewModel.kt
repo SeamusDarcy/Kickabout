@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-// Data for the map and venue list screens.
+// Data for the map and the View all venue list screens.
 // class extends androidViewModel
 
 // top of the distance slider, 25 means no limit at all
@@ -42,15 +42,21 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
     // inputs the ranking logic needs, gps added and working so setUserLocation below will give position
     // the filter sheet on the map sets the sports and distance ones, indoor has no chip yet but kept for when there is one
 
+    // The shared filters. The map and the View all list each get their own copy of this viewmodel
+    // but both point at this one holder, so ticking a sport on the map changes the list too
+    private val mapFilters = (application as PitchBookingApp).mapFilters
+
+    // these three used to be made here, now theyre just private names for the shared ones so the rest of the class didnt change
+    // private so only this viewmodel can change them, screens still go through toggleSport and setMaxDistance
+
     // Sports the user has ticked. null = untouched, which means every sport is ticked
-    // Set so theres no duplicates, private so only this viewmodel can change it, screens go through toggleSport
-    private val _selectedSports = MutableStateFlow<Set<String>?>(null)
+    private val _selectedSports: MutableStateFlow<Set<String>?> = mapFilters.selectedSports
 
     // null means no indoor filter, true is indoor only, false is outdoor only
-    private val indoorFilter = MutableStateFlow<Boolean?>(null)
+    private val indoorFilter: MutableStateFlow<Boolean?> = mapFilters.indoor
 
-    // How far away venues can be in km, starts at MAX_DISTANCE_KM which means no limit
-    private val _maxDistanceKm = MutableStateFlow(MAX_DISTANCE_KM)
+    // How far away venues can be in km, MAX_DISTANCE_KM means no limit
+    private val _maxDistanceKm: MutableStateFlow<Int> = mapFilters.maxDistanceKm
 
     // Called by the map when it gets a position. It goes into the shared holder, so every tab sees it.
     fun setUserLocation(latitude: Double, longitude: Double) {
