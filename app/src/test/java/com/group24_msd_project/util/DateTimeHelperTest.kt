@@ -1,5 +1,6 @@
 package com.group24_msd_project.util
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,5 +48,22 @@ class DateTimeHelperTest {
     fun todayAsText_isYearFirstWithDashes() {
         val text = DateTimeHelper.todayAsText()
         assertTrue("Got $text", text.matches(Regex("\\d{4}-\\d{2}-\\d{2}")))
+    }
+
+    @Test
+    fun dateFromPickerMillis_midnightUtcGivesThatDate() {
+        // 1796083200000 is midnight UTC on 1 December 2026, a Long needs the L on the end
+        assertEquals("2026-12-01", DateTimeHelper.dateFromPickerMillis(1796083200000L))
+    }
+
+    @Test
+    fun displayDate_isDayFirstWithSlashes() {
+        assertEquals("03/12/2026", DateTimeHelper.displayDate("2026-12-03"))
+    }
+
+    @Test
+    fun dateIsTodayOrLater_todayAllowedYesterdayNot() {
+        assertTrue(DateTimeHelper.dateIsTodayOrLater(today, today))
+        assertFalse(DateTimeHelper.dateIsTodayOrLater("2026-11-13", today))
     }
 }
