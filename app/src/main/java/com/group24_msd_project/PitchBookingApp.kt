@@ -7,6 +7,7 @@ import com.group24_msd_project.data.AppDatabase
 import com.group24_msd_project.data.AuthRepository
 import com.group24_msd_project.data.BookingRepository
 import com.group24_msd_project.data.LocationRepository
+import com.group24_msd_project.data.MapFilters
 import com.group24_msd_project.data.VenueRepository
 import com.group24_msd_project.data.VenueSeeder
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +28,9 @@ class PitchBookingApp : Application() {
     // The one shared copy of the user's position, so every tab's ViewModel sees the same value
     lateinit var locationRepository: LocationRepository
         private set
+    // The one shared copy of the map filters, so the map and the View all list show the same venues
+    lateinit var mapFilters: MapFilters
+        private set
     // The one shared copy that talks to Firebase for sign up and sign in, AuthViewModel reaches it through here
     lateinit var authRepository: AuthRepository
         private set
@@ -44,6 +48,7 @@ class PitchBookingApp : Application() {
         // bookings need room for the local copy and firestore for the shared online copy
         bookingRepository = BookingRepository(database.bookingDao(), firestore)
         locationRepository = LocationRepository()
+        mapFilters = MapFilters()
         authRepository = AuthRepository(FirebaseAuth.getInstance(), firestore)
 
         // launch used to start in background so app start isn't held up by seeding

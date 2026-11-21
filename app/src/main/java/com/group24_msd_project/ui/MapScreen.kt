@@ -38,7 +38,11 @@ import com.group24_msd_project.viewmodel.VenueListViewModel
 private val DUBLIN = LatLng(53.3498, -6.2603)
 
 @Composable
-fun MapScreen(onVenueClick: (String) -> Unit, viewModel: VenueListViewModel = viewModel()) {
+fun MapScreen(
+    onVenueClick: (String) -> Unit,
+    onViewAllClick: () -> Unit,
+    viewModel: VenueListViewModel = viewModel()
+) {
     // Displays every venue as a marker. Tapping one shows a button to open that venue
 
     // null = Room still loading, empty = no venues, otherwise the venues to show as markers
@@ -86,7 +90,8 @@ fun MapScreen(onVenueClick: (String) -> Unit, viewModel: VenueListViewModel = vi
         // Loading and empty states drawn on top of the map
         LoadingOrEmpty(venues, stringResource(R.string.map_no_venues))
 
-        TopActionButton(stringResource(R.string.view_all)) { }
+        // Opens the View all list, which shows these same filtered venues as text
+        TopActionButton(stringResource(R.string.view_all), onViewAllClick)
         AppIconButton(
             Icons.Default.FilterList,
             stringResource(R.string.filter),

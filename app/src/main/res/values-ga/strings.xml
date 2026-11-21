@@ -61,4 +61,5 @@
     <string name="booking_success">Áirithe: %1$s ar %2$s ag %3$02d:00</string>
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Cealaigh</string>
+    <string name="title_venue_list">Gach Ionad</string>
 </resources>

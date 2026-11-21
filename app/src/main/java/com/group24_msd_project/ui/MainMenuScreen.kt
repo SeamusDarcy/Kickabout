@@ -38,6 +38,7 @@ fun MainMenuScreen(onGoToLogin: () -> Unit) {
         TabRoutes.FRIENDS -> stringResource(R.string.title_friends)
         TabRoutes.SETTINGS -> stringResource(R.string.title_settings)
         TabRoutes.VENUE_DETAIL -> stringResource(R.string.title_venue)
+        TabRoutes.VENUE_LIST -> stringResource(R.string.title_venue_list)
         else -> ""
     }
     Scaffold(
@@ -51,9 +52,9 @@ fun MainMenuScreen(onGoToLogin: () -> Unit) {
         },
         bottomBar = {
             AppBottomBar {
-                //Map tab, also lit up while looking at a venue opened from the map
+                //Map tab, also lit up while looking at a venue or the View all list opened from the map
                 AppNavBarItem(stringResource(R.string.title_map), Icons.Default.Map,
-                    currentRoute == TabRoutes.MAP || currentRoute == TabRoutes.VENUE_DETAIL) { tabNavController.navigateToTab(TabRoutes.MAP) }
+                    currentRoute == TabRoutes.MAP || currentRoute == TabRoutes.VENUE_DETAIL || currentRoute == TabRoutes.VENUE_LIST) { tabNavController.navigateToTab(TabRoutes.MAP) }
                 //Open games tab
                 AppNavBarItem(stringResource(R.string.title_games), Icons.Default.SportsTennis,
                     currentRoute == TabRoutes.GAMES) { tabNavController.navigateToTab(TabRoutes.GAMES) }
@@ -72,9 +73,22 @@ fun MainMenuScreen(onGoToLogin: () -> Unit) {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(TabRoutes.MAP) {
-                MapScreen(onVenueClick = { venueId ->
-                    tabNavController.navigate(TabRoutes.venueDetail(venueId))
-                })
+                MapScreen(
+                    onVenueClick = { venueId ->
+                        tabNavController.navigate(TabRoutes.venueDetail(venueId))
+                    },
+                    onViewAllClick = { tabNavController.navigate(TabRoutes.VENUE_LIST) }
+                )
+            }
+            // View all, the same venues as the map as a list. A row opens the same venue screen
+            composable(TabRoutes.VENUE_LIST) {
+                VenueListScreen(
+                    onVenueClick = { venueId ->
+                        tabNavController.navigate(TabRoutes.venueDetail(venueId))
+                    },
+                    // the list is only opened from the map, so going back one step lands on the map, same as the venue screen
+                    onBackToMap = { tabNavController.popBackStack() }
+                )
             }
             // Reads the venueId back out of the route and hands it to the screen
             composable(TabRoutes.VENUE_DETAIL) { entry ->
@@ -99,6 +113,8 @@ object TabRoutes {
     const val SETTINGS = "settings"
     // {venueId} is a placeholder that gets swapped for a real id when we navigate
     const val VENUE_DETAIL = "venue_detail/{venueId}"
+    // View all, opened from the button at the top of the map
+    const val VENUE_LIST = "venue_list"
 
     // Builds the real route for one venue, e.g. "venue_detail/abc123"
     fun venueDetail(venueId: String) = "venue_detail/$venueId"
