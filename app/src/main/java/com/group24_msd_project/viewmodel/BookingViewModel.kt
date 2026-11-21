@@ -7,12 +7,12 @@ import com.group24_msd_project.PitchBookingApp
 import com.group24_msd_project.data.Booking
 import com.group24_msd_project.data.BookingResult
 import com.group24_msd_project.data.BookingStatus
+import com.group24_msd_project.util.BookingIds
 import com.group24_msd_project.util.BookingValidator
 import com.group24_msd_project.util.DateTimeHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 // Does the booking for the Venue Detail screen, which is the only booking screen (plan change 21 Nov).
 // There is no separate Booking or Confirmation screen, the result shows as text on the venue screen.
@@ -28,6 +28,8 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
     val bookingResult: StateFlow<BookingResult?> = _bookingResult
 
     // Checks the slot has not started and the two double booking rules, then saves the booking if all pass.
+    // the checks here only see bookings in Room on this phone, so theyre a quick pre check
+    // the real guard is the Firestore transaction in createBookingOnline, it sees every phones bookings
     // openGame and totalSpots have defaults, so a normal private booking only needs the first four.
     fun bookSlot(
         venueId: String,
@@ -70,7 +72,8 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
                 val filledSpots = if (openGame) 1 else 0
 
                 val booking = Booking(
-                    id = UUID.randomUUID().toString(),
+                    // id made from venue, date and hour, not a random UUID anymore, so Room and Firestore share one id per slot
+                    id = BookingIds.bookingDocId(venueId, date, slotHour),
                     venueId = venueId,
                     hostId = userId,
                     sport = sport,
@@ -82,8 +85,9 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
                     filledSpots = filledSpots,
                     playerIds = listOf(userId)
                 )
-                bookingRepository.insertBooking(booking)
-                _bookingResult.value = BookingResult.Success(booking)
+                // waits for firestore, then gives back Success, SlotTaken if another phone got there first, or NoNetwork
+                // whatever comes back goes straight to the screen, bookingMessage picks the words
+                _bookingResult.value = bookingRepository.createBookingOnline(booking)
             }
         }
     }

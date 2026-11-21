@@ -36,12 +36,15 @@ class PitchBookingApp : Application() {
 
         val database = AppDatabase.getInstance(this)
 
-        venueRepository = VenueRepository(database.venueDao()) //creates new venueRep object passing in the venueDao from instance of database and saved it to this class
-        bookingRepository = BookingRepository(database.bookingDao())
-        locationRepository = LocationRepository()
         // getInstance() gives the one shared Firebase object, same singleton idea as AppDatabase.getInstance
-        // the repository gets both passed in, it does not make them itself
-        authRepository = AuthRepository(FirebaseAuth.getInstance(), FirebaseFirestore.getInstance())
+        // got once here and handed to both repositories that need it, they do not make it themselves
+        val firestore = FirebaseFirestore.getInstance()
+
+        venueRepository = VenueRepository(database.venueDao()) //creates new venueRep object passing in the venueDao from instance of database and saved it to this class
+        // bookings need room for the local copy and firestore for the shared online copy
+        bookingRepository = BookingRepository(database.bookingDao(), firestore)
+        locationRepository = LocationRepository()
+        authRepository = AuthRepository(FirebaseAuth.getInstance(), firestore)
 
         // launch used to start in background so app start isn't held up by seeding
         // CoroutineScope and Dispatcher.IO used to run the seeding on a background thread
