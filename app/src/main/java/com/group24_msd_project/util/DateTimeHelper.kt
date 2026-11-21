@@ -4,6 +4,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 // Small helpers for "now", kept in one place so the slot grid, bookSlot and My Bookings agree.
 // Uses SimpleDateFormat and Calendar, not java.time, because java.time needs API 26 and minSdk is 24.
@@ -32,5 +33,28 @@ object DateTimeHelper {
             return true
         }
         return false
+    }
+
+    // Turns what the date picker gives us into the app's date text, for example 1796083200000 into "2026-12-01".
+    // The picker gives milliseconds since 1970 for midnight UTC on the day the user tapped, thats just a Long.
+    // Has to be formatted in UTC as well, if we used the phone's time zone it could come out a day early or late.
+    // Same SimpleDateFormat idea as todayAsText above, just with the time zone set.
+    fun dateFromPickerMillis(utcMillis: Long): String {
+        val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        formatter.timeZone = TimeZone.getTimeZone("UTC") // timeZone is a property in kotlin, same as calling setTimeZone in java
+        return formatter.format(Date(utcMillis))
+    }
+
+    // Turns "2026-12-03" into "03/12/2026" for the screen. Stored dates stay year first so they sort as text.
+    fun displayDate(date: String): String {
+        // split gives a list of the pieces between the dashes, so index 0 is the year, 1 the month and 2 the day
+        val parts = date.split("-")
+        return "${parts[2]}/${parts[1]}/${parts[0]}" // string template, same as joining the pieces with + in java
+    }
+
+    // True if the date is today or later, so the date picker can grey out the past days.
+    // Year first text compares in date order, same trick as slotHasStarted. Today is allowed, started hours are handled by the slots.
+    fun dateIsTodayOrLater(date: String, today: String): Boolean {
+        return date >= today
     }
 }
