@@ -3,7 +3,7 @@
 ## Seamus
 
 - [In progress] Room: entities, DAOs and the database, holding the offline cache, preferences and booking history
-- [Not started] Firestore: sync, live listeners, and the transaction that stops overfilling
+- [In progress] Firestore: sync, live listeners, and the transaction that stops overfilling
 - [In progress] Auth: email and password sign up, sign in and sign out, username check, password reset
 - [In progress] Booking validation: no double booking, no clashing bookings for one user
 - [Done] Ranking for venues and open games

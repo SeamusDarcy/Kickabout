@@ -31,4 +31,10 @@ class BookingMessagesTest {
     fun notSignedIn_givesNotSignedInMessage() {
         assertEquals(R.string.error_not_signed_in, bookingMessage(BookingResult.NotSignedIn))
     }
+
+    // the firestore errors, one test because NoNetwork and UnknownError are the same kind of mapping
+    @Test
+    fun noNetwork_givesNoNetworkMessage() {
+        assertEquals(R.string.error_no_network, bookingMessage(BookingResult.NoNetwork))
+    }
 }

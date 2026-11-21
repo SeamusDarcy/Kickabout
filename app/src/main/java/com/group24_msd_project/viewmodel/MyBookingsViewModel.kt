@@ -53,9 +53,12 @@ class MyBookingsViewModel(application: Application) : AndroidViewModel(applicati
             initialValue = null
         )
 
+    // Cancels in Firestore then Room, so the slot is free again for every phone, not just this one
+    // no screen calls this yet, My Bookings is still blank
     fun cancelBooking(bookingId: String) {
         viewModelScope.launch {
-            bookingRepository.cancelBooking(bookingId)
+            // TODO gives back false on no network, keep it and show a message once My Bookings has a cancel button
+            bookingRepository.cancelBookingOnline(bookingId)
         }
     }
 }

@@ -14,6 +14,9 @@ fun bookingMessage(result: BookingResult?): Int? {
         BookingResult.AlreadyHasBooking -> R.string.error_already_booked
         BookingResult.SlotInPast -> R.string.error_slot_past
         BookingResult.NotSignedIn -> R.string.error_not_signed_in
+        // these two reuse the strings sign in already has, the same words fit a booking so no new strings needed
+        BookingResult.NoNetwork -> R.string.error_no_network
+        BookingResult.UnknownError -> R.string.error_unknown
     }
-    // no else because BookingResult is sealed, if Part B adds NoNetwork this stops compiling until it gets a message
+    // no else because BookingResult is sealed, if a new case is added later this stops compiling until it gets a message
 }
