@@ -39,4 +39,26 @@
     <string name="error_wrong_credentials">Ríomhphost nó pasfhocal mícheart</string>
     <string name="error_no_network">Gan cheangal idirlín, bain triail eile as</string>
     <string name="error_unknown">Chuaigh rud éigin mícheart, bain triail eile as</string>
+    <string name="error_slot_taken">Tá an sliotán sin tógtha anois, roghnaigh ceann eile</string>
+    <string name="error_already_booked">Tá áirithint agat cheana ag an am seo</string>
+    <string name="error_slot_past">Tá an sliotán sin tosaithe cheana, roghnaigh ceann eile</string>
+    <string name="error_not_signed_in">Sínigh isteach chun áirithint a dhéanamh</string>
+    <string name="venue_hours">Oscailte %1$02d:00 go %2$02d:00</string>
+    <string name="venue_sports">Spóirt: %1$s</string>
+    <string name="venue_indoor">Faoi dhíon</string>
+    <string name="venue_outdoor">Faoin spéir</string>
+    <string name="venue_distance_away">%1$.1f km uait</string>
+    <string name="booking_date">Dáta: %1$s</string>
+    <string name="booking_pick_date">Roghnaigh dáta</string>
+    <string name="booking_pick_time">Roghnaigh am</string>
+    <string name="slot_hour">%1$02d:00</string>
+    <string name="booking_pick_sport">Roghnaigh spórt</string>
+    <string name="booking_open_game">Déan cluiche oscailte de seo</string>
+    <string name="booking_spots">Líon iomlán imreoirí, tusa san áireamh</string>
+    <string name="spots_less">Níos lú imreoirí</string>
+    <string name="spots_more">Níos mó imreoirí</string>
+    <string name="booking_book">Áirigh</string>
+    <string name="booking_success">Áirithe: %1$s ar %2$s ag %3$02d:00</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">Cealaigh</string>
 </resources>

@@ -39,4 +39,26 @@
     <string name="error_wrong_credentials">Wrong email or password</string>
     <string name="error_no_network">No internet connection, try again</string>
     <string name="error_unknown">Something went wrong, try again</string>
+    <string name="error_slot_taken">That slot has just been taken, pick another</string>
+    <string name="error_already_booked">You already have a booking at this time</string>
+    <string name="error_slot_past">That slot has already started, pick another</string>
+    <string name="error_not_signed_in">Sign in to make a booking</string>
+    <string name="venue_hours">Open %1$02d:00 to %2$02d:00</string>
+    <string name="venue_sports">Sports: %1$s</string>
+    <string name="venue_indoor">Indoor</string>
+    <string name="venue_outdoor">Outdoor</string>
+    <string name="venue_distance_away">%1$.1f km away</string>
+    <string name="booking_date">Date: %1$s</string>
+    <string name="booking_pick_date">Pick date</string>
+    <string name="booking_pick_time">Pick a time</string>
+    <string name="slot_hour">%1$02d:00</string>
+    <string name="booking_pick_sport">Pick a sport</string>
+    <string name="booking_open_game">Make this an open game</string>
+    <string name="booking_spots">Total players needed, including you</string>
+    <string name="spots_less">Fewer players</string>
+    <string name="spots_more">More players</string>
+    <string name="booking_book">Book</string>
+    <string name="booking_success">Booked %1$s on %2$s at %3$02d:00</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">Cancel</string>
 </resources>
