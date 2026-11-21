@@ -19,10 +19,17 @@
 - Object is a class with exaclty one instance created auto by kotlin, like a static class in java
 - return@launch : a return that leaves only the current coroutine block you name and not the whole funciton 
 - Top level function : function that sits on its own field not inside a class -> useful for helper functions that don't need to remember anything 
-- popUpTo(Routes.LOGIN) { inclusive = true} : remove everything back to login to stop users from pressing back and getting back to loggin screen once they signed in alraedy 
+- popUpTo(Routes.LOGIN) { inclusive = true} : remove everything back to login to stop users from pressing back and getting back to loggin screen once they signed in alraedy
+- coerceIn : limited range for number choice, if its too low gives lowest allowed value, same for highest (2 - 1).ocoerceIn(2, 10) -> 2
+- UTC millis date picker : Long count of milliseconds since 1970 for UTC on the day you tap. 
+- LaunchedEffect(venueID) : runs a suspend function once when screen opens, composable cant call launch itself
+- DatePicker with SelectableDates : SelectableDates is an interface and object : SelectableDates {..} is anonymous class. Greys out past fays with dateIsTodayOrLater.
+- FlowRow with FilterChip : a row that wraps onto next line when full, holding tappable chips. enable = slot.free greys out taken hours 
+- verticalScroll : makes column scrollable so screen fits in landscape. 
+- copying a "by" value into local val : value made with "by collectAsState()" cant be smart cast. val hour = selectedHour can so Book click checks hour != null on copy
 
 ## PitchBookingApp vs MainActivity 
-- PitchingBookingApp is the actual app itself runs at launch and lives as long as the app is running, builds everything the app needs
+- PitchingBookingApp is the actual app itself run/wras at launch and lives as long as the app is running, builds everything the app needs
 - MainActivity is just one screen host and is recreated whenever screen is opened or rotated etc 
 
 ## DAO 

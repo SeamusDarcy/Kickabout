@@ -44,7 +44,7 @@ _Why the UI is designed the way it is. Most of the Documentation mark (15%) and 
 
 ### 2.1 Navigation
 
-_Text flow: Map -> Venue Detail (venueId) -> Booking (venueId, slot) -> Confirmation. Open Bookings -> Game Detail (bookingId). Friends -> Invite (friendId) -> Booking._
+_Text flow: Map -> Venue Detail (venueId), where the booking is made. View all -> Venue Detail. Open Bookings -> Game Detail (bookingId). Booking and Confirmation are no longer separate screens, see 3.6._
 
 _One paragraph: why a bottom navigation bar with four tabs, and why Settings sits outside it._
 
@@ -60,12 +60,11 @@ Sign In and Sign Up sit before the bottom bar. On launch the app opens on the ma
 
 _One paragraph: why the map is the home screen, why filter chips are at the top, why the Quick Book card is at the bottom, what the marker colours mean. Why slots are a grid, why taken slots are disabled rather than hidden, why the date picker is where it is._
 
+Venue Detail is the one and only place a booking is made. The map, the View all list and Quick Book all open it, so the booking checks and the result messages live in one place. Under the venue's name, address, opening hours, sports, indoor or outdoor and distance, the booking area follows in the order the user decides: date, time, sport, open game, then Book. The date comes from a date picker that greys out past days, the times are chips so a taken or started hour is visible but cannot be tapped, and the sport is always picked so every booking records its sport. The open game switch shows the spots picker only when it is on, so a normal booking has nothing extra to fill in. Book stays disabled until a time and a sport are picked, and the result shows as text under it, so the user never leaves the screen. The page scrolls, so it also fits in landscape.
+
 ### 2.3 Booking and Confirmation
 
-![Booking screenshot](images/booking-screenshot.png)
-![Confirmation screenshot](images/confirmation-screenshot.png)
-
-_One paragraph: why toggles for open game and invite friends, why Confirm is at the bottom within thumb reach. Why the confirmation shows a summary with a weather note, and why Add to Calendar, Share and Done buttons._
+The Booking and Confirmation screens were merged into Venue Detail, so the booking area and the success message are described in 2.2. See 3.6 for why.
 
 ### 2.4 Open Bookings and Game Detail
 
@@ -107,7 +106,7 @@ _One sentence: how a booking flows through all four stages._
 
 - GPS: used for the map, distance to venues and ranking. Requested at runtime when the Map tab first opens. The position is kept in one shared LocationRepository, so the Map tab writes it and the Open Bookings and Quick Book ViewModels read the same value. If permission is refused the position stays null and the app still works, with no distances. _Add the rationale text shown to the user once Jonah adds it._
 - _Accelerometer: shake to refresh nearby venues. It replaced the planned NFC friend adding, which was cut along with friends. See 3.6._
-- User input and validation, Sign Up: before Firebase is called, the app checks that the email has text, one @ and a dot with text after it, that the password is at least 6 characters (Firebase's own minimum), that both password fields match, and that the username is 3 to 20 letters or numbers. Each rule is checked on its own so the screen can show an error under each field that fails. Whether the username is already taken needs Firestore, so it is checked later by the auth repository. Booking validation is described in 3.2. _Settings username rules and how the user corrects errors to be added once the screens exist._
+- User input and validation, Sign Up: before Firebase is called, the app checks that the email has text, one @ and a dot with text after it, that the password is at least 6 characters (Firebase's own minimum), that both password fields match, and that the username is 3 to 20 letters or numbers. Each rule is checked on its own so the screen can show an error under each field that fails. Whether the username is already taken needs Firestore, so it is checked later by the auth repository. Booking form: the date picker only allows today or later, the Book button stays disabled until a time and a sport are picked, a picked time is dropped if it becomes taken or starts, and open game spots are kept between 2 and 10. Booking validation is described in 3.2. _Settings username rules and how the user corrects errors to be added once the screens exist._
 
 ### 3.2 Processing
 
@@ -160,7 +159,7 @@ _Screen states: every screen shows a progress indicator while loading, plus empt
 
 Sign up and sign in show their state from AuthViewModel. A loading flag is true while Firebase answers, so the screen can show a spinner and turn the button off. The sign up fields have their own errors, one for each of email, password length, matching passwords and username, shown under the field. The last result is null until something is tried, then Success or one of the error cases, which the screen turns into a message from strings.xml. One function, authErrorMessage, picks the strings.xml message for each Firebase case, so Register and Login show the same words. Email in use and username taken show under their field, and no network or an unknown error show above the button.
 
-The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking or SlotInPast. Success carries the saved booking so the Confirmation screen can show its details. The other three each map to their own message in strings.xml. The ranked venue list follows the same null rule. Before the user's position is known it holds the filtered venues in name order with no distance, so the map and list still work when location permission is refused. If every sport is unticked the filtered list is empty, so the map shows the same empty message as when there are no venues.
+The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking, SlotInPast or NotSignedIn. Success carries the saved booking so Venue Detail can show a booked message with the venue, date and hour. The other four each map to their own message in strings.xml, picked by bookingMessage, and show as text under the Book button. The ranked venue list follows the same null rule. Before the user's position is known it holds the filtered venues in name order with no distance, so the map and list still work when location permission is refused. If every sport is unticked the filtered list is empty, so the map shows the same empty message as when there are no venues.
 
 ### 3.5 External APIs
 
@@ -189,10 +188,9 @@ The venue list starts as null rather than an empty list. Null means Room has not
 
 - Sign up creates the Firebase account first and then reserves the username, the reverse of the plan. The Firestore rules only let a signed in user write, so the username cannot be reserved before the account exists. If the username is taken, the new account is deleted again. If the phone loses the network between the two steps, an account with no username can be left behind. The user can sign in again, but there is no User document yet. This is rare, so it is not handled.
 - Waiting for Firebase uses the kotlinx-coroutines-play-services library (1.9.0, the version already in the build), so that .await() turns a Firebase Task into a suspend fun. Without it the code would need hand written callbacks.
+- Waiting for Firebase uses the kotlinx-coroutines-play-services library (1.9.0, the version already in the build), so that .await() turns a Firebase Task into a suspend fun. Without it the code would need hand written callbacks.
+- The plan had separate Venue Detail, Booking and Confirmation screens. They were merged into one Venue Detail screen on 21 November, so every booking is made in one place and the checks and messages are written once. The map, View all and Quick Book all open it, and Quick Book will fill in the date and hour for the user. The success message shows on the same screen and the slot turns taken, so there is no Confirmation screen. The booking choices (date, time, sport, open game, spots) are kept in VenueDetailViewModel so they survive a rotation. The date picker starts with no day highlighted even though today is the chosen date.
 
----
-
-## 4. Code Documentation
 
 _A high level description of every method in the Kotlin code and the data structures used. One subsection per file: file name heading, one line on what the file is for, then a table with the columns Function, What it does, Data structures. Files with no functions get the one line only. No code pasted._
 
@@ -341,18 +339,22 @@ Holds the venue list for the map and list screens.
 
 ### 4.17 VenueDetailViewModel.kt
 
-Holds the selected venue and its slots for the Venue Detail screen.
+Holds the selected venue, its slots and the booking choices for the Venue Detail screen.
 
 | Function | What it does | Data structures |
 |---|---|---|
-| loadVenue() | Loads one venue by id into the venue property, then starts watching its slots. | StateFlow<Venue?> |
-| selectDate() | Stores the date the user is looking at, then restarts the slot watch for that date. | StateFlow<String> |
-| watchSlots() | Private. Once both venue and date are set, cancels any old watch and collects the confirmed bookings for that venue and date, rebuilding the slots with the current date and hour on every change. | Job?, Flow<List<Booking>> |
+| loadVenue() | Loads one venue by id into the venue property, sets the date to today if none is picked yet, then starts watching its slots. | StateFlow<Venue?> |
+| selectDate() | Stores the date the user is looking at, clears the selected time, then restarts the slot watch for that date. | StateFlow<String> |
+| watchSlots() | Private. Once both venue and date are set, cancels any old watch and collects the confirmed bookings for that venue and date, rebuilding the slots with the current date and hour on every change. Drops the selected time if that slot is no longer free. | Job?, Flow<List<Booking>> |
 | slots (property) | Live list of the hourly slots for the selected venue and date, each free or taken. | StateFlow<List<Slot>> |
+| selectedHour, selectedSport, openGame, totalSpots (properties) | What the user has picked so far. The hour and sport are null until picked, the open game switch starts off and the spots start at 2. | StateFlow<Int?>, StateFlow<String?>, StateFlow<Boolean>, StateFlow<Int> |
+| distanceMetres (property) | Distance from the shared user position to the venue, or null if either is unknown. | StateFlow<Double?> |
+| selectSlot(), selectSport(), setOpenGame() | Store the user's pick. | Int, String, Boolean |
+| increaseSpots(), decreaseSpots() | Move the total spots up or down by one, kept between 2 and 10 by BookingForm. | Int |
 
 ### 4.18 BookingViewModel.kt
 
-Handles a booking attempt for the Booking and Confirmation screens.
+Handles a booking attempt for the Venue Detail screen, the only booking screen.
 
 | Function | What it does | Data structures |
 |---|---|---|
@@ -425,6 +427,9 @@ Helpers for the current date and hour, and the rule for a slot that has already 
 | todayAsText() | Returns today's date as year first text, for example 2026-11-14. | String |
 | currentHour() | Returns the current hour on a 24 hour clock. | Int |
 | slotHasStarted() | Returns true if the date is before today, or is today and the slot hour is not after the current hour. | String, Int, Boolean |
+| dateFromPickerMillis() | Turns the date picker's midnight UTC milliseconds into year first text, formatted in UTC so the day cannot shift. | Long, String |
+| displayDate() | Turns 2026-12-03 into 03/12/2026 for the screen. | String |
+| dateIsTodayOrLater() | Returns true if the date is today or later, so the picker can grey out past days. | String, Boolean |
 
 ### 4.25 DateTimeHelperTest.kt
 
@@ -439,6 +444,9 @@ Unit tests for the started slot rule and the date format.
 | todayLaterHour_hasNotStarted() | Checks a later hour today has not started. | Int |
 | earlierDateInLaterMonth_comparesAsDateNotNumber() | Checks 31 October counts as before 1 November in text comparison. | String |
 | todayAsText_isYearFirstWithDashes() | Checks today's date matches the yyyy-MM-dd pattern. | String, Regex |
+| dateFromPickerMillis_midnightUtcGivesThatDate() | Checks a known midnight UTC number gives 2026-12-01. | Long, String |
+| displayDate_isDayFirstWithSlashes() | Checks 2026-12-03 shows as 03/12/2026. | String |
+| dateIsTodayOrLater_todayAllowedYesterdayNot() | Checks today is allowed and yesterday is not. | String, Boolean |
 
 ### 4.26 BookingWithVenueName.kt
 
@@ -687,3 +695,46 @@ Unit tests for authErrorMessage. The Firebase error cases share one code path, s
 | nothingTriedYet_hasNoMessage() | Checks null gives no message. | AuthResult? |
 | success_hasNoMessage() | Checks Success gives no message. | AuthResult.Success |
 | usernameTaken_givesUsernameTakenMessage() | Checks UsernameTaken gives the username taken string. | Int? |
+
+### 4.49 BookingForm.kt
+
+The small rules behind the booking form on Venue Detail, with no Android code so they run in a plain unit test.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| MIN_SPOTS, MAX_SPOTS (constants) | The lowest and highest total spots for an open game, 2 and 10. | Int |
+| changeSpots() | Adds a change of 1 or -1 to the spots and keeps the result between 2 and 10. | Int |
+| keepSelectionIfFree() | Returns the selected hour if that slot is still free, otherwise null. Stops a slot someone else just took staying selected. | Int?, List<Slot> |
+| readyToBook() | Returns true only when both a time and a sport are picked, which is when Book is enabled. | Int?, String?, Boolean |
+
+### 4.50 BookingFormTest.kt
+
+Unit tests for the booking form rules.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| changeSpots_stopsAtTheLowestAndHighest() | Checks minus at 2 and plus at 10 change nothing. | Int |
+| changeSpots_movesByOneInTheMiddle() | Checks plus from 4 gives 5. | Int |
+| keepSelectionIfFree_keepsAFreeSlot() | Checks a free selected hour is kept. | Int?, List<Slot> |
+| keepSelectionIfFree_dropsATakenSlot() | Checks a taken selected hour becomes null. | Int?, List<Slot> |
+| keepSelectionIfFree_nothingSelectedStaysNull() | Checks null in gives null out. | Int?, List<Slot> |
+| readyToBook_needsBothASlotAndASport() | Checks Book is only ready with both a time and a sport. | Int?, String?, Boolean |
+
+### 4.51 BookingMessages.kt
+
+Picks the strings.xml message Venue Detail shows under the Book button for a booking result. It returns a string ID, so it runs in a plain unit test, the same as AuthMessages.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| bookingMessage() | Returns the string ID for SlotTaken, AlreadyHasBooking, SlotInPast or NotSignedIn, and null for Success or when nothing has been tried. The sealed class means every case must be covered. | BookingResult?, Int? |
+
+### 4.52 BookingMessagesTest.kt
+
+Unit tests for bookingMessage. The four error cases share one code path, so two of them stand for the rest.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| nothingTriedYet_hasNoMessage() | Checks null gives no message. | BookingResult? |
+| success_hasNoErrorMessage() | Checks Success gives no error message. | BookingResult.Success |
+| slotTaken_givesSlotTakenMessage() | Checks SlotTaken gives the slot taken string. | Int? |
+| notSignedIn_givesNotSignedInMessage() | Checks NotSignedIn gives the sign in string. | Int? |

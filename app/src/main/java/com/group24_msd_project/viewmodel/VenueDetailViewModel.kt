@@ -6,18 +6,28 @@ import androidx.lifecycle.viewModelScope
 import com.group24_msd_project.PitchBookingApp
 import com.group24_msd_project.data.Slot
 import com.group24_msd_project.data.Venue
+import com.group24_msd_project.util.BookingForm
 import com.group24_msd_project.util.DateTimeHelper
 import com.group24_msd_project.util.SlotCalculator
+import com.group24_msd_project.util.VenueRanking
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-// Data for the Venue Detail screen. The screen calls loadVenue and selectDate when it opens, in either order.
+// Data for the Venue Detail screen, which is the one and only place bookings are made (plan change 21 Nov).
+// The screen calls loadVenue when it opens, and selectDate when the user picks another day. Either order is fine.
+// Holds what the user has picked so far (date, slot, sport, open game, spots) so it survives a rotation
+// and so Quick Book can fill it in later by calling the same functions.
 class VenueDetailViewModel(application: Application) : AndroidViewModel(application) {
 
     private val venueRepository = (application as PitchBookingApp).venueRepository
     private val bookingRepository = (application as PitchBookingApp).bookingRepository
+    // the shared copy of the user's position, the map writes it and this reads it, same as VenueListViewModel
+    private val locationRepository = (application as PitchBookingApp).locationRepository
 
     private val _venue = MutableStateFlow<Venue?>(null)
     val venue: StateFlow<Venue?> = _venue
@@ -30,12 +40,50 @@ class VenueDetailViewModel(application: Application) : AndroidViewModel(applicat
     private val _slots = MutableStateFlow<List<Slot>>(emptyList())
     val slots: StateFlow<List<Slot>> = _slots
 
+    // The hour the user tapped, 19 means 19:00. null means nothing selected, same null as a signal idea as before.
+    private val _selectedHour = MutableStateFlow<Int?>(null)
+    val selectedHour: StateFlow<Int?> = _selectedHour
+
+    // The sport the user picked for this booking. null until they pick, the Book button waits for it.
+    private val _selectedSport = MutableStateFlow<String?>(null)
+    val selectedSport: StateFlow<String?> = _selectedSport
+
+    // The open game switch, off means a normal private booking
+    private val _openGame = MutableStateFlow(false)
+    val openGame: StateFlow<Boolean> = _openGame
+
+    // Total spots for an open game including the host, only used when openGame is on
+    private val _totalSpots = MutableStateFlow(BookingForm.MIN_SPOTS)
+    val totalSpots: StateFlow<Int> = _totalSpots
+
+    // Straight line distance from the user to this venue in metres, null if the venue has not loaded
+    // or the position is not known (location refused or still waiting for a fix). The screen shows nothing for null.
+    // combine waits until it has both flows, then the lambda runs again whenever either one changes
+    val distanceMetres: StateFlow<Double?> = combine(_venue, locationRepository.location) { venue, location ->
+        if (venue == null || location == null) {
+            null // last line of the lambda is what it gives back, so null here means no distance
+        } else {
+            VenueRanking.distanceInMetres(
+                location.latitude, location.longitude,
+                venue.latitude, venue.longitude
+            )
+        }
+    }.stateIn(
+        scope = viewModelScope, // stops with the ViewModel
+        started = SharingStarted.WhileSubscribed(5000), // only runs while the screen is watching, 5 seconds grace for a rotation
+        initialValue = null
+    )
+
     // The running watch on the bookings table. Kept so it can be stopped when the venue or date changes.
     private var slotsJob: Job? = null
 
     fun loadVenue(venueId: String) {
         viewModelScope.launch {
             _venue.value = venueRepository.getVenueById(venueId)
+            // Default to today the first time. If the user already picked a date (or we come back after a rotation) keep it.
+            if (_selectedDate.value.isEmpty()) {
+                _selectedDate.value = DateTimeHelper.todayAsText()
+            }
             // Only start watching once the venue has actually loaded
             watchSlots()
         }
@@ -43,7 +91,31 @@ class VenueDetailViewModel(application: Application) : AndroidViewModel(applicat
 
     fun selectDate(date: String) {
         _selectedDate.value = date
+        // a slot picked on the old day means nothing on the new day
+        _selectedHour.value = null
         watchSlots()
+    }
+
+    // The user tapped a slot. The screen only lets free slots be tapped.
+    fun selectSlot(hour: Int) {
+        _selectedHour.value = hour
+    }
+
+    fun selectSport(sport: String) {
+        _selectedSport.value = sport
+    }
+
+    fun setOpenGame(on: Boolean) {
+        _openGame.value = on
+    }
+
+    // Plus and minus buttons for the spots, BookingForm keeps it between 2 and 10
+    fun increaseSpots() {
+        _totalSpots.value = BookingForm.changeSpots(_totalSpots.value, 1)
+    }
+
+    fun decreaseSpots() {
+        _totalSpots.value = BookingForm.changeSpots(_totalSpots.value, -1)
     }
 
     // Watches the confirmed bookings for the current venue and date, and rebuilds the slots on every change.
@@ -69,6 +141,8 @@ class VenueDetailViewModel(application: Application) : AndroidViewModel(applicat
                     today = DateTimeHelper.todayAsText(),
                     currentHour = DateTimeHelper.currentHour()
                 )
+                // If the slot the user picked was just booked by someone else, or its hour started, drop the selection
+                _selectedHour.value = BookingForm.keepSelectionIfFree(_selectedHour.value, _slots.value)
             }
         }
     }

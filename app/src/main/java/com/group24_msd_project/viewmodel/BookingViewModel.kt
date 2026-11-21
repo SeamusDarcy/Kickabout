@@ -14,7 +14,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-// Data for the Booking and Confirmation screens.
+// Does the booking for the Venue Detail screen, which is the only booking screen (plan change 21 Nov).
+// There is no separate Booking or Confirmation screen, the result shows as text on the venue screen.
 class BookingViewModel(application: Application) : AndroidViewModel(application) {
 
     private val bookingRepository = (application as PitchBookingApp).bookingRepository

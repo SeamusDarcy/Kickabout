@@ -14,7 +14,7 @@
 - [Not started] Performance measures for Room and Firestore
 ## Jonah
 
-- [Not started] All screens: Map, Venue Detail, Booking, Confirmation, Open Bookings, Game Detail, My Bookings, Friends, Settings
+- [Not started] All screens: Map, Venue Detail (also the booking screen, Booking and Confirmation merged into it), Open Bookings, Game Detail, My Bookings, Friends, Settings
 - [Not started] The map itself, with GPS location and markers
 - [Not started] Navigation between screens, passing IDs
 - [Not started] Theme and dark mode
