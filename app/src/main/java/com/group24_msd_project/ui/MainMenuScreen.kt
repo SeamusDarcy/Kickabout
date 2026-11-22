@@ -12,10 +12,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.group24_msd_project.R
 import com.group24_msd_project.components.AppBottomBar
 import com.group24_msd_project.components.AppIconButton
@@ -77,12 +79,22 @@ fun MainMenuScreen(onGoToLogin: () -> Unit) {
                     onVenueClick = { venueId ->
                         tabNavController.navigate(TabRoutes.venueDetail(venueId))
                     },
-                    onViewAllClick = { tabNavController.navigate(TabRoutes.VENUE_LIST) }
+                    onViewAllClick = { tabNavController.navigate(TabRoutes.venueList(focusSearch = false)) },
+                    // the map's search bar opens View all with the cursor already in its search box
+                    onSearchClick = { tabNavController.navigate(TabRoutes.venueList(focusSearch = true)) }
                 )
             }
             // View all, the same venues as the map as a list. A row opens the same venue screen
-            composable(TabRoutes.VENUE_LIST) {
+            // navArgument says what focusSearch is, a true / false that's false if the route leaves it out
+            composable(
+                TabRoutes.VENUE_LIST,
+                arguments = listOf(navArgument("focusSearch") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                })
+            ) { entry ->
                 VenueListScreen(
+                    focusSearch = entry.arguments?.getBoolean("focusSearch") ?: false,
                     onVenueClick = { venueId ->
                         tabNavController.navigate(TabRoutes.venueDetail(venueId))
                     },
@@ -113,8 +125,11 @@ object TabRoutes {
     const val SETTINGS = "settings"
     // {venueId} is a placeholder that gets swapped for a real id when we navigate
     const val VENUE_DETAIL = "venue_detail/{venueId}"
-    // View all, opened from the button at the top of the map
-    const val VENUE_LIST = "venue_list"
+    // View all, opened from the map. ?focusSearch= is an optional extra, true when it was opened from the map's search bar
+    const val VENUE_LIST = "venue_list?focusSearch={focusSearch}"
+
+    // Builds the real route, e.g. "venue_list?focusSearch=true"
+    fun venueList(focusSearch: Boolean) = "venue_list?focusSearch=$focusSearch"
 
     // Builds the real route for one venue, e.g. "venue_detail/abc123"
     fun venueDetail(venueId: String) = "venue_detail/$venueId"

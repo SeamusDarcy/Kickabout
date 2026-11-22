@@ -7,6 +7,7 @@ import com.group24_msd_project.PitchBookingApp
 import com.group24_msd_project.data.Booking
 import com.group24_msd_project.data.BookingResult
 import com.group24_msd_project.data.BookingStatus
+import com.group24_msd_project.util.BookingChanges
 import com.group24_msd_project.util.BookingIds
 import com.group24_msd_project.util.BookingValidator
 import com.group24_msd_project.util.DateTimeHelper
@@ -83,11 +84,48 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
                     openGame = openGame,
                     totalSpots = totalSpots,
                     filledSpots = filledSpots,
-                    playerIds = listOf(userId)
+                    playerIds = listOf(userId),
+                    // the time right now, so the map's Open Recent knows which booking was made last
+                    createdAt = System.currentTimeMillis()
                 )
                 // waits for firestore, then gives back Success, SlotTaken if another phone got there first, or NoNetwork
                 // whatever comes back goes straight to the screen, bookingMessage picks the words
                 _bookingResult.value = bookingRepository.createBookingOnline(booking)
+            }
+        }
+    }
+
+    // Changes a booking from My Bookings to a new date / time, or makes a private game open.
+    // Same pre checks as bookSlot, the result goes into the same bookingResult so the same messages show
+    fun changeBooking(old: Booking, date: String, slotHour: Int, openGame: Boolean, totalSpots: Int) {
+        viewModelScope.launch {
+            val userId = authRepository.currentUserId()
+            if (userId == null) {
+                _bookingResult.value = BookingResult.NotSignedIn
+                return@launch
+            }
+
+            // The booking being changed is left out, otherwise keeping the same hour would clash with itself
+            // filter keeps only the items where the lambda is true, like a stream filter in java
+            val bookingsAtTime = bookingRepository.getConfirmedBookingsAtTime(date, slotHour)
+                .filter { it.id != old.id }
+
+            val started = DateTimeHelper.slotHasStarted(
+                date = date,
+                slotHour = slotHour,
+                today = DateTimeHelper.todayAsText(),
+                currentHour = DateTimeHelper.currentHour()
+            )
+
+            if (started) {
+                _bookingResult.value = BookingResult.SlotInPast
+            } else if (BookingValidator.slotTaken(old.venueId, bookingsAtTime)) {
+                _bookingResult.value = BookingResult.SlotTaken
+            } else if (BookingValidator.userAlreadyBooked(userId, bookingsAtTime)) {
+                _bookingResult.value = BookingResult.AlreadyHasBooking
+            } else {
+                val changed = BookingChanges.changedBooking(old, date, slotHour, openGame, totalSpots)
+                _bookingResult.value = bookingRepository.changeBookingOnline(old, changed)
             }
         }
     }

@@ -45,18 +45,27 @@ service cloud.firestore {
       allow create: if request.auth != null
         && validNewBooking(bookingId);
 
-      // two kinds of update are allowed
-      // 1. the host cancels their own booking, only the status may change and only to CANCELLED
+      // three kinds of update are allowed
+      // 1. the host cancels their own booking, or moves it to a new time, only the status may change,
+      //    to CANCELLED or MOVED (MOVED is the old slot of a moved booking)
       // 2. anyone rebooks a slot that is not CONFIRMED any more (it was cancelled), same checks as a new booking
+      // 3. the host makes their private game open, only the three open game fields may change.
+      //    openGame must go from false to true, so an open game can never be made private again
       allow update: if request.auth != null
         && (
           (resource.data.hostId == request.auth.uid
             && resource.data.status == 'CONFIRMED'
-            && request.resource.data.status == 'CANCELLED'
+            && request.resource.data.status in ['CANCELLED', 'MOVED']
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
           ||
           (resource.data.status != 'CONFIRMED'
             && validNewBooking(bookingId))
+          ||
+          (resource.data.hostId == request.auth.uid
+            && resource.data.status == 'CONFIRMED'
+            && resource.data.openGame == false
+            && request.resource.data.openGame == true
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['openGame', 'totalSpots', 'filledSpots']))
         );
 
       // cancelling only changes the status, so a booking is never deleted and the history stays

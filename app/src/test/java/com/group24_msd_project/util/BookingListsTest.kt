@@ -158,4 +158,106 @@ class BookingListsTest {
             assertFalse(past.contains(item))
         }
     }
+
+    @Test
+    fun past_leavesOutMovedBookings() {
+        val moved = card("moved", "2026-11-20", 10, BookingStatus.MOVED)
+
+        assertTrue(BookingLists.past(listOf(moved), today, currentHour).isEmpty())
+        assertTrue(BookingLists.upcoming(listOf(moved), today, currentHour).isEmpty())
+    }
+
+    // canCancel, "now" is 15:30 on today
+
+    @Test
+    fun canCancel_hostBeforeStart_isTrue() {
+        val booking = Booking(hostId = "me", date = today, slotHour = 16)
+
+        assertTrue(BookingLists.canCancel(booking, "me", today, currentHour))
+    }
+
+    @Test
+    fun canCancel_notTheHost_isFalse() {
+        val booking = Booking(hostId = "friend", date = "2026-11-20", slotHour = 19)
+
+        assertFalse(BookingLists.canCancel(booking, "me", today, currentHour))
+    }
+
+    @Test
+    fun canCancel_gameInProgress_isFalse() {
+        val booking = Booking(hostId = "me", date = today, slotHour = 15)
+
+        assertFalse(BookingLists.canCancel(booking, "me", today, currentHour))
+    }
+
+    @Test
+    fun canCancel_alreadyCancelled_isFalse() {
+        val booking = Booking(hostId = "me", date = "2026-11-20", slotHour = 19, status = BookingStatus.CANCELLED)
+
+        assertFalse(BookingLists.canCancel(booking, "me", today, currentHour))
+    }
+
+    @Test
+    fun canCancel_notSignedIn_isFalse() {
+        val booking = Booking(hostId = "me", date = "2026-11-20", slotHour = 19)
+
+        assertFalse(BookingLists.canCancel(booking, null, today, currentHour))
+    }
+
+    // canEdit
+
+    @Test
+    fun canEdit_hostAloneBeforeStart_isTrue() {
+        val booking = Booking(hostId = "me", date = "2026-11-20", slotHour = 19, playerIds = listOf("me"))
+
+        assertTrue(BookingLists.canEdit(booking, "me", today, currentHour))
+    }
+
+    @Test
+    fun canEdit_someoneJoined_isFalse() {
+        val booking = Booking(
+            hostId = "me", date = "2026-11-20", slotHour = 19,
+            openGame = true, playerIds = listOf("me", "friend")
+        )
+
+        assertFalse(BookingLists.canEdit(booking, "me", today, currentHour))
+    }
+
+    @Test
+    fun canEdit_notTheHost_isFalse() {
+        val booking = Booking(hostId = "friend", date = "2026-11-20", slotHour = 19, playerIds = listOf("friend"))
+
+        assertFalse(BookingLists.canEdit(booking, "me", today, currentHour))
+    }
+
+    // mostRecentVenueId
+
+    @Test
+    fun mostRecent_picksLatestMade_notLatestDate() {
+        val madeFirst = Booking(id = "1", venueId = "far-future", date = "2026-12-20", createdAt = 100)
+        val madeLast = Booking(id = "2", venueId = "soon", date = "2026-11-16", createdAt = 200)
+
+        assertEquals("soon", BookingLists.mostRecentVenueId(listOf(madeFirst, madeLast)))
+    }
+
+    @Test
+    fun mostRecent_skipsMoved() {
+        val moved = Booking(id = "1", venueId = "old", status = BookingStatus.MOVED, createdAt = 300)
+        val current = Booking(id = "2", venueId = "new", createdAt = 200)
+
+        assertEquals("new", BookingLists.mostRecentVenueId(listOf(moved, current)))
+    }
+
+    @Test
+    fun mostRecent_oldBookingsWithoutTime_useDate() {
+        val earlier = Booking(id = "1", venueId = "a", date = "2026-11-16", slotHour = 19)
+        val later = Booking(id = "2", venueId = "b", date = "2026-11-18", slotHour = 10)
+
+        assertEquals("b", BookingLists.mostRecentVenueId(listOf(later, earlier)))
+    }
+
+    @Test
+    fun mostRecent_noBookings_isNull() {
+        assertEquals(null, BookingLists.mostRecentVenueId(emptyList()))
+    }
 }

@@ -52,6 +52,18 @@ object DateTimeHelper {
         return "${parts[2]}/${parts[1]}/${parts[0]}" // string template, same as joining the pieces with + in java
     }
 
+    // The day after a date, for example "2026-12-31" gives "2027-01-01". Used to spot "tomorrow".
+    // Calendar does the month and year roll over. UTC so a clock change night can't make it skip or repeat a day
+    fun dayAfter(date: String): String {
+        val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        formatter.timeZone = TimeZone.getTimeZone("UTC")
+        val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        // !! because parse can give null, it won't here since the app always builds dates in this format
+        calendar.time = formatter.parse(date)!!
+        calendar.add(Calendar.DAY_OF_MONTH, 1)
+        return formatter.format(calendar.time)
+    }
+
     // True if the date is today or later, so the date picker can grey out the past days.
     // Year first text compares in date order, same trick as slotHasStarted. Today is allowed, started hours are handled by the slots.
     fun dateIsTodayOrLater(date: String, today: String): Boolean {

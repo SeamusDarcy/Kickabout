@@ -19,4 +19,7 @@ class MapFilters {
     // How far away venues can be in km, starts at MAX_DISTANCE_KM which means no limit
     // MAX_DISTANCE_KM stays in VenueListViewModel.kt because jonahs MapScreen already imports it from there
     val maxDistanceKm = MutableStateFlow(MAX_DISTANCE_KM)
+
+    // What's typed in the search bar, shared so the map and the View all list search the same thing
+    val searchText = MutableStateFlow("")
 }

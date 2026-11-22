@@ -1,5 +1,6 @@
 package com.group24_msd_project.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -17,5 +18,8 @@ data class Booking(
     val openGame: Boolean = false,
     val totalSpots: Int = 0,
     val filledSpots: Int = 0,
-    val playerIds: List<String> = emptyList()   // user IDs, booking owner plus any other players
+    val playerIds: List<String> = emptyList(),   // user IDs, booking owner plus any other players
+    // when the booking was made, milliseconds since 1970. 0 for bookings made before this was added.
+    // defaultValue matches the DEFAULT 0 the database migration gives the column, Room checks they agree
+    @ColumnInfo(defaultValue = "0") val createdAt: Long = 0
 )

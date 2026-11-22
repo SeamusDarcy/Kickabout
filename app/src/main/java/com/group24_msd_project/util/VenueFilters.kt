@@ -55,4 +55,26 @@ object VenueFilters {
     fun allSports(venues: List<Venue>): List<String> {
         return venues.flatMap { venue -> venue.sports }.distinct().sorted()
     }
+
+    // keeps the venues whose name, address or any of its sports has the search text in it, ignoring capitals
+    // trim drops spaces at the start and end, so a stray space doesn't hide everything
+    // blank search means the user hasn't typed anything so every venue is kept
+    fun filterBySearch(venues: List<Venue>, search: String): List<Venue> {
+        val text = search.trim()
+        if (text.isEmpty()) {
+            return venues
+        }
+        val result = mutableListOf<Venue>()
+        for (venue in venues) {
+            // ignoreCase = true is like equalsIgnoreCase in java but for contains
+            // any { } is true if the check is true for at least one sport, like a for loop that stops at the first match
+            val matches = venue.name.contains(text, ignoreCase = true) ||
+                venue.address.contains(text, ignoreCase = true) ||
+                venue.sports.any { sport -> sport.contains(text, ignoreCase = true) }
+            if (matches) {
+                result.add(venue)
+            }
+        }
+        return result
+    }
 }
