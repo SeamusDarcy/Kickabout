@@ -9,6 +9,7 @@ import com.group24_msd_project.data.VenueWithDistance
 import com.group24_msd_project.util.BookingLists
 import com.group24_msd_project.util.VenueFilters
 import com.group24_msd_project.util.VenueRanking
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -157,15 +158,23 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
         _maxDistanceKm.value = km.coerceIn(1, MAX_DISTANCE_KM)
     }
 
+    // step 0 for filteredVenues, the venues that match whats typed in the search bar
+    // its own val so filteredVenues below still only needs 5 flows, combine takes up to 5 named ones
+    // combine waits until it has both flows then runs again whenever the venues or the search text change
+    // has to be above filteredVenues because vals in a class are set up top to bottom, same as fields in java
+    private val searchedVenues: Flow<List<Venue>> = combine(
+        venueRepository.getAllVenues(),
+        mapFilters.searchText
+    ) { allVenues, search ->
+        VenueFilters.filterBySearch(allVenues, search) // last line of the lambda is what it gives back
+    }
+
     // filteredVenues is what the map shows, it used to be called rankedVenues but now does the filters as well
     // its a val built once with the lambda below, not a method, when view model is created combine flow is built and wrapped in stateIn
     // combine takes the info from the 5 flows and waits until it has all of them
-    // ^ it sits as a live stateflow and every time venues, position, ticks, indoor or distance changes combine runs again and pushes the new list out
+    // ^ it sits as a live stateflow and every time the searched venues, position, ticks, indoor or distance changes combine runs again and pushes the new list out
     val filteredVenues: StateFlow<List<VenueWithDistance>?> = combine(
-        // step 0 the search bar, done first by joining it onto the venues so combine still only needs 5 flows
-        venueRepository.getAllVenues().combine(mapFilters.searchText) { all, search ->
-            VenueFilters.filterBySearch(all, search)
-        },
+        searchedVenues, // the venues already cut down by the search bar, see above
         locationRepository.location,
         _selectedSports,
         indoorFilter,
