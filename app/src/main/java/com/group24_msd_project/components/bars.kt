@@ -48,7 +48,7 @@ fun AppTopBar(
     }
 }
 
-// Small "Booker" text shown on the left of the top bar
+// Small "Kickabout" text shown on the left of the top bar
 @Composable
 fun AppNameText() {
     Text(
