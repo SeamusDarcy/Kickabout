@@ -51,50 +51,39 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
             }
             // after the null check above kotlin knows userId is a plain String from here on, thats the smart cast
 
-            // One query gives every confirmed booking at this date and hour, at any venue. Both rules use it.
-            val bookingsAtTime = bookingRepository.getConfirmedBookingsAtTime(date, slotHour)
+            // null for ignoreBookingId because a new booking has nothing of its own to leave out
+            val problem = localCheck(userId, venueId, date, slotHour, ignoreBookingId = null)
+            if (problem != null) {
+                _bookingResult.value = problem // shows SlotInPast, SlotTaken or AlreadyHasBooking and nothing is saved
+                return@launch
+            }
 
-            // Checked first. The grid already disables started hours, but the screen may have been open past the hour.
-            val started = DateTimeHelper.slotHasStarted(
+            // The host takes the first spot of an open game. A private booking does not use spots.
+            val filledSpots = if (openGame) 1 else 0
+
+            val booking = Booking(
+                // id made from venue, date and hour, not a random UUID anymore, so Room and Firestore share one id per slot
+                id = BookingIds.bookingDocId(venueId, date, slotHour),
+                venueId = venueId,
+                hostId = userId,
+                sport = sport,
                 date = date,
                 slotHour = slotHour,
-                today = DateTimeHelper.todayAsText(),
-                currentHour = DateTimeHelper.currentHour()
+                status = BookingStatus.CONFIRMED,
+                openGame = openGame,
+                totalSpots = totalSpots,
+                filledSpots = filledSpots,
+                playerIds = listOf(userId)
             )
-
-            if (started) {
-                _bookingResult.value = BookingResult.SlotInPast
-            } else if (BookingValidator.slotTaken(venueId, bookingsAtTime)) {
-                _bookingResult.value = BookingResult.SlotTaken
-            } else if (BookingValidator.userAlreadyBooked(userId, bookingsAtTime)) {
-                _bookingResult.value = BookingResult.AlreadyHasBooking
-            } else {
-                // The host takes the first spot of an open game. A private booking does not use spots.
-                val filledSpots = if (openGame) 1 else 0
-
-                val booking = Booking(
-                    // id made from venue, date and hour, not a random UUID anymore, so Room and Firestore share one id per slot
-                    id = BookingIds.bookingDocId(venueId, date, slotHour),
-                    venueId = venueId,
-                    hostId = userId,
-                    sport = sport,
-                    date = date,
-                    slotHour = slotHour,
-                    status = BookingStatus.CONFIRMED,
-                    openGame = openGame,
-                    totalSpots = totalSpots,
-                    filledSpots = filledSpots,
-                    playerIds = listOf(userId)
-                )
-                // waits for firestore, then gives back Success, SlotTaken if another phone got there first, or NoNetwork
-                // whatever comes back goes straight to the screen, bookingMessage picks the words
-                _bookingResult.value = bookingRepository.createBookingOnline(booking)
-            }
+            // waits for firestore, then gives back Success, SlotTaken if another phone got there first, or NoNetwork
+            // whatever comes back goes straight to the screen, bookingMessage picks the words
+            _bookingResult.value = bookingRepository.createBookingOnline(booking)
         }
     }
 
     // Changes a booking from My Bookings to a new date / time, or makes a private game open.
     // Same pre checks as bookSlot, the result goes into the same bookingResult so the same messages show
+    // the real guard is the transaction in changeBookingOnline, same idea as bookSlot and createBookingOnline
     fun changeBooking(old: Booking, date: String, slotHour: Int, openGame: Boolean, totalSpots: Int) {
         viewModelScope.launch {
             val userId = authRepository.currentUserId()
@@ -103,29 +92,56 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
                 return@launch
             }
 
-            // The booking being changed is left out, otherwise keeping the same hour would clash with itself
-            // filter keeps only the items where the lambda is true, like a stream filter in java
-            val bookingsAtTime = bookingRepository.getConfirmedBookingsAtTime(date, slotHour)
-                .filter { it.id != old.id }
+            // old.id is left out of the checks, otherwise keeping the same hour would clash with the booking itself
+            val problem = localCheck(userId, old.venueId, date, slotHour, ignoreBookingId = old.id)
+            if (problem != null) {
+                _bookingResult.value = problem
+                return@launch
+            }
 
-            val started = DateTimeHelper.slotHasStarted(
-                date = date,
-                slotHour = slotHour,
-                today = DateTimeHelper.todayAsText(),
-                currentHour = DateTimeHelper.currentHour()
-            )
+            val changed = BookingChanges.changedBooking(old, date, slotHour, openGame, totalSpots)
+            _bookingResult.value = bookingRepository.changeBookingOnline(old, changed)
+        }
+    }
 
-            if (started) {
-                _bookingResult.value = BookingResult.SlotInPast
-            } else if (BookingValidator.slotTaken(old.venueId, bookingsAtTime)) {
-                _bookingResult.value = BookingResult.SlotTaken
-            } else if (BookingValidator.userAlreadyBooked(userId, bookingsAtTime)) {
-                _bookingResult.value = BookingResult.AlreadyHasBooking
-            } else {
-                val changed = BookingChanges.changedBooking(old, date, slotHour, openGame, totalSpots)
-                _bookingResult.value = bookingRepository.changeBookingOnline(old, changed)
+    // The three local checks bookSlot and changeBooking both do, written once so they can never drift apart.
+    // Gives back the problem, or null if all three pass, null as a signal for nothing wrong
+    // suspend because getConfirmedBookingsAtTime is a room query and has to wait for it
+    // ignoreBookingId is the booking being changed so it doesnt count against itself, null for a new booking
+    private suspend fun localCheck(
+        userId: String,
+        venueId: String,
+        date: String,
+        slotHour: Int,
+        ignoreBookingId: String?
+    ): BookingResult? {
+        // Checked first. The grid already hides started hours, but the screen may have been open past the hour.
+        val started = DateTimeHelper.slotHasStarted(
+            date = date,
+            slotHour = slotHour,
+            today = DateTimeHelper.todayAsText(),
+            currentHour = DateTimeHelper.currentHour()
+        )
+        if (started) {
+            return BookingResult.SlotInPast
+        }
+
+        // One query gives every confirmed booking at this date and hour, at any venue. Both rules use it.
+        // the loop copies them across except the one being changed, when ignoreBookingId is null nothing matches so all are kept
+        val bookingsAtTime = mutableListOf<Booking>()
+        for (booking in bookingRepository.getConfirmedBookingsAtTime(date, slotHour)) {
+            if (booking.id != ignoreBookingId) {
+                bookingsAtTime.add(booking)
             }
         }
+
+        if (BookingValidator.slotTaken(venueId, bookingsAtTime)) {
+            return BookingResult.SlotTaken
+        }
+        if (BookingValidator.userAlreadyBooked(userId, bookingsAtTime)) {
+            return BookingResult.AlreadyHasBooking
+        }
+        return null // all three passed
     }
 
     // The screen calls this after it has shown the result, so it is not shown twice.
