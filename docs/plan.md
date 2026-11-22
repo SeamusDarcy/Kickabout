@@ -14,9 +14,9 @@
 - [In progress] firestore.rules
 - [Cut] Play habits calculation
 - [Not started] Performance measures for Room and Firestore
-- [Not started] Username for the Settings screen, read from the user's document
+- [Done] Username for the Settings screen, read from the user's document
 - [Not started] A flag so the venue screen can tell an unknown venue from one that is still loading
-- [Not started] Tidy the theme settings files into the backend style
+- [Done] Tidy the theme settings files into the backend style
 ## Jonah
 
 - [Not started] All screens: Map, Venue Detail (also the booking screen, Booking and Confirmation merged into it), Open Bookings, Game Detail, My Bookings, Friends, Settings

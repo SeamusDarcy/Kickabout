@@ -91,6 +91,22 @@ class AuthRepository(
         }
     }
 
+    // Reads the username of one user from their users/{id} doc, for the Settings header.
+    // Only the username field is read, there is no email in that doc anyway (see User.kt) so the email can never leak through here
+    // gives back null if the doc is not there or it could not be read, for example offline with nothing cached, the screen just shows no name then
+    suspend fun getUsername(userId: String): String? {
+        try {
+            // get() asks firestore once for the doc, await waits for it without blocking the main thread
+            val userDoc = firestore.collection("users").document(userId).get().await()
+            // getString gives the one field as a String, or null if the field is missing
+            return userDoc.getString("username")
+        } catch (e: CancellationException) {
+            throw e // same as the others, a cancelled coroutine has to keep cancelling
+        } catch (e: Exception) {
+            return null // no name is better than a crash on the settings screen
+        }
+    }
+
     // One Firestore transaction, so two people cannot take the same username at the same moment.
     // The usernames document ID is the lower case username, so "Sam" and "sam" count as the same name.
     // Returns true if it saved both documents, false if the username was already taken.
