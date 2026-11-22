@@ -112,16 +112,25 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
     val maxDistanceKm: StateFlow<Int> = _maxDistanceKm
 
     // What's in the search bar, the map and the View all list both show and change the same text
+    // read only view of the shared text in MapFilters, same idea as maxDistanceKm above
     val searchText: StateFlow<String> = mapFilters.searchText
 
+    // the search bar calls this every time the user types, it writes into MapFilters so the other screen sees it too
     fun setSearchText(text: String) {
         mapFilters.searchText.value = text
     }
 
     // true once the user has changed any filter, the filter button is filled in then so they can see it's on
+    // combine waits for all three flows then runs again when any of them change, same as filteredVenues below
     val filtersOn: StateFlow<Boolean> =
         combine(selectedSports, availableSports, _maxDistanceKm) { selected, all, km ->
-            selected != all.toSet() || km < MAX_DISTANCE_KM
+            // toSet turns the list of every sport into a set so it can be compared with the ticked sports
+            // two sets are equal if they have the same items, whatever order, same as new HashSet<>(list) in java
+            val everySportTicked = selected == all.toSet()
+            val distanceLimited = km < MAX_DISTANCE_KM // slider at the top means no limit
+            // on if a sport has been unticked or the distance has been lowered
+            // last line of the lambda is what combine gives back
+            !everySportTicked || distanceLimited
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -144,8 +153,9 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
 
     // true once we know where the user is, the distance slider only works then.
     // The map asks for location itself, the View all list uses this instead so it doesn't ask again
+    // location is null until the first position comes in, so a map turns it into true or false
     val hasLocation: StateFlow<Boolean> = locationRepository.location
-        .map { it != null }
+        .map { location -> location != null }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),

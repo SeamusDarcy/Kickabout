@@ -71,21 +71,23 @@ class MyBookingsViewModel(application: Application) : AndroidViewModel(applicati
     val cancelFailed: StateFlow<Boolean> = _cancelFailed
 
     // Whether the screen should show a Cancel button on this booking, the rule itself is tested in BookingLists
+    // all this does is pass in who is signed in and what time it is now, because BookingLists has no Android in it
     fun canCancel(booking: Booking): Boolean =
         BookingLists.canCancel(
-            booking,
-            authRepository.currentUserId(),
-            DateTimeHelper.todayAsText(),
-            DateTimeHelper.currentHour()
+            booking = booking,
+            userId = authRepository.currentUserId(),
+            today = DateTimeHelper.todayAsText(),
+            currentHour = DateTimeHelper.currentHour()
         )
 
     // Whether the screen should show an Edit button on this booking, tested in BookingLists
+    // same inputs as canCancel above
     fun canEdit(booking: Booking): Boolean =
         BookingLists.canEdit(
-            booking,
-            authRepository.currentUserId(),
-            DateTimeHelper.todayAsText(),
-            DateTimeHelper.currentHour()
+            booking = booking,
+            userId = authRepository.currentUserId(),
+            today = DateTimeHelper.todayAsText(),
+            currentHour = DateTimeHelper.currentHour()
         )
 
     // Cancels in Firestore then Room, so the slot is free again for every phone, not just this one.
