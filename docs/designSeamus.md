@@ -107,6 +107,7 @@ _One sentence: how a booking flows through all four stages._
 ### 3.1 Input
 
 - GPS: used for the map, distance to venues and ranking. Requested at runtime when the Map tab first opens. The position is kept in one shared LocationRepository, so the Map tab writes it and the Open Bookings and Quick Book ViewModels read the same value. If permission is refused the position stays null and the app still works, with no distances. _Add the rationale text shown to the user once Jonah adds it._
+- Notification permission: Android 13 and later need POST_NOTIFICATIONS before the app can show the join notification. It is in the manifest. If the user says no, the app works the same and shows no notification.
 - _Accelerometer: shake to refresh nearby venues. It replaced the planned NFC friend adding, which was cut along with friends. See 3.6._
 - User input and validation, Sign Up: before Firebase is called, the app checks that the email has text, one @ and a dot with text after it, that the password is at least 6 characters (Firebase's own minimum), that both password fields match, and that the username is 3 to 20 letters or numbers. Each rule is checked on its own so the screen can show an error under each field that fails. Whether the username is already taken needs Firestore, so it is checked later by the auth repository. Booking form: the date picker only allows today or later, the Book button stays disabled until a time and a sport are picked, a picked time is dropped if it becomes taken or starts, and open game spots are kept between 2 and 10. Booking validation is described in 3.2. _Settings username rules and how the user corrects errors to be added once the screens exist._
 
@@ -155,9 +156,9 @@ Security: every Firestore read and write needs a signed in user, and the rules a
 
 | Notification | Trigger | Who receives it |
 |---|---|---|
-| _Someone joined your game_ | _The filled spots go up on an open game the user hosts_ | _Host_ |
+| Someone joined your game, with how many spots are filled | A player is added to an open game the user hosts | Host |
 
-_Notifications caused by another user come from a Firestore listener that raises a local notification while the app is running. Real push would need Firebase Cloud Messaging and a server, so this is a known limit._
+The notification comes from the booking listener that already copies Firestore into Room, so no extra network call is needed. For each booking Firestore reports as modified, the listener reads the old Room row before replacing it, and JoinNotification.shouldNotify compares the two. The notification is shown after Room is updated, so tapping it opens the app with the new spot count already there. It counts players rather than filled spots, because the host making a private game open also changes the filled spots. Bookings that arrive as added, such as everything in the first snapshot after the app opens, never notify, so old joins do not pile up. A second join on the same game replaces the first notification instead of adding another. The notification belongs to its own channel, so the user can turn it off in the phone settings, and if notifications are off the app shows nothing and carries on.
 
 _Screen states: every screen shows a progress indicator while loading, plus empty and error states (location refused, no venues nearby, no free slots, no open games, no bookings, slot taken while deciding, no network on confirm). Offline, screens read cached data from Room and network actions show a snackbar._
 
@@ -200,6 +201,7 @@ The venue list starts as null rather than an empty list. Null means Room has not
 - My Bookings was removed from the plan on 22 November, then brought back the same day when Jonah built the screen with cancel and change booking. It reads Room like every other screen and keeps only the bookings whose players include the signed in user, so it shows games they host and games they joined. A first version read the user's bookings straight from Firestore with a second listener. It was replaced so there is one listener and one data flow, Firestore to Room to the screen.
 - Open Recent on the map opens the venue of the user's latest booking by date and hour, not the booking they made last. Storing when each booking was made would need a new field and a Room migration, which the project avoids. The two only differ when a user books a later day first and an earlier day after.
 - The Firestore rules cannot see the clock, so they do not refuse a join to a game that has already started. That check is on the phone only, in joinGame. A changed app could join a started game, which does no harm because the game is already underway.
+- The join notification only shows while the app is running, because it comes from the booking listener and not from a server. A join while the app is closed is not notified, and the host sees the new player the next time they open the app. Real push would need Firebase Cloud Messaging and a server to send it, which is out of scope.
 - The booking listener stops itself if Firestore reports an error such as permission denied, and only starts again on the next sign in. A document that cannot be turned into a Booking is skipped, so one bad document cannot crash the app. The first copy of the bookings needs a network connection, and offline the app shows the last cached copy.
 
 
@@ -289,7 +291,7 @@ The Application class. Android creates it once at app start. It gets the databas
 
 | Function | What it does | Data structures |
 |---|---|---|
-| onCreate() | Gets the shared database and the shared Firestore object, builds the venue, booking, location and auth repositories and the shared map filters, and starts the venue seeding on a background thread. The booking repository gets the booking DAO and Firestore, and the auth repository gets Firebase Auth and Firestore. It also adds an auth state listener, which starts the booking listener when a user is signed in (including at app start) and stops it and empties the cached bookings when nobody is. | AppDatabase, FirebaseFirestore, VenueRepository, BookingRepository, LocationRepository, MapFilters, AuthRepository, FirebaseAuth |
+| onCreate() | Gets the shared database and the shared Firestore object, builds the venue, booking, location and auth repositories and the shared map filters, and starts the venue seeding on a background thread. It also builds the join notifier and creates its notification channel. The booking repository gets the booking DAO, Firestore and the join notifier, and the auth repository gets Firebase Auth and Firestore. It also adds an auth state listener, which starts the booking listener with the user's ID when a user is signed in (including at app start) and stops it and empties the cached bookings when nobody is. | AppDatabase, FirebaseFirestore, JoinNotifier, VenueRepository, BookingRepository, LocationRepository, MapFilters, AuthRepository, FirebaseAuth, FirebaseUser? |
 
 ### 4.11 VenueSeederTest.kt
 
@@ -328,7 +330,7 @@ The only way the app reads and changes bookings. Reads come from Room through Bo
 | getBookingById() | Returns one booking from Room by its id, or null. Used for the local checks before a join. | String, Booking? |
 | joinGameOnline() | Joins an open game in one Firestore transaction. It reads the game, asks GameJoin.checkJoin if the user can join, and if so adds the user to playerIds and one to filledSpots, then Room is changed the same way. Two phones going for the last spot cannot both win, because Firestore reruns the slower transaction, which then sees the game is full. Returns Success with the updated booking, or GameFull, AlreadyHasBooking, BookingChanged, NoNetwork or UnknownError. | String, Booking?, BookingResult |
 | roomWriteScope (private property) | The coroutine scope the listener uses for Room writes. It runs on one thread, so writes happen in the order they were launched, and a failed write does not cancel later ones. | CoroutineScope |
-| startBookingListener() | Starts a Firestore snapshot listener on the bookings collection, all statuses. For each changed document it builds a Booking, skips any that fail or have a blank id, and saves the batch to Room. Does nothing if a listener is already running. | ListenerRegistration?, List<Booking> |
+| startBookingListener() | Starts a Firestore snapshot listener on the bookings collection, all statuses, for the signed in user. For each changed document it builds a Booking, skips any that fail or have a blank id, and saves the batch to Room. For documents that were modified it first reads the old Room row and asks JoinNotification.shouldNotify, then after the save it shows the join notification for each game that gained a player. Does nothing if a listener is already running. | String, ListenerRegistration?, List<Booking>, DocumentChange.Type |
 | stopBookingListenerAndClear() | Removes the listener, then empties the bookings table on the same single thread, so it runs after any earlier write. | ListenerRegistration? |
 | resultForError() | Private. Turns a Firestore UNAVAILABLE error or a network error into NoNetwork, and anything else into UnknownError. | Exception, BookingResult |
 
@@ -875,3 +877,31 @@ Unit tests for the join rules, one per rule and boundary. Every test starts from
 | everySpotTaken_isGameFull() | Checks 4 of 4 spots is refused, right on the limit. | Booking |
 | oneSpotLeft_canJoin() | Checks 3 of 4 spots can still be joined, one under the limit. | Booking |
 | withPlayer_addsTheUserAndOneSpot() | Checks the user is added to the end of the players, one spot more is filled and nothing else on the booking changes. | Booking, List<String> |
+
+### 4.60 JoinNotification.kt
+
+The rule for when the host is told that someone joined their game. Pure Kotlin, so it is unit tested without a device. The booking listener asks it for each booking that changed.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| shouldNotify() | Returns true if the signed in user hosts the game and more players are in it than in the row Room had before. It uses the players and not the filled spots, because the host making a private game open also changes the filled spots and that is not a join. No signed in user, a game someone else hosts, or no old row all give false. | Booking?, Booking, String?, Boolean |
+
+### 4.61 JoinNotificationTest.kt
+
+Unit tests for when the host is told someone joined, one per rule and boundary. Every test is from the point of view of the user "me".
+
+| Function | What it does | Data structures |
+|---|---|---|
+| someoneJoinedMyGame_notifies() | Checks a new player in the host's own game gives true. | Booking |
+| gameSomeoneElseHosts_doesNotNotify() | Checks a game another user hosts gives false. It also stands for no signed in user, which is the same check. | Booking |
+| hostMakingTheGameOpen_doesNotNotify() | Checks turning a private game open, where the filled spots go from 0 to 1 but no player is added, gives false. | Booking |
+| noOldRow_doesNotNotify() | Checks a game Room had no row for gives false. | Booking? |
+
+### 4.62 JoinNotifier.kt
+
+Shows the "Someone joined your game" notification. The rule for when is in JoinNotification, so this class only does the Android part.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| createChannel() | Creates the notification channel on Android 8 and later, where a notification must belong to one. Older phones skip it. Called once at app start. | NotificationChannel, NotificationManager |
+| showJoined() | Shows the notification for one game with the filled and total spots, and opens the app when tapped. Does nothing if notifications are off or the permission was refused. The notification ID comes from the booking ID, so a second join on the same game replaces the first. | Booking, Intent, PendingIntent, NotificationCompat |
