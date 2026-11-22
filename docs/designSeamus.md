@@ -875,3 +875,23 @@ Unit tests for the join rules, one per rule and boundary. Every test starts from
 | everySpotTaken_isGameFull() | Checks 4 of 4 spots is refused, right on the limit. | Booking |
 | oneSpotLeft_canJoin() | Checks 3 of 4 spots can still be joined, one under the limit. | Booking |
 | withPlayer_addsTheUserAndOneSpot() | Checks the user is added to the end of the players, one spot more is filled and nothing else on the booking changes. | Booking, List<String> |
+
+### 4.60 JoinNotification.kt
+
+The rule for when the host is told that someone joined their game. Pure Kotlin, so it is unit tested without a device. The booking listener asks it for each booking that changed.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| shouldNotify() | Returns true if the signed in user hosts the game and more players are in it than in the row Room had before. It uses the players and not the filled spots, because the host making a private game open also changes the filled spots and that is not a join. No signed in user, a game someone else hosts, or no old row all give false. | Booking?, Booking, String?, Boolean |
+
+### 4.61 JoinNotificationTest.kt
+
+Unit tests for when the host is told someone joined, one per rule and boundary. Every test is from the point of view of the user "me".
+
+| Function | What it does | Data structures |
+|---|---|---|
+| someoneJoinedMyGame_notifies() | Checks a new player in the host's own game gives true. | Booking |
+| gameSomeoneElseHosts_doesNotNotify() | Checks a game another user hosts gives false. It also stands for no signed in user, which is the same check. | Booking |
+| hostMakingTheGameOpen_doesNotNotify() | Checks turning a private game open, where the filled spots go from 0 to 1 but no player is added, gives false. | Booking |
+| noOldRow_doesNotNotify() | Checks a game Room had no row for gives false. | Booking? |
+
