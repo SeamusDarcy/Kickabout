@@ -15,6 +15,17 @@ interface BookingDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(booking: Booking)
 
+    // Saves a whole list in one go. The Firestore listener uses it, it hands over every changed booking in one batch.
+    // same REPLACE idea as insert, a booking we already have just gets overwritten with the newer copy
+    // room accepts a List here and writes every row in one transaction, so no loop needed like in plain JDBC
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(bookings: List<Booking>)
+
+    // Empties the whole table. Sign out uses it so the next person to sign in does not see the old cache.
+    // @Query with no parameters, the sql is just run as it is
+    @Query("DELETE FROM bookings")
+    suspend fun deleteAll()
+
     // Every booking in the table, soonest first. My Bookings uses this.
     @Query("SELECT * FROM bookings ORDER BY date ASC, slotHour ASC")
     fun getAllBookings(): Flow<List<Booking>>
