@@ -4,11 +4,17 @@ import android.util.Log
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import java.util.concurrent.Executors
 
 // The only way the rest of the app reads and changes bookings.
 // Reads come from Room on the phone. Writes go to Firestore first, then to Room, so Firestore is the real copy
@@ -18,6 +24,75 @@ class BookingRepository(
     private val firestore: FirebaseFirestore // the shared online copy every phone books against
     // same layout as AuthRepository, both get passed in from PitchBookingApp, the repository does not make them
 ) {
+
+    // The firestore callback below is not a coroutine so it cant call the suspend room functions straight away
+    // this scope is what it launches them in, SupervisorJob means one failed write does not cancel the scope for every later write
+    // the dispatcher is ONE single thread, same as Executors.newSingleThreadExecutor() in java, asCoroutineDispatcher just wraps it for coroutines
+    // single thread so writes run in the order they were launched, otherwise a late insertAll could land after the deleteAll
+    // on sign out and put the old bookings back in room (Dispatchers.IO is a pool of threads so it cant promise the order)
+    private val roomWriteScope = CoroutineScope(
+        SupervisorJob() + Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    )
+
+    // The running listener, null when there isnt one. Holding it is how we can switch it off again later.
+    // ListenerRegistration is the receipt firestore gives back, calling remove() on it stops the updates
+    private var bookingListener: ListenerRegistration? = null
+
+    // Starts copying every booking in Firestore into Room, and keeps doing it live while the user is signed in.
+    // This is what makes phone B see phone As booking, screens already read Room through Flow so they update by themselves
+    // watches every status not just CONFIRMED, so when someone cancels the change comes in as CANCELLED and the slot frees up
+    // PitchBookingApp calls this when somebody signs in, safe to call twice
+    fun startBookingListener() {
+        if (bookingListener != null) {
+            return // already running, a second one would write every change twice
+        }
+
+        // addSnapshotListener takes a lambda that firestore calls once straight away and then again every time a booking changes
+        // snapshot is what is in the collection, error is set if it could not read, for example the rules said no
+        bookingListener = firestore.collection("bookings").addSnapshotListener { snapshot, error ->
+            if (error != null || snapshot == null) {
+                // return@addSnapshotListener is just kotlin for return from this lambda, a plain return would try to leave startBookingListener
+                // Firestore stops a listener itself after a permission error, nothing to do here, a new sign in starts a fresh one
+                return@addSnapshotListener
+            }
+
+            val changedBookings = mutableListOf<Booking>()
+            // documentChanges is ONLY what changed since last time, the first call has every doc as ADDED, later calls just the ones that changed
+            // so we never rewrite the whole table for one booking, that is the performance point of using it
+            for (change in snapshot.documentChanges) {
+                // TODO Mon 23: the joined notification goes in this loop, it needs the OLD filledSpots so read the room row before it is replaced
+                try {
+                    // toObject builds a Booking from the doc using the empty constructor, this is why every field has a default
+                    val booking = change.document.toObject(Booking::class.java)
+                    // a Booking with a blank id means the fields did not get filled in, so it is skipped rather than saved as a junk row
+                    if (booking.id.isNotBlank()) {
+                        changedBookings.add(booking)
+                    }
+                } catch (e: RuntimeException) {
+                    // toObject throws if a doc has something we cant read, for example a status that is not in BookingStatus
+                    // skipped so one bad doc cant crash the app for everyone
+                }
+            }
+
+            if (changedBookings.isNotEmpty()) {
+                // launch gives the list to the single writer thread, the order of the launches is the order of the writes
+                roomWriteScope.launch {
+                    bookingDao.insertAll(changedBookings)
+                }
+            }
+        }
+    }
+
+    // Stops the listener and empties the cached bookings. PitchBookingApp calls this on sign out.
+    // so the next person to sign in on this phone does not see the last persons bookings
+    fun stopBookingListenerAndClear() {
+        bookingListener?.remove() // safe call, does nothing if there was no listener
+        bookingListener = null
+        // goes through the same single thread as the inserts, so it always runs AFTER any insert that was launched before it
+        roomWriteScope.launch {
+            bookingDao.deleteAll()
+        }
+    }
 
     // Live list of every booking stored on this phone.
     fun getAllBookings(): Flow<List<Booking>> = bookingDao.getAllBookings()
