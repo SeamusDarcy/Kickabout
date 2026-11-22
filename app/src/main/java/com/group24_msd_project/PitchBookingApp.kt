@@ -6,6 +6,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.group24_msd_project.data.AppDatabase
 import com.group24_msd_project.data.AuthRepository
 import com.group24_msd_project.data.BookingRepository
+import com.group24_msd_project.data.JoinNotifier
 import com.group24_msd_project.data.LocationRepository
 import com.group24_msd_project.data.MapFilters
 import com.group24_msd_project.data.ThemeSettings
@@ -49,11 +50,14 @@ class PitchBookingApp : Application() {
         val firestore = FirebaseFirestore.getInstance()
 
         venueRepository = VenueRepository(database.venueDao()) //creates new venueRep object passing in the venueDao from instance of database and saved it to this class
-        // bookings need room for the local copy and firestore for the shared online copy
-        bookingRepository = BookingRepository(database.bookingDao(), firestore)
+        // the join notification, the channel has to exist before the first notification so it is made here at app start
+        val joinNotifier = JoinNotifier(this)
+        joinNotifier.createChannel()
+
+        // bookings need room for the local copy, firestore for the shared online copy and the notifier to tell the host about joins
+        bookingRepository = BookingRepository(database.bookingDao(), firestore, joinNotifier)
         locationRepository = LocationRepository()
         mapFilters = MapFilters()
-        authRepository = AuthRepository(FirebaseAuth.getInstance(), firestore)
         themeSettings = ThemeSettings(this)
         val firebaseAuth = FirebaseAuth.getInstance()
         authRepository = AuthRepository(firebaseAuth, firestore)
@@ -64,8 +68,12 @@ class PitchBookingApp : Application() {
         // very similar to a login success handler and a logout handler in spring security but all in one
         // never removed on purpose, the Application object lives as long as the app does
         firebaseAuth.addAuthStateListener { auth ->
-            if (auth.currentUser != null) {
-                bookingRepository.startBookingListener() // signed in, start copying every booking into room
+            // copied into a local val first so kotlin can smart cast it, auth.currentUser could change between the check and the use
+            // so kotlin wont smart cast it straight, a local val cant change so after the null check user is a plain FirebaseUser
+            val user = auth.currentUser
+            if (user != null) {
+                // signed in, start copying every booking into room, the uid is so the listener knows which games are this users
+                bookingRepository.startBookingListener(user.uid)
             } else {
                 bookingRepository.stopBookingListenerAndClear() // signed out (or never signed in), stop and empty room
             }

@@ -31,7 +31,7 @@
 - [Not started] Wireframes
 ## Both
 
-- [Not started] Notifications (one: someone joined your game, to the host)
+- [In progress] Notifications (one: someone joined your game, to the host), code done, device test open
 - [In progress] Testing
 - [Not started] Documentation entries as each file is finished
 - [In progress] Continuous commits from the first week to the last

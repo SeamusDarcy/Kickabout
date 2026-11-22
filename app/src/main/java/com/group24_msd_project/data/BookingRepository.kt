@@ -2,6 +2,7 @@ package com.group24_msd_project.data
 
 import android.util.Log
 import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
@@ -12,6 +13,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import com.group24_msd_project.util.GameJoin
+import com.group24_msd_project.util.JoinNotification
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.Executors
 
@@ -20,8 +22,9 @@ import java.util.concurrent.Executors
 // and Room is just the phones local copy the screens watch through Flow
 class BookingRepository(
     private val bookingDao: BookingDao, // room, the local copy
-    private val firestore: FirebaseFirestore // the shared online copy every phone books against
-    // same layout as AuthRepository, both get passed in from PitchBookingApp, the repository does not make them
+    private val firestore: FirebaseFirestore, // the shared online copy every phone books against
+    private val joinNotifier: JoinNotifier // shows "Someone joined your game" to the host, the listener below decides when
+    // same layout as AuthRepository, all get passed in from PitchBookingApp, the repository does not make them
 ) {
 
     // The firestore callback below is not a coroutine so it cant call the suspend room functions straight away
@@ -40,14 +43,16 @@ class BookingRepository(
     // Starts copying every booking in Firestore into Room, and keeps doing it live while the user is signed in.
     // This is what makes phone B see phone As booking, screens already read Room through Flow so they update by themselves
     // watches every status not just CONFIRMED, so when someone cancels the change comes in as CANCELLED and the slot frees up
+    // it also tells the host when someone joins one of their games, thats why it needs the signed in userId
     // PitchBookingApp calls this when somebody signs in, safe to call twice
-    fun startBookingListener() {
+    fun startBookingListener(userId: String) {
         if (bookingListener != null) {
             return // already running, a second one would write every change twice
         }
 
         // addSnapshotListener takes a lambda that firestore calls once straight away and then again every time a booking changes
         // snapshot is what is in the collection, error is set if it could not read, for example the rules said no
+        // the lambda can use userId from up here even though it runs later, kotlin keeps hold of it for us (same as a java lambda using an effectively final variable)
         bookingListener = firestore.collection("bookings").addSnapshotListener { snapshot, error ->
             if (error != null || snapshot == null) {
                 // return@addSnapshotListener is just kotlin for return from this lambda, a plain return would try to leave startBookingListener
@@ -55,17 +60,23 @@ class BookingRepository(
                 return@addSnapshotListener
             }
 
-            val changedBookings = mutableListOf<Booking>()
+            val changedBookings = mutableListOf<Booking>() // every booking that changed, all of these go into room
+            val modifiedBookings = mutableListOf<Booking>() // only the ones that were already there and got edited, these might be a join
             // documentChanges is ONLY what changed since last time, the first call has every doc as ADDED, later calls just the ones that changed
             // so we never rewrite the whole table for one booking, that is the performance point of using it
             for (change in snapshot.documentChanges) {
-                // TODO Mon 23: the joined notification goes in this loop, it needs the OLD filledSpots so read the room row before it is replaced
                 try {
                     // toObject builds a Booking from the doc using the empty constructor, this is why every field has a default
                     val booking = change.document.toObject(Booking::class.java)
                     // a Booking with a blank id means the fields did not get filled in, so it is skipped rather than saved as a junk row
                     if (booking.id.isNotBlank()) {
                         changedBookings.add(booking)
+                        // change.type is an enum firestore gives us, ADDED, MODIFIED or REMOVED
+                        // a join is an update to a game that already exists so it always comes in as MODIFIED
+                        // ADDED is left out on purpose, the first call after opening the app is all ADDED and we dont want a pile of old joins popping up
+                        if (change.type == DocumentChange.Type.MODIFIED) {
+                            modifiedBookings.add(booking)
+                        }
                     }
                 } catch (e: RuntimeException) {
                     // toObject throws if a doc has something we cant read, for example a status that is not in BookingStatus
@@ -76,7 +87,22 @@ class BookingRepository(
             if (changedBookings.isNotEmpty()) {
                 // launch gives the list to the single writer thread, the order of the launches is the order of the writes
                 roomWriteScope.launch {
+                    // has to look at the OLD rows before insertAll replaces them, otherwise there is nothing to compare the player count with
+                    val joinedGames = mutableListOf<Booking>()
+                    for (booking in modifiedBookings) {
+                        val before = bookingDao.getBookingById(booking.id) // null if room never had it
+                        // the rule lives in util so it has its own unit tests, this just asks it
+                        if (JoinNotification.shouldNotify(before = before, after = booking, userId = userId)) {
+                            joinedGames.add(booking)
+                        }
+                    }
+
                     bookingDao.insertAll(changedBookings)
+
+                    // after the insert so if the host taps the notification the app already shows the new spots
+                    for (game in joinedGames) {
+                        joinNotifier.showJoined(game)
+                    }
                 }
             }
         }
