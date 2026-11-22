@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -61,7 +62,14 @@ fun ConfirmDialog(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppBottomSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // In dark mode the sheet is the same colour as the screen behind it, so it gets a thin border to show its edge
+    val sheetColor = BottomSheetDefaults.ContainerColor
+    val edge = if (sheetColor == MaterialTheme.colorScheme.background) {
+        Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, BottomSheetDefaults.ExpandedShape)
+    } else {
+        Modifier
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = edge) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
