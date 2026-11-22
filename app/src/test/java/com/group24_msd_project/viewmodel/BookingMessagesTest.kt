@@ -37,4 +37,10 @@ class BookingMessagesTest {
     fun noNetwork_givesNoNetworkMessage() {
         assertEquals(R.string.error_no_network, bookingMessage(BookingResult.NoNetwork))
     }
+
+    // its own test because it has its own new string, the other cases cant stand in for it
+    @Test
+    fun bookingChanged_givesBookingChangedMessage() {
+        assertEquals(R.string.error_booking_changed, bookingMessage(BookingResult.BookingChanged))
+    }
 }
