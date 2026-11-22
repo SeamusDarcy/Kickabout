@@ -78,7 +78,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // Not a coroutine because signOut in the repository is instant and needs no network.
-    // clearing the cached bookings will be added here when the Room sync exists
+    // the cached bookings are cleared by the auth state listener in PitchBookingApp when sign out happens, nothing to do here
     fun signOut() {
         authRepository.signOut()
         clearResult()

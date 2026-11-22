@@ -49,7 +49,21 @@ class PitchBookingApp : Application() {
         bookingRepository = BookingRepository(database.bookingDao(), firestore)
         locationRepository = LocationRepository()
         mapFilters = MapFilters()
-        authRepository = AuthRepository(FirebaseAuth.getInstance(), firestore)
+        val firebaseAuth = FirebaseAuth.getInstance()
+        authRepository = AuthRepository(firebaseAuth, firestore)
+
+        // AuthStateListener is firebases way of telling us whenever the signed in user changes, lambda gets called with the auth object
+        // it runs once straight away when its added (so after an app restart with a remembered user we still start the booking listener)
+        // and again on every sign in, sign up and sign out, wherever in the app they happen, so Settings and the auth screens need no changes
+        // very similar to a login success handler and a logout handler in spring security but all in one
+        // never removed on purpose, the Application object lives as long as the app does
+        firebaseAuth.addAuthStateListener { auth ->
+            if (auth.currentUser != null) {
+                bookingRepository.startBookingListener() // signed in, start copying every booking into room
+            } else {
+                bookingRepository.stopBookingListenerAndClear() // signed out (or never signed in), stop and empty room
+            }
+        }
 
         // launch used to start in background so app start isn't held up by seeding
         // CoroutineScope and Dispatcher.IO used to run the seeding on a background thread
