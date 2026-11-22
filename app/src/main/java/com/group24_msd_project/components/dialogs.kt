@@ -1,5 +1,6 @@
 package com.group24_msd_project.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,10 +17,12 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -57,19 +60,37 @@ fun ConfirmDialog(
     )
 }
 
-// A panel that slides up from the bottom over the page, like Edit booking.
-// The content scrolls and is spaced the same as the venue screen. Swiping it down or pressing back calls onDismiss
+// The sliding panel itself, used by every bottom sheet in the app (Edit booking and the map filters).
+// In dark mode the sheet is the same colour as the screen behind it, so it gets a thin border to show its edge.
+// Material's own sheet can't take a border, so it is made see through and a Surface with the border is drawn inside it
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppBottomSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    // In dark mode the sheet is the same colour as the screen behind it, so it gets a thin border to show its edge
+fun AppSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val sheetColor = BottomSheetDefaults.ContainerColor
-    val edge = if (sheetColor == MaterialTheme.colorScheme.background) {
-        Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, BottomSheetDefaults.ExpandedShape)
+    val border = if (sheetColor == MaterialTheme.colorScheme.background) {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     } else {
-        Modifier
+        null
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = edge) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = Color.Transparent,
+        dragHandle = null // drawn inside the Surface below instead, so it sits within the border
+    ) {
+        Surface(shape = BottomSheetDefaults.ExpandedShape, color = sheetColor, border = border) {
+            Column {
+                BottomSheetDefaults.DragHandle(modifier = Modifier.align(Alignment.CenterHorizontally))
+                content()
+            }
+        }
+    }
+}
+
+// A panel that slides up from the bottom over the page, like Edit booking.
+// The content scrolls and is spaced the same as the venue screen. Swiping it down or pressing back calls onDismiss
+@Composable
+fun AppBottomSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    AppSheet(onDismiss) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
