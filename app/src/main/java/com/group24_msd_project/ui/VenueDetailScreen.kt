@@ -23,6 +23,7 @@ import com.group24_msd_project.components.PinnedButtonsScreen
 import com.group24_msd_project.components.SectionTitle
 import com.group24_msd_project.components.SwitchRow
 import com.group24_msd_project.components.VenueInfo
+import com.group24_msd_project.data.BookingResult
 import com.group24_msd_project.util.BookingForm
 import com.group24_msd_project.viewmodel.BookingViewModel
 import com.group24_msd_project.viewmodel.VenueDetailViewModel
@@ -64,12 +65,24 @@ fun VenueDetailScreen(
         return
     }
 
+    // The booking just made, null until Book works. as? gives null if the result is anything but Success
+    val booked = (bookingResult as? BookingResult.Success)?.booking
+
     // Back to map on the left and Book on the right stay pinned to the bottom,
-    // with the booking result and then the booking summary (which updates as the user picks) just above them
+    // with any error and then the booking summary (which updates as the user picks) just above them.
+    // Once booked the summary shows the saved booking, because its slot is now taken and gets unselected
     PinnedButtonsScreen(
         above = {
-            BookingResultText(bookingResult, currentVenue.name)
-            BookingSummary(currentVenue, selectedDate, hour, sport, openGame, totalSpots)
+            BookingResultText(bookingResult)
+            BookingSummary(
+                venue = currentVenue,
+                date = booked?.date ?: selectedDate,
+                hour = booked?.slotHour ?: hour,
+                sport = booked?.sport ?: sport,
+                openGame = booked?.openGame ?: openGame,
+                totalSpots = booked?.totalSpots ?: totalSpots,
+                booked = booked != null
+            )
         },
         buttons = {
             ActionButton(stringResource(R.string.venue_back_to_map), onBackToMap)
@@ -114,15 +127,25 @@ fun VenueDetailScreen(
         }
 
         // Open game switch, and the number of players only while it's on
-        SwitchRow(stringResource(R.string.booking_open_game), openGame) { viewModel.setOpenGame(it) }
+        // these clear the result too, so the purple Booked card goes back to normal once the user starts a new booking
+        SwitchRow(stringResource(R.string.booking_open_game), openGame) {
+            viewModel.setOpenGame(it)
+            bookingViewModel.clearResult()
+        }
         if (openGame) {
             SectionTitle(stringResource(R.string.booking_spots))
             NumberStepper(
                 totalSpots,
                 stringResource(R.string.spots_less),
                 stringResource(R.string.spots_more),
-                onLess = { viewModel.decreaseSpots() },
-                onMore = { viewModel.increaseSpots() }
+                onLess = {
+                    viewModel.decreaseSpots()
+                    bookingViewModel.clearResult()
+                },
+                onMore = {
+                    viewModel.increaseSpots()
+                    bookingViewModel.clearResult()
+                }
             )
         }
     }

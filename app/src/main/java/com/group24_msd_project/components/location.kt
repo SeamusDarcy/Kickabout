@@ -1,5 +1,4 @@
 package com.group24_msd_project.components
-
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context

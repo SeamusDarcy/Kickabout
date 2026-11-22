@@ -135,7 +135,7 @@ fun EditBookingSheet(
         )
 
         // Errors show here (slot just taken, no network...), success closes the sheet instead
-        BookingResultText(result, venue?.name ?: "")
+        BookingResultText(result)
     }
 
     if (showDatePicker) {

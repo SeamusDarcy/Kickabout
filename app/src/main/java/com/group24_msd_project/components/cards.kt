@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,10 +27,21 @@ import com.group24_msd_project.R
 import com.group24_msd_project.util.DateTimeHelper
 
 // The card used across the app, like the booking cards on My Bookings and the cards on the venue screen.
-// Kept as its own component so every card can be restyled in one place
+// Kept as its own component so every card can be restyled in one place.
+// highlighted gives it a purple tint, like the booking summary once the booking is made
 @Composable
-fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Card(modifier = modifier, content = content)
+fun AppCard(
+    modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = if (highlighted) {
+        // primaryContainer is the light purple from the theme, cardColors picks the matching text colour for it
+        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+    } else {
+        CardDefaults.cardColors()
+    }
+    Card(modifier = modifier, colors = colors, content = content)
 }
 
 // A page title, plain centred text with no box, like the venue name

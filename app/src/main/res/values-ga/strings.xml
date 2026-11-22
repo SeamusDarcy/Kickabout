@@ -58,7 +58,7 @@
     <string name="spots_less">Níos lú imreoirí</string>
     <string name="spots_more">Níos mó imreoirí</string>
     <string name="booking_book">Áirigh</string>
-    <string name="booking_success">Áirithe: %1$s ar %2$s ag %3$02d:00</string>
+    <string name="booking_booked">Áirithe</string>
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Cealaigh</string>
     <string name="title_venue_list">Gach Ionad</string>
@@ -68,6 +68,8 @@
     <string name="bookings_none_past">Níl aon áirithintí caite</string>
     <string name="booking_when">%1$s ag %2$02d:00</string>
     <string name="booking_open_game_players">Cluiche oscailte · %1$d/%2$d imreoir</string>
+    <string name="open_games_none">Níl aon chluiche oscailte le dul isteach ann</string>
+    <string name="open_game_join">Glac Páirt</string>
     <string name="booking_cancelled">Cealaithe</string>
     <string name="booking_completed">Críochnaithe</string>
     <string name="booking_cancel">Cealaigh</string>

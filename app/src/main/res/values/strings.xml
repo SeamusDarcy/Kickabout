@@ -58,7 +58,7 @@
     <string name="spots_less">Fewer players</string>
     <string name="spots_more">More players</string>
     <string name="booking_book">Book</string>
-    <string name="booking_success">Booked %1$s on %2$s at %3$02d:00</string>
+    <string name="booking_booked">Booked</string>
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="title_venue_list">All Venues</string>
@@ -68,6 +68,8 @@
     <string name="bookings_none_past">No past bookings</string>
     <string name="booking_when">%1$s at %2$02d:00</string>
     <string name="booking_open_game_players">Open game · %1$d/%2$d players</string>
+    <string name="open_games_none">No open games to join</string>
+    <string name="open_game_join">Join</string>
     <string name="booking_cancelled">Cancelled</string>
     <string name="booking_completed">Completed</string>
     <string name="booking_cancel">Cancel</string>

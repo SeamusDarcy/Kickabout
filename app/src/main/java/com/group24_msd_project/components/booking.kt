@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.group24_msd_project.R
 import com.group24_msd_project.data.BookingResult
@@ -103,7 +104,8 @@ fun VenueInfo(venue: Venue, distanceMetres: Double?, date: String, onDateClick: 
 
 // What the user is about to book, pinned just above the Back to map and Book buttons, laid out like the venue card.
 // Private or open on the left with the time on the right, the sport with the date, then the address.
-// hour and sport are null until picked, then it says nothing is selected yet
+// hour and sport are null until picked, then it says nothing is selected yet.
+// booked turns the card purple and adds "Booked" under the date, this replaces the old success message
 @Composable
 fun BookingSummary(
     venue: Venue,
@@ -111,9 +113,10 @@ fun BookingSummary(
     hour: Int?,
     sport: String?,
     openGame: Boolean,
-    totalSpots: Int
+    totalSpots: Int,
+    booked: Boolean = false
 ) {
-    AppCard(modifier = Modifier.fillMaxWidth()) {
+    AppCard(modifier = Modifier.fillMaxWidth(), highlighted = booked) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             InfoRow(
                 if (openGame) stringResource(R.string.booking_summary_open, totalSpots)
@@ -123,7 +126,18 @@ fun BookingSummary(
                 else stringResource(R.string.booking_no_time)
             )
             InfoRow(sport ?: stringResource(R.string.booking_no_sport), friendlyDate(date))
-            Text(venue.address)
+            if (booked) {
+                // address on the left, Booked on the right so it sits right under the date
+                InfoRow(venue.address) {
+                    Text(
+                        stringResource(R.string.booking_booked),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            } else {
+                Text(venue.address)
+            }
         }
     }
 }
@@ -217,22 +231,12 @@ fun FutureDatePickerDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     }
 }
 
-// What happened after Book was pressed: red text for an error, or the booking details on success.
-// Draws nothing while result is null (nothing tried yet)
+// What went wrong after Book was pressed, as red text.
+// Draws nothing while result is null (nothing tried yet) or on success, the booking summary shows that instead
 @Composable
-fun BookingResultText(result: BookingResult?, venueName: String) {
+fun BookingResultText(result: BookingResult?) {
     val messageId = bookingMessage(result)
     if (messageId != null) {
         FieldError(true, stringResource(messageId))
-    }
-    if (result is BookingResult.Success) {
-        Text(
-            stringResource(
-                R.string.booking_success,
-                venueName,
-                DateTimeHelper.displayDate(result.booking.date),
-                result.booking.slotHour
-            )
-        )
     }
 }
