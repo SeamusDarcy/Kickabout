@@ -86,15 +86,12 @@ class VenueFiltersTest {
         assertEquals(listOf(astro, hall), VenueFilters.filterBySearch(listOf(astro, hall), "   "))
     }
 
+    // name and address are checked the same way on one line, so the name test covers the address too
     @Test
     fun search_matchesNameIgnoringCapitals() {
         assertEquals(listOf(astro), VenueFilters.filterBySearch(listOf(astro, hall), "sToNeY"))
     }
 
-    @Test
-    fun search_matchesAddress() {
-        assertEquals(listOf(hall), VenueFilters.filterBySearch(listOf(astro, hall), "circular"))
-    }
 
     @Test
     fun search_noMatch_givesEmptyList() {

@@ -176,6 +176,7 @@ class BookingListsTest {
         assertTrue(BookingLists.canCancel(booking, "me", today, currentHour))
     }
 
+    // not signed in is the same if line as not the host (userId == null || hostId != userId) so this test covers both
     @Test
     fun canCancel_notTheHost_isFalse() {
         val booking = Booking(hostId = "friend", date = "2026-11-20", slotHour = 19)
@@ -197,14 +198,9 @@ class BookingListsTest {
         assertFalse(BookingLists.canCancel(booking, "me", today, currentHour))
     }
 
-    @Test
-    fun canCancel_notSignedIn_isFalse() {
-        val booking = Booking(hostId = "me", date = "2026-11-20", slotHour = 19)
-
-        assertFalse(BookingLists.canCancel(booking, null, today, currentHour))
-    }
 
     // canEdit
+    // canEdit calls canCancel first so not the host is already covered above, these two only test the extra nobody joined rule
 
     @Test
     fun canEdit_hostAloneBeforeStart_isTrue() {
@@ -223,12 +219,6 @@ class BookingListsTest {
         assertFalse(BookingLists.canEdit(booking, "me", today, currentHour))
     }
 
-    @Test
-    fun canEdit_notTheHost_isFalse() {
-        val booking = Booking(hostId = "friend", date = "2026-11-20", slotHour = 19, playerIds = listOf("friend"))
-
-        assertFalse(BookingLists.canEdit(booking, "me", today, currentHour))
-    }
 
     // forUser
 

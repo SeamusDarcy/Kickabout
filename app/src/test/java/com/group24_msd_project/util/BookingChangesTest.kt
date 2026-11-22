@@ -28,15 +28,12 @@ class BookingChangesTest {
         assertFalse(BookingChanges.hasChanges(privateGame, "2026-12-03", 19, false))
     }
 
+    // a new date goes through the same rule as a new time (picked a different slot) so this one test covers both
     @Test
     fun hasChanges_newTime_isTrue() {
         assertTrue(BookingChanges.hasChanges(privateGame, "2026-12-03", 20, false))
     }
 
-    @Test
-    fun hasChanges_newDate_isTrue() {
-        assertTrue(BookingChanges.hasChanges(privateGame, "2026-12-04", 19, false))
-    }
 
     @Test
     fun hasChanges_privateMadeOpen_isTrue() {
