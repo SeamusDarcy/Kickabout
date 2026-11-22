@@ -39,12 +39,7 @@ interface BookingDao {
     @Query("SELECT * FROM bookings WHERE date = :date AND slotHour = :slotHour AND status = 'CONFIRMED'")
     suspend fun getConfirmedBookingsAtTime(date: String, slotHour: Int): List<Booking>
 
-    // Changes the status of one booking. Cancel uses this.
+    // Changes the status of one booking. Cancel uses this, and change booking sets the old slot to MOVED with it.
     @Query("UPDATE bookings SET status = :status WHERE id = :bookingId")
     suspend fun updateStatus(bookingId: String, status: BookingStatus)
-
-    // Removes one booking from the phone. Used when a booking is moved to a new time, the old row would
-    // otherwise show as a cancelled booking in Past. Firestore keeps its copy as CANCELLED so the slot is free.
-    @Query("DELETE FROM bookings WHERE id = :bookingId")
-    suspend fun delete(bookingId: String)
 }

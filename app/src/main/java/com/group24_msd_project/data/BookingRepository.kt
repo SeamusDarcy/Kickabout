@@ -181,26 +181,33 @@ class BookingRepository(
     // Saves a change made from My Bookings, built by BookingChanges.changedBooking. Gives back a BookingResult like booking does.
     // Two kinds of change:
     // same id, the date and time didn't change so only the open game fields are updated (private made open)
-    // new id, the booking moved, so in one transaction the new slot is booked and the old one cancelled.
+    // new id, the booking moved, so in one transaction the new slot is booked and the old one set to MOVED.
     // Both happen or neither does, so the user never ends up with two bookings or none
+    // same shape as createBookingOnline, the transaction works out the result and room only changes after firestore said yes
     suspend fun changeBookingOnline(old: Booking, changed: Booking): BookingResult {
         val oldRef = firestore.collection("bookings").document(old.id)
         val newRef = firestore.collection("bookings").document(changed.id)
         val moved = changed.id != old.id
 
         try {
-            val saved = firestore.runTransaction { transaction ->
-                // Firestore is the real copy, so a booking that isn't there (or isn't CONFIRMED there) can't be changed.
-                // Throwing stops the transaction with nothing written, the catch below turns it into an error message
+            // this time the lambda gives back a BookingResult not a Boolean, because there are three ways it can end
+            // Success, SlotTaken or BookingChanged, whatever the last line of the lambda is becomes the result
+            val result: BookingResult = firestore.runTransaction { transaction ->
+                // firestore wants every read in a transaction done before any write, so both reads are up here
                 val oldDoc = transaction.get(oldRef)
-                if (oldDoc.getString("status") != BookingStatus.CONFIRMED.name) {
-                    throw FirebaseFirestoreException(
-                        "Booking ${old.id} is not confirmed in Firestore",
-                        FirebaseFirestoreException.Code.NOT_FOUND
-                    )
-                }
+                // toObject builds a Booking from the doc, same as the listener does. null if the doc isnt there
+                val oldOnline = oldDoc.toObject(Booking::class.java)
+                // only read the new slot if the booking moved, otherwise its the same doc as the old one
+                val newSlotTaken = moved &&
+                    transaction.get(newRef).getString("status") == BookingStatus.CONFIRMED.name
 
-                if (!moved) {
+                if (oldOnline == null || oldOnline.status != BookingStatus.CONFIRMED || oldOnline.playerIds.size > 1) {
+                    // Firestore is the real copy and it doesnt match what this phone showed, it was cancelled on another phone
+                    // or someone joined since (canEdit on the phone only saw the room copy), so nothing is written
+                    BookingResult.BookingChanged
+                } else if (newSlotTaken) {
+                    BookingResult.SlotTaken // someone else has the new slot, nothing is written so the old booking stays
+                } else if (!moved) {
                     // mapOf is like a java HashMap written in one go, field name to its new value
                     // the rules only let the host change these three, and only from private to open
                     transaction.update(
@@ -211,31 +218,25 @@ class BookingRepository(
                             "filledSpots" to changed.filledSpots
                         )
                     )
-                    true
+                    BookingResult.Success(changed)
                 } else {
-                    // firestore wants every read in a transaction done before any write, so this read comes before the writes too
-                    val newDoc = transaction.get(newRef)
-                    if (newDoc.getString("status") == BookingStatus.CONFIRMED.name) {
-                        false // someone else has the new slot, nothing is written so the old booking stays
-                    } else {
-                        transaction.set(newRef, changed)
-                        // MOVED not CANCELLED, so the old time doesn't show up as a cancelled booking in Past
-                        transaction.update(oldRef, "status", BookingStatus.MOVED.name)
-                        true
-                    }
+                    transaction.set(newRef, changed)
+                    // MOVED not CANCELLED, so the old time doesn't show up as a cancelled booking in Past
+                    transaction.update(oldRef, "status", BookingStatus.MOVED.name)
+                    BookingResult.Success(changed)
                 }
             }.await()
 
-            if (!saved) {
-                return BookingResult.SlotTaken
-            }
-
             // Room only changes once Firestore said yes, same as booking
-            if (moved) {
-                bookingDao.delete(old.id)
+            // it copies exactly what firestore now has, old row MOVED and the new row added, so room and firestore match
+            // the listener would bring the same change in a moment later anyway, this just makes it show straight away
+            if (result is BookingResult.Success) {
+                if (moved) {
+                    bookingDao.updateStatus(old.id, BookingStatus.MOVED)
+                }
+                bookingDao.insert(changed) // REPLACE, so when nothing moved this just overwrites the old row with the open game fields
             }
-            bookingDao.insert(changed)
-            return BookingResult.Success(changed)
+            return result
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
