@@ -375,7 +375,9 @@ Handles a booking attempt for the Venue Detail screen, the only booking screen.
 
 | Function | What it does | Data structures |
 |---|---|---|
-| bookSlot() | Gets the signed in user's ID from the auth repository and reports NotSignedIn if there is none. That ID is the host and the first player, and it is used for the clash check. Then it refuses a slot that has already started, then fetches the confirmed bookings at that date and hour, checks the slot and user clash rules, and if both pass builds a confirmed booking with the ID venueId_date_slotHour and saves it through createBookingOnline. Open games start with the host in one spot. Reports Success, SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork or UnknownError. | List<Booking>, Booking, StateFlow<BookingResult?> |
+| bookSlot() | Gets the signed in user's ID and reports NotSignedIn if there is none. That ID is the host and the first player. Runs localCheck, and if it passes builds a confirmed booking with the ID venueId_date_slotHour and saves it through createBookingOnline. Open games start with the host in one spot. Reports Success, SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork or UnknownError. | Booking, StateFlow<BookingResult?> |
+| changeBooking() | Changes a booking from My Bookings. Reports NotSignedIn if there is no user, runs localCheck leaving out the booking itself, then builds the changed booking with BookingChanges and saves it through changeBookingOnline. | Booking, StateFlow<BookingResult?> |
+| localCheck() | Private. The checks both functions share: refuses a slot that has started, then fetches the confirmed bookings at that date and hour, leaves out the booking being changed, and checks the slot and user clash rules. Returns the problem, or null if all pass. | List<Booking>, String?, BookingResult? |
 | clearResult() | Resets the result after the screen has shown it. | StateFlow<BookingResult?> |
 
 ### 4.19 MyBookingsViewModel.kt
