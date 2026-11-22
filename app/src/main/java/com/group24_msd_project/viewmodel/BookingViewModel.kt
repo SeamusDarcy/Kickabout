@@ -84,9 +84,7 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
                     openGame = openGame,
                     totalSpots = totalSpots,
                     filledSpots = filledSpots,
-                    playerIds = listOf(userId),
-                    // the time right now, so the map's Open Recent knows which booking was made last
-                    createdAt = System.currentTimeMillis()
+                    playerIds = listOf(userId)
                 )
                 // waits for firestore, then gives back Success, SlotTaken if another phone got there first, or NoNetwork
                 // whatever comes back goes straight to the screen, bookingMessage picks the words

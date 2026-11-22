@@ -233,27 +233,27 @@ class BookingListsTest {
     // mostRecentVenueId
 
     @Test
-    fun mostRecent_picksLatestMade_notLatestDate() {
-        val madeFirst = Booking(id = "1", venueId = "far-future", date = "2026-12-20", createdAt = 100)
-        val madeLast = Booking(id = "2", venueId = "soon", date = "2026-11-16", createdAt = 200)
-
-        assertEquals("soon", BookingLists.mostRecentVenueId(listOf(madeFirst, madeLast)))
-    }
-
-    @Test
-    fun mostRecent_skipsMoved() {
-        val moved = Booking(id = "1", venueId = "old", status = BookingStatus.MOVED, createdAt = 300)
-        val current = Booking(id = "2", venueId = "new", createdAt = 200)
-
-        assertEquals("new", BookingLists.mostRecentVenueId(listOf(moved, current)))
-    }
-
-    @Test
-    fun mostRecent_oldBookingsWithoutTime_useDate() {
+    fun mostRecent_laterDateWins_evenWithEarlierHour() {
         val earlier = Booking(id = "1", venueId = "a", date = "2026-11-16", slotHour = 19)
         val later = Booking(id = "2", venueId = "b", date = "2026-11-18", slotHour = 10)
 
         assertEquals("b", BookingLists.mostRecentVenueId(listOf(later, earlier)))
+    }
+
+    @Test
+    fun mostRecent_sameDate_laterHourWins() {
+        val morning = Booking(id = "1", venueId = "a", date = "2026-11-18", slotHour = 10)
+        val evening = Booking(id = "2", venueId = "b", date = "2026-11-18", slotHour = 19)
+
+        assertEquals("b", BookingLists.mostRecentVenueId(listOf(morning, evening)))
+    }
+
+    @Test
+    fun mostRecent_skipsMoved() {
+        val moved = Booking(id = "1", venueId = "old", date = "2026-12-20", status = BookingStatus.MOVED)
+        val current = Booking(id = "2", venueId = "new", date = "2026-11-18")
+
+        assertEquals("new", BookingLists.mostRecentVenueId(listOf(moved, current)))
     }
 
     @Test

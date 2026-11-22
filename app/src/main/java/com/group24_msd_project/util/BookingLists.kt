@@ -91,14 +91,36 @@ object BookingLists {
         return bookings.sortedWith(compareBy({ it.booking.date }, { it.booking.slotHour }))
     }
 
-    // The venue of the booking the user made most recently, for the map's Open Recent button. null if they have none.
-    // MOVED ones are skipped, they're the old time of a booking that still exists under its new time.
-    // Bookings made before createdAt existed all have 0, so the date and hour decide between those
+    // The venue of the users latest booking, for the map's Open Recent button. null if they have none so the button hides
+    // latest means the latest date, and on the same date the latest hour, same year first text trick as slotHasStarted
+    // MOVED ones are skipped because thats just the old time of a booking that still exists under its new time
+    // no createdAt field on Booking so we go by the date of the game not when it was made (Seamus 22 Nov, no entity changes)
+    // Quick Book on Tue 24 will use this same "latest booking" idea
     fun mostRecentVenueId(bookings: List<Booking>): String? {
-        val latest = bookings
-            .filter { it.status != BookingStatus.MOVED }
-            .maxWithOrNull(compareBy({ it.createdAt }, { it.date }, { it.slotHour }))
-        // ?. so this gives null instead of crashing when there's no booking
+        var latest: Booking? = null // nullable, stays null if theres no booking that counts
+        for (booking in bookings) {
+            if (booking.status == BookingStatus.MOVED) {
+                continue // same as continue in java, skips to the next booking
+            }
+            // copy latest into a local val so kotlin can smart cast it, a var could change between the check and the use
+            val current = latest
+            if (current == null || isLater(booking, current)) {
+                latest = booking
+            }
+        }
+        // ?. safe call so this gives back null instead of crashing when nothing was found
         return latest?.venueId
+    }
+
+    // True if booking a is later than booking b. A later date wins, on the same date the later hour wins.
+    // > on two Strings compares them as text, works for dates because they are year first "2026-12-03"
+    private fun isLater(a: Booking, b: Booking): Boolean {
+        if (a.date > b.date) {
+            return true
+        }
+        if (a.date == b.date && a.slotHour > b.slotHour) {
+            return true
+        }
+        return false
     }
 }

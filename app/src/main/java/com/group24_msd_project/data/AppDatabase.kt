@@ -5,14 +5,12 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 
 // The Room database for the whole app.
 // It lists the tables, plugs in the list converter and hands out the DAOs linking everything made earlier in data dir
 @Database(
     entities = [Venue::class, Booking::class], // all these classes are the tables, Venue::class just means the class not the object
-    version = 2, // 2 added createdAt to bookings, see MIGRATION_1_2
+    version = 1,
     exportSchema = false //stops build warning about saving files
 )
 @TypeConverters(Converters::class)
@@ -23,15 +21,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun bookingDao(): BookingDao
 
     companion object {
-
-        // Changing a table means the database version goes up, and Room needs to be told how to change
-        // a phone's existing database, otherwise the app crashes on start. This adds the createdAt column to bookings,
-        // old rows get 0. object : Migration(1, 2) is a one off class, like an anonymous class in java
-        private val MIGRATION_1_2 = object : Migration(1, 2) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE bookings ADD COLUMN createdAt INTEGER NOT NULL DEFAULT 0")
-            }
-        }
 
         // The one shared copy of the database. null until the first time it is needed.
         private var instance: AppDatabase? = null
@@ -49,7 +38,7 @@ abstract class AppDatabase : RoomDatabase() {
                         context.applicationContext,
                         AppDatabase::class.java,
                         "pitch_booking.db"
-                    ).addMigrations(MIGRATION_1_2).build()
+                    ).build()
                     instance = created //saves to shared varaible so next time current wont be null so every call after first one just returns in first if branch
                     created
                 }
