@@ -352,7 +352,12 @@ Holds the venue list for the map and the View all list.
 | maxDistanceKm (property) | Read only view of the distance limit for the slider. | StateFlow<Int> |
 | setMaxDistance() | Stores the distance limit, clamped to 1 to 25 km. | Int |
 | recentVenueId (property) | The venue of the signed in user's latest booking for the Open Recent button, from Room through BookingLists.forUser and mostRecentVenueId. Null hides the button. | StateFlow<String?> |
-| filteredVenues (property) | Combines the venues, the shared position and the three filters. Keeps ticked sports, ranks nearest first (or name order with no distance if the position is unknown), then removes venues past the limit. Starts as null while Room loads. | StateFlow<List<VenueWithDistance>?> |
+| searchText (property) | Read only view of the shared search text, so the map and the View all list show the same search. | StateFlow<String> |
+| setSearchText() | Stores what the user typed in the search bar. | String |
+| filtersOn (property) | True once the user has unticked a sport or lowered the distance, so the filter button can show it is on. | StateFlow<Boolean> |
+| hasLocation (property) | True once the position is known, so the View all list can turn the distance slider on without asking for location again. | StateFlow<Boolean> |
+| searchedVenues (private property) | Combines all venues with the search text and keeps the matches through VenueFilters.filterBySearch. It is the first flow filteredVenues uses. | Flow<List<Venue>> |
+| filteredVenues (property) | Combines the searched venues, the shared position and the three filters. Keeps ticked sports, ranks nearest first (or name order with no distance if the position is unknown), then removes venues past the limit. Starts as null while Room loads. | StateFlow<List<VenueWithDistance>?> |
 
 ### 4.17 VenueDetailViewModel.kt
 
@@ -700,6 +705,7 @@ The rules behind the map filter sheet. Pure Kotlin, so it is unit tested without
 | filterBySports() | Keeps venues that offer at least one ticked sport. null keeps every venue and an empty set keeps none. | List<Venue>, Set<String>? |
 | filterByDistance() | Keeps venues within the limit, including one exactly on it. A null limit keeps all, and a venue with no distance is always kept. | List<VenueWithDistance>, Double? |
 | allSports() | Lists every sport offered by any venue, once each, A to Z. | List<Venue>, List<String> |
+| filterBySearch() | Keeps venues whose name, address or one of its sports contains the search text, ignoring capitals and spaces at the ends. Blank text keeps every venue. | List<Venue>, String |
 
 ### 4.46 VenueFiltersTest.kt
 
@@ -796,4 +802,4 @@ Unit test for the booking ID.
 
 ### 4.55 MapFilters.kt
 
-Holds the map filters for the whole app. PitchBookingApp builds one copy, so the map and the View all list read and change the same values. It has no functions, only three properties: selectedSports (MutableStateFlow<Set<String>?>, null means every sport), indoor (MutableStateFlow<Boolean?>, null means either) and maxDistanceKm (MutableStateFlow<Int>, starting at 25 which means no limit).
+Holds the map filters for the whole app. PitchBookingApp builds one copy, so the map and the View all list read and change the same values. It has no functions, only four properties: selectedSports (MutableStateFlow<Set<String>?>, null means every sport), indoor (MutableStateFlow<Boolean?>, null means either), maxDistanceKm (MutableStateFlow<Int>, starting at 25 which means no limit) and searchText (MutableStateFlow<String>, empty means no search).
