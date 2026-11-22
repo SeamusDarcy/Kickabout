@@ -98,4 +98,5 @@
     <string name="search_venues">Cuardaigh</string>
     <string name="search_clear">Glan an cuardach</string>
     <string name="open_recent">Oscail an Ceann is Déanaí</string>
+    <string name="settings_signed_in_as">Logáilte isteach mar</string>
 </resources>
