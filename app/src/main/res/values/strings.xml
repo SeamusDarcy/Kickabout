@@ -17,6 +17,10 @@
     <string name="user_field">Username</string>
     <string name="log_in">Log in</string>
     <string name="log_out">Log out</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="register">Register</string>
     <string name="already_have_an_account">Already have an account?</string>
     <string name="dont_have_an_account">Don\'t have an account?</string>
@@ -95,4 +99,5 @@
     <string name="search_clear">Clear search</string>
     <string name="open_recent">Open Recent</string>
     <string name="error_booking_changed">This booking changed on another phone, please try again</string>
+    <string name="settings_signed_in_as">Signed in as</string>
 </resources>

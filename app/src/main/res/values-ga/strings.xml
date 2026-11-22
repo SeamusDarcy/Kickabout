@@ -17,6 +17,10 @@
     <string name="user_field">Ainm úsáideora</string>
     <string name="log_in">Logáil isteach</string>
     <string name="log_out">logáil amach</string>
+    <string name="settings_theme">Téama</string>
+    <string name="theme_system">Córas</string>
+    <string name="theme_light">Geal</string>
+    <string name="theme_dark">Dorcha</string>
     <string name="register">Cláraigh</string>
     <string name="already_have_an_account">An bhfuil cuntas agat cheana féin?</string>'
     <string name="dont_have_an_account">Nach bhfuil cuntas agat?</string>
@@ -95,4 +99,5 @@
     <string name="search_clear">Glan an cuardach</string>
     <string name="open_recent">Oscail an Ceann is Déanaí</string>
     <string name="error_booking_changed">Athraíodh an áirithint seo ar fhón eile, bain triail eile as</string>
+    <string name="settings_signed_in_as">Logáilte isteach mar</string>
 </resources>

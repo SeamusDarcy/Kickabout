@@ -3,6 +3,7 @@ package com.group24_msd_project.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -11,12 +12,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
@@ -78,6 +81,10 @@ fun MapScreen(
         }
     }
 
+    // Dark map when the app is dark. Checks the app's own background rather than the phone's setting,
+    // so the Light / Dark choice in Settings applies to the map too. luminance is 0 for black up to 1 for white
+    val darkMap = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
     Box(modifier = Modifier.fillMaxSize()) {
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
@@ -92,6 +99,8 @@ fun MapScreen(
             ),
             // keeps Google's own buttons (like go to my location) below the search bar instead of under it
             contentPadding = PaddingValues(top = 72.dp),
+            // Google's own dark map style, no style file needed
+            mapColorScheme = if (darkMap) ComposeMapColorScheme.DARK else ComposeMapColorScheme.LIGHT,
             // Tapping empty map clears the selected venue
             onMapClick = { selectedVenueId = null }
         ) {
@@ -131,12 +140,17 @@ fun MapScreen(
         // It drops down and pops back up whenever it switches between the two.
         // A venue hidden by the search or filters counts as not selected
         val selectedVenue = venues?.find { it.venue.id == selectedVenueId }
-        if (selectedVenue != null) {
-            BottomActionButton(stringResource(R.string.map_open_venue)) {
-                onVenueClick(selectedVenue.venue.id)
+        // One button whose text changes, not two buttons in an if / else. Compose sees two separate calls as
+        // two different buttons and just swaps them with no animation, one call lets AnimatedContent see the text change
+        BottomActionButton(
+            text = stringResource(if (selectedVenue != null) R.string.map_open_venue else R.string.view_all),
+            onClick = {
+                if (selectedVenue != null) {
+                    onVenueClick(selectedVenue.venue.id)
+                } else {
+                    onViewAllClick()
+                }
             }
-        } else {
-            BottomActionButton(stringResource(R.string.view_all), onViewAllClick)
-        }
+        )
     }
 }
