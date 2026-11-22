@@ -8,6 +8,7 @@ import com.group24_msd_project.data.AuthRepository
 import com.group24_msd_project.data.BookingRepository
 import com.group24_msd_project.data.LocationRepository
 import com.group24_msd_project.data.MapFilters
+import com.group24_msd_project.data.ThemeSettings
 import com.group24_msd_project.data.VenueRepository
 import com.group24_msd_project.data.VenueSeeder
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +35,9 @@ class PitchBookingApp : Application() {
     // The one shared copy that talks to Firebase for sign up and sign in, AuthViewModel reaches it through here
     lateinit var authRepository: AuthRepository
         private set
+    // The saved light / dark mode choice, MainActivity reads it and the Settings screen changes it
+    lateinit var themeSettings: ThemeSettings
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -50,6 +54,7 @@ class PitchBookingApp : Application() {
         locationRepository = LocationRepository()
         mapFilters = MapFilters()
         authRepository = AuthRepository(FirebaseAuth.getInstance(), firestore)
+        themeSettings = ThemeSettings(this)
 
         // launch used to start in background so app start isn't held up by seeding
         // CoroutineScope and Dispatcher.IO used to run the seeding on a background thread
