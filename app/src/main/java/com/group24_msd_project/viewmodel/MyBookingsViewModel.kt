@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -26,12 +25,14 @@ class MyBookingsViewModel(application: Application) : AndroidViewModel(applicati
     // only used to ask who is signed in, so the list only shows their bookings
     private val authRepository = (application as PitchBookingApp).authRepository
 
-    // The signed in user's bookings, straight from Firestore so only bookings that are really there show.
-    // Read once here, the ViewModel is made again after signing out and back in.
-    // flowOf gives a Flow with just one value, an empty list when nobody is signed in
-    private val myBookings: Flow<List<Booking>> = authRepository.currentUserId()
-        ?.let { userId -> bookingRepository.getBookingsForUser(userId) }
-        ?: flowOf(emptyList())
+    // The signed in users bookings, read from Room like every other screen, the booking listener keeps Room up to date with Firestore
+    // so a cancel or edit on another phone still shows up live here
+    // map runs the lambda every time Room sends a new list, forUser keeps only the ones this user is in
+    // currentUserId is read inside the lambda not once at the top, so after signing out and in as someone else its the new user
+    private val myBookings: Flow<List<Booking>> = bookingRepository.getAllBookings()
+        .map { allBookings ->
+            BookingLists.forUser(allBookings, authRepository.currentUserId())
+        }
 
     // Each booking paired with its venue name (venues still come from Room, they're the fixed seeded list).
     // combine runs again whenever either one changes, so a new booking, an edit or a cancel shows straight away

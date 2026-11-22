@@ -127,16 +127,19 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
             initialValue = false
         )
 
-    // The venue of the booking the user made last, for the map's Open Recent button. null hides the button.
-    // Read from Firestore like My Bookings, flowOf(null) when nobody is signed in
-    val recentVenueId: StateFlow<String?> = authRepository.currentUserId()
-        ?.let { userId -> bookingRepository.getBookingsForUser(userId).map { BookingLists.mostRecentVenueId(it) } }
-        ?.stateIn(
+    // The venue of the users latest booking, for the map's Open Recent button. null hides the button.
+    // Read from Room the same way as My Bookings, forUser picks out this users bookings then mostRecentVenueId picks the latest
+    // the user is read inside the lambda so it is always whoever is signed in now, nobody signed in gives an empty list so null
+    val recentVenueId: StateFlow<String?> = bookingRepository.getAllBookings()
+        .map { allBookings ->
+            val myBookings = BookingLists.forUser(allBookings, authRepository.currentUserId())
+            BookingLists.mostRecentVenueId(myBookings) // last line of the lambda is what map gives back
+        }
+        .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = null
+            started = SharingStarted.WhileSubscribed(5000), // only runs while the map is watching, 5 seconds grace for a rotation
+            initialValue = null // button hidden until Room answers
         )
-        ?: MutableStateFlow(null)
 
     // true once we know where the user is, the distance slider only works then.
     // The map asks for location itself, the View all list uses this instead so it doesn't ask again

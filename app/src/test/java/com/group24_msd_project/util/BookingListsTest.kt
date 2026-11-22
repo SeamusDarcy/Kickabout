@@ -230,6 +230,26 @@ class BookingListsTest {
         assertFalse(BookingLists.canEdit(booking, "me", today, currentHour))
     }
 
+    // forUser
+
+    @Test
+    fun forUser_keepsHostedAndJoinedGames_leavesOutOthers() {
+        val hosted = Booking(id = "1", hostId = "me", playerIds = listOf("me"))
+        val joined = Booking(id = "2", hostId = "friend", playerIds = listOf("friend", "me"))
+        val someoneElses = Booking(id = "3", hostId = "friend", playerIds = listOf("friend"))
+
+        val result = BookingLists.forUser(listOf(hosted, joined, someoneElses), "me")
+
+        assertEquals(listOf(hosted, joined), result)
+    }
+
+    @Test
+    fun forUser_notSignedIn_givesEmptyList() {
+        val booking = Booking(id = "1", hostId = "me", playerIds = listOf("me"))
+
+        assertEquals(emptyList<Booking>(), BookingLists.forUser(listOf(booking), null))
+    }
+
     // mostRecentVenueId
 
     @Test

@@ -27,6 +27,24 @@ object BookingLists {
         return result
     }
 
+    // Keeps only the bookings this user is in, for My Bookings and Open Recent.
+    // Room holds every booking from every phone (the listener copies them all in), so this is what picks out the users own
+    // playerIds always has the host in it, so one check finds the games they host and the open games they joined
+    // userId is String? because nobody might be signed in, then there are no bookings of theirs so its an empty list
+    fun forUser(bookings: List<Booking>, userId: String?): List<Booking> {
+        if (userId == null) {
+            return emptyList()
+        }
+        val result = mutableListOf<Booking>()
+        for (booking in bookings) {
+            // contains is the same as contains on a java List
+            if (booking.playerIds.contains(userId)) {
+                result.add(booking)
+            }
+        }
+        return result
+    }
+
     // True if the Cancel button should show on this booking.
     // Only the host can cancel (the Firestore rules say so too), only a confirmed booking,
     // and only before it starts, a game already being played can't be cancelled
