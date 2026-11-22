@@ -86,7 +86,12 @@ class VenueDetailViewModel(application: Application) : AndroidViewModel(applicat
             return
         }
         editingBookingId = booking.id
-        _venue.value = null // so the slots don't watch the last venue while the new one loads
+        // stop watching the last venue and clear its slots, so they cant show for a moment while the new venue loads
+        // setting _venue to null on its own doesnt stop the old watch, slotsJob keeps running until it is cancelled
+        // ?. because there might not be a watch yet, same as in watchSlots
+        slotsJob?.cancel()
+        _slots.value = emptyList()
+        _venue.value = null // loadVenue fills it in again then starts a fresh watch for this booking's venue and date
         _selectedDate.value = booking.date
         _selectedHour.value = booking.slotHour
         _selectedSport.value = booking.sport
