@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.group24_msd_project.PitchBookingApp
+import com.group24_msd_project.data.Booking
 import com.group24_msd_project.data.Slot
 import com.group24_msd_project.data.Venue
 import com.group24_msd_project.util.BookingForm
@@ -74,6 +75,31 @@ class VenueDetailViewModel(application: Application) : AndroidViewModel(applicat
         initialValue = null
     )
 
+    // The booking being changed from My Bookings, null on the normal venue screen.
+    // Its own slot is left out of the slots so it shows as free, the user can keep the same time
+    private var editingBookingId: String? = null
+
+    // Fills the form in with an existing booking, for the Edit booking sheet on My Bookings.
+    // Does nothing if this booking is already being edited, so a rotation doesn't wipe what the user picked
+    fun startEditing(booking: Booking) {
+        if (editingBookingId == booking.id) {
+            return
+        }
+        editingBookingId = booking.id
+        _venue.value = null // so the slots don't watch the last venue while the new one loads
+        _selectedDate.value = booking.date
+        _selectedHour.value = booking.slotHour
+        _selectedSport.value = booking.sport
+        _openGame.value = booking.openGame
+        _totalSpots.value = if (booking.openGame) booking.totalSpots else BookingForm.MIN_SPOTS
+        loadVenue(booking.venueId)
+    }
+
+    // Called when the Edit booking sheet closes, so opening it again starts fresh
+    fun stopEditing() {
+        editingBookingId = null
+    }
+
     // The running watch on the bookings table. Kept so it can be stopped when the venue or date changes.
     private var slotsJob: Job? = null
 
@@ -133,14 +159,20 @@ class VenueDetailViewModel(application: Application) : AndroidViewModel(applicat
 
         slotsJob = viewModelScope.launch {
             bookingRepository.getConfirmedBookingsForVenueOnDate(venue.id, date).collect { bookings ->
-                // "Now" is read each time the bookings change, so hours that have started show as not free
-                _slots.value = SlotCalculator.buildSlots(
+                // when editing, the booking's own slot doesn't count as taken
+                val others = bookings.filter { it.id != editingBookingId }
+                // "Now" is read each time the bookings change, so hours that have started are left out
+                val today = DateTimeHelper.todayAsText()
+                val currentHour = DateTimeHelper.currentHour()
+                val allSlots = SlotCalculator.buildSlots(
                     venue = venue,
                     date = date,
-                    bookings = bookings,
-                    today = DateTimeHelper.todayAsText(),
-                    currentHour = DateTimeHelper.currentHour()
+                    bookings = others,
+                    today = today,
+                    currentHour = currentHour
                 )
+                // hours already started are hidden, taken ones stay in and get greyed out on screen
+                _slots.value = SlotCalculator.withoutStarted(allSlots, date, today, currentHour)
                 // If the slot the user picked was just booked by someone else, or its hour started, drop the selection
                 _selectedHour.value = BookingForm.keepSelectionIfFree(_selectedHour.value, _slots.value)
             }

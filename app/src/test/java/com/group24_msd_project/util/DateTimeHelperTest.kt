@@ -66,4 +66,26 @@ class DateTimeHelperTest {
         assertTrue(DateTimeHelper.dateIsTodayOrLater(today, today))
         assertFalse(DateTimeHelper.dateIsTodayOrLater("2026-11-13", today))
     }
+
+    // dayAfter
+
+    @Test
+    fun dayAfter_middleOfMonth() {
+        assertEquals("2026-11-23", DateTimeHelper.dayAfter("2026-11-22"))
+    }
+
+    @Test
+    fun dayAfter_endOfMonth() {
+        assertEquals("2026-12-01", DateTimeHelper.dayAfter("2026-11-30"))
+    }
+
+    @Test
+    fun dayAfter_endOfYear() {
+        assertEquals("2027-01-01", DateTimeHelper.dayAfter("2026-12-31"))
+    }
+
+    @Test
+    fun dayAfter_leapDay() {
+        assertEquals("2028-02-29", DateTimeHelper.dayAfter("2028-02-28"))
+    }
 }

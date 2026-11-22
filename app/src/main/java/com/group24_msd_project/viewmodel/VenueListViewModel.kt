@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.group24_msd_project.PitchBookingApp
 import com.group24_msd_project.data.Venue
 import com.group24_msd_project.data.VenueWithDistance
+import com.group24_msd_project.util.BookingLists
 import com.group24_msd_project.util.VenueFilters
 import com.group24_msd_project.util.VenueRanking
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,10 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
 
     // The shared position. The Map tab writes it, and other ViewModels such as open games read the same one.
     private val locationRepository = (application as PitchBookingApp).locationRepository
+
+    // for the map's Open Recent button, who's signed in and their bookings
+    private val authRepository = (application as PitchBookingApp).authRepository
+    private val bookingRepository = (application as PitchBookingApp).bookingRepository
 
     // All venues, ordered by name.
     // null means Room has not answered yet, so the screen shows loading.
@@ -105,6 +110,44 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
     // read only view of the distance for the slider, same idea as location in LocationRepository
     val maxDistanceKm: StateFlow<Int> = _maxDistanceKm
 
+    // What's in the search bar, the map and the View all list both show and change the same text
+    val searchText: StateFlow<String> = mapFilters.searchText
+
+    fun setSearchText(text: String) {
+        mapFilters.searchText.value = text
+    }
+
+    // true once the user has changed any filter, the filter button is filled in then so they can see it's on
+    val filtersOn: StateFlow<Boolean> =
+        combine(selectedSports, availableSports, _maxDistanceKm) { selected, all, km ->
+            selected != all.toSet() || km < MAX_DISTANCE_KM
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
+    // The venue of the booking the user made last, for the map's Open Recent button. null hides the button.
+    // Read from Firestore like My Bookings, flowOf(null) when nobody is signed in
+    val recentVenueId: StateFlow<String?> = authRepository.currentUserId()
+        ?.let { userId -> bookingRepository.getBookingsForUser(userId).map { BookingLists.mostRecentVenueId(it) } }
+        ?.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
+        )
+        ?: MutableStateFlow(null)
+
+    // true once we know where the user is, the distance slider only works then.
+    // The map asks for location itself, the View all list uses this instead so it doesn't ask again
+    val hasLocation: StateFlow<Boolean> = locationRepository.location
+        .map { it != null }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
     // Every control calls this (slider, arrows and the text box), so out of range values are fixed in one place
     // coerceIn clamps it, under 1 becomes 1 and over 25 becomes 25, like Math.max(1, Math.min(km, 25)) in java
     fun setMaxDistance(km: Int) {
@@ -116,7 +159,10 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
     // combine takes the info from the 5 flows and waits until it has all of them
     // ^ it sits as a live stateflow and every time venues, position, ticks, indoor or distance changes combine runs again and pushes the new list out
     val filteredVenues: StateFlow<List<VenueWithDistance>?> = combine(
-        venueRepository.getAllVenues(),
+        // step 0 the search bar, done first by joining it onto the venues so combine still only needs 5 flows
+        venueRepository.getAllVenues().combine(mapFilters.searchText) { all, search ->
+            VenueFilters.filterBySearch(all, search)
+        },
         locationRepository.location,
         _selectedSports,
         indoorFilter,

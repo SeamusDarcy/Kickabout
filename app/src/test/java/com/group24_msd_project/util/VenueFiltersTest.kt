@@ -75,4 +75,35 @@ class VenueFiltersTest {
             VenueFilters.allSports(allVenues)
         )
     }
+
+    // filterBySearch
+
+    private val astro = Venue(id = "astro", name = "Stoneybatter Astro", address = "Manor Street, Dublin 7", sports = listOf("Football"))
+    private val hall = Venue(id = "hall", name = "Phibsborough Hall", address = "North Circular Road, Dublin 7", sports = listOf("Basketball", "Badminton"))
+
+    @Test
+    fun search_blank_keepsEveryVenue() {
+        assertEquals(listOf(astro, hall), VenueFilters.filterBySearch(listOf(astro, hall), "   "))
+    }
+
+    @Test
+    fun search_matchesNameIgnoringCapitals() {
+        assertEquals(listOf(astro), VenueFilters.filterBySearch(listOf(astro, hall), "sToNeY"))
+    }
+
+    @Test
+    fun search_matchesAddress() {
+        assertEquals(listOf(hall), VenueFilters.filterBySearch(listOf(astro, hall), "circular"))
+    }
+
+    @Test
+    fun search_noMatch_givesEmptyList() {
+        assertTrue(VenueFilters.filterBySearch(listOf(astro, hall), "tennis club").isEmpty())
+    }
+
+    @Test
+    fun search_matchesAnySport() {
+        // badminton is the hall's second sport, so this also proves every sport is checked
+        assertEquals(listOf(hall), VenueFilters.filterBySearch(listOf(astro, hall), "badmin"))
+    }
 }

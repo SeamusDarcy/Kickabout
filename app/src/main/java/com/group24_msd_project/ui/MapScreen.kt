@@ -1,16 +1,15 @@
 package com.group24_msd_project.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -23,15 +22,15 @@ import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.group24_msd_project.R
-import com.group24_msd_project.components.AppIconButton
+import com.group24_msd_project.components.AppButton
 import com.group24_msd_project.components.BottomActionButton
 import com.group24_msd_project.components.FilterField
 import com.group24_msd_project.components.LoadingOrEmpty
-import com.group24_msd_project.components.TopActionButton
+import com.group24_msd_project.components.SearchButton
 import com.group24_msd_project.components.UserLocationEffect
+import com.group24_msd_project.components.VenueSearchBar
 import com.group24_msd_project.components.VenueMarkers
 import com.group24_msd_project.components.rememberLocationPermission
-import com.group24_msd_project.viewmodel.MAX_DISTANCE_KM
 import com.group24_msd_project.viewmodel.VenueListViewModel
 
 // Where the map starts before we know where the user is
@@ -41,6 +40,7 @@ private val DUBLIN = LatLng(53.3498, -6.2603)
 fun MapScreen(
     onVenueClick: (String) -> Unit,
     onViewAllClick: () -> Unit,
+    onSearchClick: () -> Unit,
     viewModel: VenueListViewModel = viewModel()
 ) {
     // Displays every venue as a marker. Tapping one shows a button to open that venue
@@ -51,6 +51,10 @@ fun MapScreen(
     val maxDistanceKm by viewModel.maxDistanceKm.collectAsState()
     // Sports to show as checkboxes in the filter sheet
     val sports by viewModel.availableSports.collectAsState()
+    val searchText by viewModel.searchText.collectAsState()
+    val filtersOn by viewModel.filtersOn.collectAsState()
+    // the venue of the user's last booking, null if they have none so the button is hidden
+    val recentVenueId by viewModel.recentVenueId.collectAsState()
 
     // Asks for location once. If refused, the map still works with no distances
     val hasLocationPermission = rememberLocationPermission()
@@ -80,7 +84,14 @@ fun MapScreen(
             cameraPositionState = cameraPositionState,
             // Blue dot and "go to my location" button, only allowed once permission is granted
             properties = MapProperties(isMyLocationEnabled = hasLocationPermission),
-            uiSettings = MapUiSettings(myLocationButtonEnabled = hasLocationPermission),
+            // mapToolbarEnabled = false hides Google's two little buttons (open in Google Maps and directions)
+            // that pop up in the corner when a marker is tapped, Open venue does that job instead
+            uiSettings = MapUiSettings(
+                myLocationButtonEnabled = hasLocationPermission,
+                mapToolbarEnabled = false
+            ),
+            // keeps Google's own buttons (like go to my location) below the search bar instead of under it
+            contentPadding = PaddingValues(top = 72.dp),
             // Tapping empty map clears the selected venue
             onMapClick = { selectedVenueId = null }
         ) {
@@ -90,15 +101,19 @@ fun MapScreen(
         // Loading and empty states drawn on top of the map
         LoadingOrEmpty(venues, stringResource(R.string.map_no_venues))
 
-        // Opens the View all list, which shows these same filtered venues as text
-        TopActionButton(stringResource(R.string.view_all), onViewAllClick)
-        AppIconButton(
-            Icons.Default.FilterList,
-            stringResource(R.string.filter),
-            filled = selectedSports != sports.toSet() || maxDistanceKm < MAX_DISTANCE_KM,
-            Modifier.padding(vertical = 16.dp))
-        {
-            showFilters = true
+        // Filter on the left and search taking the rest, floating over the top of the map.
+        // The search can't be typed in here, tapping it opens View all with the cursor in its search box
+        // Open Recent on the right, where Back to map is on View all, opens the venue of the user's last booking
+        val recentId = recentVenueId
+        VenueSearchBar(
+            filtersOn, { showFilters = true }, Modifier.align(Alignment.TopCenter),
+            end = {
+                if (recentId != null) {
+                    AppButton(stringResource(R.string.open_recent), { onVenueClick(recentId) })
+                }
+            }
+        ) {
+            SearchButton(searchText, onSearchClick, Modifier.weight(1f))
         }
         if (showFilters) {
             FilterField(
@@ -112,12 +127,16 @@ fun MapScreen(
             )
         }
 
-        // Button to open the tapped venue, only shown while one is selected
+        // One button at the bottom: Open venue while a marker is selected, View all otherwise.
+        // It drops down and pops back up whenever it switches between the two.
+        // A venue hidden by the search or filters counts as not selected
         val selectedVenue = venues?.find { it.venue.id == selectedVenueId }
         if (selectedVenue != null) {
             BottomActionButton(stringResource(R.string.map_open_venue)) {
                 onVenueClick(selectedVenue.venue.id)
             }
+        } else {
+            BottomActionButton(stringResource(R.string.view_all), onViewAllClick)
         }
     }
 }

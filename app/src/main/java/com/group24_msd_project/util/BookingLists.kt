@@ -27,6 +27,25 @@ object BookingLists {
         return result
     }
 
+    // True if the Cancel button should show on this booking.
+    // Only the host can cancel (the Firestore rules say so too), only a confirmed booking,
+    // and only before it starts, a game already being played can't be cancelled
+    fun canCancel(booking: Booking, userId: String?, today: String, currentHour: Int): Boolean {
+        if (booking.status != BookingStatus.CONFIRMED) {
+            return false
+        }
+        if (userId == null || booking.hostId != userId) {
+            return false
+        }
+        return !DateTimeHelper.slotHasStarted(booking.date, booking.slotHour, today, currentHour)
+    }
+
+    // True if the Edit button should show. Same as cancel, plus nobody else has joined yet,
+    // because moving a game would change it for players who already said yes to that time
+    fun canEdit(booking: Booking, userId: String?, today: String, currentHour: Int): Boolean {
+        return canCancel(booking, userId, today, currentHour) && booking.playerIds.size <= 1
+    }
+
     // True once the slot has ended. slotHour 19 runs 19:00 to 20:00, so it has passed from 20:00.
     // Differs from slotHasStarted on purpose. A game in progress has started but is still upcoming.
     fun hasPassed(date: String, slotHour: Int, today: String, currentHour: Int): Boolean {
@@ -53,12 +72,14 @@ object BookingLists {
     }
 
     // Everything that is not upcoming: ended bookings plus any cancelled or completed ones, newest first.
+    // MOVED ones are left out, the booking they were moved to is already in the list
     fun past(bookings: List<BookingWithVenueName>, today: String, currentHour: Int): List<BookingWithVenueName> {
         val result = mutableListOf<BookingWithVenueName>()
         for (item in bookings) {
             val confirmed = item.booking.status == BookingStatus.CONFIRMED
             val passed = hasPassed(item.booking.date, item.booking.slotHour, today, currentHour)
-            if (!confirmed || passed) {
+            val moved = item.booking.status == BookingStatus.MOVED
+            if ((!confirmed || passed) && !moved) {
                 result.add(item)
             }
         }
@@ -68,5 +89,16 @@ object BookingLists {
     // Sorts by date, then by hour within the same date. Done here so the lists do not rely on the query's order.
     private fun soonestFirst(bookings: List<BookingWithVenueName>): List<BookingWithVenueName> {
         return bookings.sortedWith(compareBy({ it.booking.date }, { it.booking.slotHour }))
+    }
+
+    // The venue of the booking the user made most recently, for the map's Open Recent button. null if they have none.
+    // MOVED ones are skipped, they're the old time of a booking that still exists under its new time.
+    // Bookings made before createdAt existed all have 0, so the date and hour decide between those
+    fun mostRecentVenueId(bookings: List<Booking>): String? {
+        val latest = bookings
+            .filter { it.status != BookingStatus.MOVED }
+            .maxWithOrNull(compareBy({ it.createdAt }, { it.date }, { it.slotHour }))
+        // ?. so this gives null instead of crashing when there's no booking
+        return latest?.venueId
     }
 }

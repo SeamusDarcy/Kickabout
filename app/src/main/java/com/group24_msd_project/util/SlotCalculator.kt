@@ -38,4 +38,16 @@ object SlotCalculator {
         }
         return slots
     }
+
+    // The same slots without the hours that have already started, so the screen only shows times that
+    // could still be booked. Taken hours stay in, the screen greys them out so the user can see they're gone
+    fun withoutStarted(slots: List<Slot>, date: String, today: String, currentHour: Int): List<Slot> {
+        val result = mutableListOf<Slot>()
+        for (slot in slots) {
+            if (!DateTimeHelper.slotHasStarted(date, slot.hour, today, currentHour)) {
+                result.add(slot)
+            }
+        }
+        return result
+    }
 }

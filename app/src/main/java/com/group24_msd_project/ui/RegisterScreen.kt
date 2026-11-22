@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.group24_msd_project.R
-import com.group24_msd_project.components.AppButton
+import com.group24_msd_project.components.ActionButton
 import com.group24_msd_project.components.AppTextButton
 import com.group24_msd_project.components.EmailField
 import com.group24_msd_project.components.FieldError
@@ -84,10 +84,9 @@ fun RegisterScreen(onGoToLogin: () -> Unit, onGoToMenu: () -> Unit, authViewMode
             CircularProgressIndicator()
         }
         //Button to confirm registration, off while loading so it cant be pressed twice
-        AppButton(
+        ActionButton(
             stringResource(R.string.register),
             { authViewModel.signUp(email, password, confirmPassword, username) },
-            Modifier.fillMaxWidth(),
             enabled = !loading
         )
         //Button to switch to login page
