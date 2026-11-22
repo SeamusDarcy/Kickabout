@@ -17,7 +17,8 @@ fun bookingMessage(result: BookingResult?): Int? {
         // these two reuse the strings sign in already has, the same words fit a booking so no new strings needed
         BookingResult.NoNetwork -> R.string.error_no_network
         BookingResult.UnknownError -> R.string.error_unknown
-        BookingResult.BookingChanged -> R.string.error_booking_changed // only changing a booking gives this one
+        BookingResult.BookingChanged -> R.string.error_booking_changed // only changing a booking or joining a game gives this one
+        BookingResult.GameFull -> R.string.error_game_full // only joining a game gives this one
     }
     // no else because BookingResult is sealed, if a new case is added later this stops compiling until it gets a message
 }

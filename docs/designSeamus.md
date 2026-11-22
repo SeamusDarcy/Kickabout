@@ -120,7 +120,7 @@ _One sentence: how a booking flows through all four stages._
 - Double booking: two rules are checked against every Confirmed booking at the chosen date and hour. A slot is taken if one of them is at the same venue. A user is already booked if they are the host or a player in one of them, at any venue, so joining an open game counts too. Cancelled bookings never block. Before either rule, a slot that has already started is refused. Then the slot rule is checked, and the booking is only saved if both rules pass. An open game is saved with one filled spot, the host. These checks read Room, which the booking listener keeps up to date with every phone's bookings, so they catch most clashes without a network call. They are only a quick pre check, because there is a short gap before a new booking from another phone reaches Room. The real guard is a Firestore transaction on the booking document, whose ID is venueId_date_slotHour so there is only one document per slot. The transaction reads that document, and if it exists and is Confirmed it returns SlotTaken. Otherwise it writes the booking, so a cancelled slot can be booked again. If two phones book the same slot at once, Firestore reruns the slower transaction, which then sees the Confirmed document. The booking is saved to Room only after Firestore accepts it.
 - Changing a booking: the host can move a booking to another date or time, or make a private game open, but an open game never goes back to private. The same local checks as a new booking run first, leaving out the booking being changed so keeping the same hour does not clash with itself. Then one Firestore transaction reads the booking and, if it moved, the new slot. It refuses the change with BookingChanged if the booking is no longer Confirmed or another player has joined, because the phone's copy may be a moment behind, and with SlotTaken if the new slot is taken. A move books the new slot and sets the old one to Moved in the same transaction, so the user never ends up with two bookings or none.
 - My Bookings lists: a booking is Upcoming if it is Confirmed and its slot has not ended. Everything else is Past, including cancelled bookings, so the user keeps a record of them. Upcoming is soonest first and Past is newest first. A slot has ended once the next hour begins, so a game in progress still shows as Upcoming. This differs from the free slot rule, where a slot stops being bookable as soon as it starts.
-- _Joining and overfill: joining an open game is instant. A Firestore transaction reads the booking, refuses it if every spot is filled, and otherwise adds the user to the players and adds one to the filled spots, so two users cannot take the last spot at once. The double booking rule above also stops a user joining a game at the same time as another of their bookings._
+- Joining and overfill: joining an open game is instant, there is no request for the host to approve. Quick checks on the phone come first. A game that has started is refused, and so is a user who already has another booking at that date and hour, which also stops them joining a second game at the same time. Then one Firestore transaction reads the game and asks GameJoin.checkJoin. A game that is missing, cancelled or not open gives BookingChanged, a user who is already in it gives AlreadyHasBooking, and a game with every spot taken gives GameFull. Otherwise the user is added to the players and one is added to the filled spots. Because the read and the write are in the same transaction, two users going for the last spot at once cannot both get it, Firestore reruns the slower one and it sees the game is full. The Firestore rules check the same things again, so a changed app cannot add other players or overfill a game.
 - _Weather: for an outdoor venue, once a date is picked, fetch the hourly rain probability at the venue coordinates. If the picked hour has a probability of 60% or more, show a rain warning under the time chips and in the booked message. Indoor venues are not checked. If the call fails or the date is past the forecast range, nothing is shown and booking still works._
 - Performance: the booking listener handles only the documents that changed (documentChanges) and writes them to Room in one batch, instead of rewriting the table on every update. It is removed on sign out, so no listener is held open for a user who has left. The Room writes run on one background thread, so database work never blocks the screen and sign out always empties the table after any earlier write. _Stable keys in every LazyColumn and LazyRow are added by Jonah, to be confirmed once the screens are finished._
 
@@ -149,7 +149,7 @@ The venues table is filled with 13 starter venues the first time the app runs. S
 
 Why Room and Firestore together: Firestore holds anything shared between users and gives live updates. Room holds an offline cache of venues and bookings so the app opens with no signal. A Firestore listener copies every booking change into Room, and screens read Room through Flow, so a booking made on one phone greys the slot on another with no refresh. The listener starts when a user is signed in, including at app start, and stops on sign out, when the bookings table is also emptied so the next user on that phone does not see the last user's cache. Neither Room nor Firestore alone would give both sharing and offline use.
 
-Security: every Firestore read and write needs a signed in user, and the rules are in firestore.rules in the repository. Users sign up with an email and password through Firebase Auth, which stores passwords hashed. The app never saves or logs a password and never copies an email into Firestore or Room, so other users only see the chosen username. The first version covers sign up. A user can read any user document but can only create or change their own, and its id field must match their Firebase ID. A username document can only be created by the signed in user, for their own ID, with a lower case name, and can never be changed or deleted from the app. Any signed in user can read bookings, because other phones need them to show taken slots and open games. A booking can only be created by its host, must start Confirmed with the host as the only player, and its document ID must match its own venueId, date and slotHour. An update is allowed in three cases: the host cancels or moves a booking, where only the status may change and only to Cancelled or Moved, a slot that is no longer Confirmed is booked again with the same checks as a new booking, or the host makes a private game open, where only openGame, totalSpots and filledSpots may change and openGame can only go from false to true. Bookings are never deleted. Anything not matched is refused. _The rule for joining an open game will be added when that step is built._
+Security: every Firestore read and write needs a signed in user, and the rules are in firestore.rules in the repository. Users sign up with an email and password through Firebase Auth, which stores passwords hashed. The app never saves or logs a password and never copies an email into Firestore or Room, so other users only see the chosen username. The first version covers sign up. A user can read any user document but can only create or change their own, and its id field must match their Firebase ID. A username document can only be created by the signed in user, for their own ID, with a lower case name, and can never be changed or deleted from the app. Any signed in user can read bookings, because other phones need them to show taken slots and open games. A booking can only be created by its host, must start Confirmed with the host as the only player, and its document ID must match its own venueId, date and slotHour. An update is allowed in four cases: the host cancels or moves a booking, where only the status may change and only to Cancelled or Moved, a slot that is no longer Confirmed is booked again with the same checks as a new booking, the host makes a private game open, where only openGame, totalSpots and filledSpots may change and openGame can only go from false to true, or any signed in user joins an open game, where only playerIds and filledSpots may change, the user is added once at the end of the players, and filledSpots goes up by exactly one and never past totalSpots. Bookings are never deleted. Anything not matched is refused.
 
 ### 3.4 Output
 
@@ -163,7 +163,7 @@ _Screen states: every screen shows a progress indicator while loading, plus empt
 
 Sign up and sign in show their state from AuthViewModel. A loading flag is true while Firebase answers, so the screen can show a spinner and turn the button off. The sign up fields have their own errors, one for each of email, password length, matching passwords and username, shown under the field. The last result is null until something is tried, then Success or one of the error cases, which the screen turns into a message from strings.xml. One function, authErrorMessage, picks the strings.xml message for each Firebase case, so Register and Login show the same words. Email in use and username taken show under their field, and no network or an unknown error show above the button.
 
-The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork, UnknownError or BookingChanged. Success carries the saved booking so Venue Detail can show a booked message with the venue, date and hour. NoNetwork means Firestore could not be reached, for example in airplane mode, and nothing is saved. BookingChanged only comes from changing a booking from My Bookings, when the Firestore copy was cancelled or joined on another phone since this phone last saw it. The other seven each map to a message in strings.xml (NoNetwork and UnknownError reuse the sign in messages), picked by bookingMessage, and show as text under the Book button. The ranked venue list follows the same null rule. Before the user's position is known it holds the filtered venues in name order with no distance, so the map and list still work when location permission is refused. If every sport is unticked the filtered list is empty, so the map shows the same empty message as when there are no venues.
+The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork, UnknownError, BookingChanged or GameFull. Success carries the saved booking so Venue Detail can show a booked message with the venue, date and hour. NoNetwork means Firestore could not be reached, for example in airplane mode, and nothing is saved. BookingChanged only comes from changing a booking from My Bookings or joining a game, when the Firestore copy was cancelled or changed on another phone since this phone last saw it. GameFull only comes from joining a game with every spot taken. The other eight each map to a message in strings.xml (NoNetwork and UnknownError reuse the sign in messages), picked by bookingMessage, and show as text under the Book button. The ranked venue list follows the same null rule. Before the user's position is known it holds the filtered venues in name order with no distance, so the map and list still work when location permission is refused. If every sport is unticked the filtered list is empty, so the map shows the same empty message as when there are no venues.
 
 ### 3.5 External APIs
 
@@ -199,6 +199,7 @@ The venue list starts as null rather than an empty list. Null means Room has not
 - BookingStatus has four values, not the three in the plan, because Jonah's change booking sets the old slot of a moved booking to Moved. It is kept apart from Cancelled so Past does not list a cancelled booking the user never cancelled. Past and Open Recent skip Moved ones, and the Firestore rules allow it only for the host.
 - My Bookings was removed from the plan on 22 November, then brought back the same day when Jonah built the screen with cancel and change booking. It reads Room like every other screen and keeps only the bookings whose players include the signed in user, so it shows games they host and games they joined. A first version read the user's bookings straight from Firestore with a second listener. It was replaced so there is one listener and one data flow, Firestore to Room to the screen.
 - Open Recent on the map opens the venue of the user's latest booking by date and hour, not the booking they made last. Storing when each booking was made would need a new field and a Room migration, which the project avoids. The two only differ when a user books a later day first and an earlier day after.
+- The Firestore rules cannot see the clock, so they do not refuse a join to a game that has already started. That check is on the phone only, in joinGame. A changed app could join a started game, which does no harm because the game is already underway.
 - The booking listener stops itself if Firestore reports an error such as permission denied, and only starts again on the next sign in. A document that cannot be turned into a Booking is skipped, so one bad document cannot crash the app. The first copy of the bookings needs a network connection, and offline the app shows the last cached copy.
 
 
@@ -260,6 +261,7 @@ Room DAO for the bookings table. Room generates the code at build time.
 | getAllBookings() | Returns all bookings, soonest first, and updates when the table changes. | Flow<List<Booking>> |
 | getConfirmedBookingsForVenueOnDate() | Returns confirmed bookings at a venue on a date, so taken slots can be disabled. | Flow<List<Booking>> |
 | getConfirmedBookingsAtTime() | Returns confirmed bookings at a date and hour, used to stop two bookings at once. | List<Booking> |
+| getBookingById() | Returns one booking by its id, or null if this phone does not have it. Joining a game uses it to look up the date and hour. | String, Booking? |
 | updateStatus() | Changes one booking's status, used for cancelling and for setting the old slot of a moved booking to Moved. | String, BookingStatus |
 
 ### 4.8 AppDatabase.kt
@@ -323,6 +325,8 @@ The only way the app reads and changes bookings. Reads come from Room through Bo
 | createBookingOnline() | Runs a Firestore transaction on bookings/{id}. Returns SlotTaken if the document exists and is Confirmed, otherwise writes the booking, then saves it to Room and returns Success. Network and other errors return NoNetwork or UnknownError. | Booking, BookingResult |
 | cancelBookingOnline() | Sets the Firestore status to CANCELLED in a transaction, then the Room row. Returns false if there is no document or the write fails. | String, Boolean |
 | changeBookingOnline() | Saves a change from My Bookings in one transaction. Returns BookingChanged if the Firestore copy is no longer Confirmed or someone has joined, SlotTaken if the new slot is taken, otherwise updates the open game fields or books the new slot and sets the old one to Moved. Room is then changed the same way. | Booking, BookingResult |
+| getBookingById() | Returns one booking from Room by its id, or null. Used for the local checks before a join. | String, Booking? |
+| joinGameOnline() | Joins an open game in one Firestore transaction. It reads the game, asks GameJoin.checkJoin if the user can join, and if so adds the user to playerIds and one to filledSpots, then Room is changed the same way. Two phones going for the last spot cannot both win, because Firestore reruns the slower transaction, which then sees the game is full. Returns Success with the updated booking, or GameFull, AlreadyHasBooking, BookingChanged, NoNetwork or UnknownError. | String, Booking?, BookingResult |
 | roomWriteScope (private property) | The coroutine scope the listener uses for Room writes. It runs on one thread, so writes happen in the order they were launched, and a failed write does not cancel later ones. | CoroutineScope |
 | startBookingListener() | Starts a Firestore snapshot listener on the bookings collection, all statuses. For each changed document it builds a Booking, skips any that fail or have a blank id, and saves the batch to Room. Does nothing if a listener is already running. | ListenerRegistration?, List<Booking> |
 | stopBookingListenerAndClear() | Removes the listener, then empties the bookings table on the same single thread, so it runs after any earlier write. | ListenerRegistration? |
@@ -330,7 +334,7 @@ The only way the app reads and changes bookings. Reads come from Room through Bo
 
 ### 4.14 BookingResult.kt
 
-A sealed class of the possible outcomes of a booking attempt: Success holding the saved Booking, SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork, UnknownError and BookingChanged. BookingChanged is only given when changing a booking that was cancelled or joined on another phone in the meantime. A sealed class was chosen over an enum so Success can carry data. It has no functions.
+A sealed class of the possible outcomes of a booking attempt: Success holding the saved Booking, SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork, UnknownError, BookingChanged and GameFull. BookingChanged is only given when changing a booking or joining a game that was cancelled or changed on another phone in the meantime. GameFull is only given when joining a game that has every spot taken. A sealed class was chosen over an enum so Success can carry data. It has no functions.
 
 ### 4.15 Slot.kt
 
@@ -385,7 +389,8 @@ Handles a booking attempt for the Venue Detail screen, the only booking screen.
 |---|---|---|
 | bookSlot() | Gets the signed in user's ID and reports NotSignedIn if there is none. That ID is the host and the first player. Runs localCheck, and if it passes builds a confirmed booking with the ID venueId_date_slotHour and saves it through createBookingOnline. Open games start with the host in one spot. Reports Success, SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork or UnknownError. | Booking, StateFlow<BookingResult?> |
 | changeBooking() | Changes a booking from My Bookings. Reports NotSignedIn if there is no user, runs localCheck leaving out the booking itself, then builds the changed booking with BookingChanges and saves it through changeBookingOnline. | Booking, StateFlow<BookingResult?> |
-| localCheck() | Private. The checks both functions share: refuses a slot that has started, then fetches the confirmed bookings at that date and hour, leaves out the booking being changed, and checks the slot and user clash rules. Returns the problem, or null if all pass. | List<Booking>, String?, BookingResult? |
+| joinGame() | Joins an open game from the Open Games tab. Reports NotSignedIn if there is no user and BookingChanged if this phone does not have the game. Runs localCheck with the game itself left out, so a game that has started or another booking at the same date and hour is refused, then joins through joinGameOnline. | String, Booking?, StateFlow<BookingResult?> |
+| localCheck() | Private. The checks bookSlot, changeBooking and joinGame share: refuses a slot that has started, then fetches the confirmed bookings at that date and hour, leaves out the booking being changed, and checks the slot and user clash rules. Returns the problem, or null if all pass. | List<Booking>, String?, BookingResult? |
 | clearResult() | Resets the result after the screen has shown it. | StateFlow<BookingResult?> |
 
 ### 4.19 MyBookingsViewModel.kt
@@ -589,8 +594,8 @@ Picks the open games a player can still join and sorts them nearest first, then 
 
 | Function | What it does | Data structures |
 |---|---|---|
-| joinableGames() | Keeps bookings that are open games, Confirmed, have a free spot and have not started. | List<Booking> |
-| rankOpenGames() | Filters the bookings, adds each venue's name and distance, and sorts by distance, then date, then hour. | List<Booking>, List<Venue>, MutableMap<String, Venue>, List<OpenGameWithDistance>, Double? |
+| joinableGames() | Keeps bookings that are open games, Confirmed, have a free spot and have not started. Also drops a game the signed in user is already in, whether they host it or joined it, because there is nothing left for them to join. With no signed in user nothing is dropped for that reason. | List<Booking>, String? |
+| rankOpenGames() | Filters the bookings with joinableGames, passing on the signed in user, adds each venue's name and distance, and sorts by distance, then date, then hour. | List<Booking>, List<Venue>, MutableMap<String, Venue>, List<OpenGameWithDistance>, Double?, String? |
 
 ### 4.34 UserLocation.kt
 
@@ -625,6 +630,8 @@ Unit tests for the open game filter and the open game ranking. Every test uses a
 | sameVenue_sortsByDateThenHour() | Checks games at one venue sort by date, then hour. | List<String> |
 | unknownPosition_hasNoDistancesAndSortsByDateThenHour() | Checks a null position gives null distances and a date then hour order. | List<OpenGameWithDistance>, Double? |
 | gameWithMissingVenue_showsTheVenueIdAndSortsLast() | Checks a game with no venue shows its venueId, has no distance and goes last. | List<OpenGameWithDistance> |
+| gameTheUserIsIn_isDropped_otherGamesKept() | Checks a game with the user in its players is dropped and another game is kept. | List<Booking> |
+| rankedGames_leaveOutTheUsersOwnGames() | Checks rankOpenGames passes the user on, so the Open Games tab leaves out the user's own games. | List<OpenGameWithDistance> |
 
 ### 4.37 OpenGamesViewModel.kt
 
@@ -632,7 +639,7 @@ Data for the Open Bookings tab. It joins the bookings, the venues and the shared
 
 | Function | What it does | Data structures |
 |---|---|---|
-| openGames (property) | Combines all bookings, all venues and the position, then calls OpenGameRanking.rankOpenGames with today's date and hour. It is null while loading and an empty list when there are no games to join. | StateFlow<List<OpenGameWithDistance>?> |
+| openGames (property) | Combines all bookings, all venues and the position, then calls OpenGameRanking.rankOpenGames with today's date and hour and the signed in user's ID, so the user's own games are left out. It is null while loading and an empty list when there are no games to join. | StateFlow<List<OpenGameWithDistance>?> |
 
 ### 4.38 SignUpValidator.kt
 
@@ -788,7 +795,7 @@ Picks the strings.xml message Venue Detail shows under the Book button for a boo
 
 | Function | What it does | Data structures |
 |---|---|---|
-| bookingMessage() | Returns the string ID for SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork, UnknownError or BookingChanged, and null for Success or when nothing has been tried. The sealed class means every case must be covered. | BookingResult?, Int? |
+| bookingMessage() | Returns the string ID for SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork, UnknownError, BookingChanged or GameFull, and null for Success or when nothing has been tried. The sealed class means every case must be covered. | BookingResult?, Int? |
 
 ### 4.52 BookingMessagesTest.kt
 
@@ -802,6 +809,7 @@ Unit tests for bookingMessage. The error cases share one code path, so a few of 
 | notSignedIn_givesNotSignedInMessage() | Checks NotSignedIn gives the sign in string. | Int? |
 | noNetwork_givesNoNetworkMessage() | Checks NoNetwork gives the no network string. It stands for UnknownError too. | Int? |
 | bookingChanged_givesBookingChangedMessage() | Checks BookingChanged gives its own new string. | Int? |
+| gameFull_givesGameFullMessage() | Checks GameFull gives its own new string. | Int? |
 
 ### 4.53 BookingIds.kt
 
@@ -845,3 +853,25 @@ Unit tests for the change booking rules, one per rule.
 | changedBooking_newTime_getsNewIdAndKeepsTheRest() | Checks a moved booking gets the new id and keeps its venue, sport, host and players. | Booking |
 | changedBooking_privateMadeOpen_takesPickedSpotsAndHostFillsOne() | Checks a private game made open takes the picked spots with one filled. | Booking |
 | changedBooking_openGame_neverGoesPrivate() | Checks an open game stays open even with the switch off. | Booking |
+
+### 4.58 GameJoin.kt
+
+The rules for joining an open game. Pure Kotlin, so it is unit tested without a device. The Firestore transaction in BookingRepository reads the game and asks this what to do with it.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| checkJoin() | Returns the reason the user cannot join, or null if they can. A missing game, or one that is cancelled, moved or not open, gives BookingChanged. A user already in the game, which includes the host, gives AlreadyHasBooking. A game with every spot taken gives GameFull. | Booking?, String, BookingResult? |
+| withPlayer() | Returns the game as it is once the user has joined, the same booking with the user added to the end of playerIds and one more spot filled. | Booking, String, List<String> |
+
+### 4.59 GameJoinTest.kt
+
+Unit tests for the join rules, one per rule and boundary. Every test starts from an open game with 4 spots and 2 filled.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| missingGame_isBookingChanged() | Checks a game that is not in Firestore gives BookingChanged. | Booking? |
+| cancelledGame_isBookingChanged() | Checks a cancelled game gives BookingChanged. It also stands for a game that is not open, which is the same check. | Booking |
+| alreadyInTheGame_isAlreadyHasBooking() | Checks a user who is already a player is refused. | Booking |
+| everySpotTaken_isGameFull() | Checks 4 of 4 spots is refused, right on the limit. | Booking |
+| oneSpotLeft_canJoin() | Checks 3 of 4 spots can still be joined, one under the limit. | Booking |
+| withPlayer_addsTheUserAndOneSpot() | Checks the user is added to the end of the players, one spot more is filled and nothing else on the booking changes. | Booking, List<String> |

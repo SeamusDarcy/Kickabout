@@ -43,4 +43,10 @@ class BookingMessagesTest {
     fun bookingChanged_givesBookingChangedMessage() {
         assertEquals(R.string.error_booking_changed, bookingMessage(BookingResult.BookingChanged))
     }
+
+    // same reason, GameFull has its own new string
+    @Test
+    fun gameFull_givesGameFullMessage() {
+        assertEquals(R.string.error_game_full, bookingMessage(BookingResult.GameFull))
+    }
 }
