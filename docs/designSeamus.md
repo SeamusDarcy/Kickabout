@@ -142,6 +142,8 @@ A booking's ID is built from its venue, date and hour, for example stoneybatter-
 
 Booking has no field for when it was made. A created time was tried on 22 November for the Open Recent button but removed, because it needed a Room migration and the database stays at version 1. The latest booking is found by date and hour instead.
 
+The light, dark or system theme choice is saved in SharedPreferences, a small private key and value file on the phone. It is one setting for the phone and not for a user, so it does not need Room or Firestore and stays after sign out.
+
 Room cannot store lists, so a TypeConverter saves Venue.sports and Booking.playerIds as comma separated text and splits them back when reading.
 
 AppDatabase is a single Room database holding the venues and bookings tables. It is created once and shared by the whole app, so every screen reads the same data. Screens and ViewModels reach Room only through two repository classes, VenueRepository and BookingRepository. This keeps the storage layer in one place so the Firestore listener sits behind them and no screen needed to change.
@@ -693,6 +695,7 @@ Talks to Firebase Auth and Firestore for sign up, sign in, sign out and password
 | signIn() | Signs in with an email and password and returns Success with the user ID, or the matching error. | String, AuthResult |
 | signOut() | Signs out of Firebase. The auth state listener in PitchBookingApp then stops the booking listener and empties the cached bookings. | None |
 | sendPasswordReset() | Asks Firebase to email a reset link. | String, AuthResult |
+| getUsername() | Reads only the username field of one users document, for the Settings header. Returns null if the document is missing or cannot be read, so the screen shows no name instead of failing. | String, String? |
 | reserveUsernameAndSaveUser() | One Firestore transaction. If the lower case username document exists it returns false, otherwise it writes the usernames document and the User document and returns true. | String, Boolean, User |
 | resultForError() | Turns a Firebase exception into an AuthResult. A wrong password and an unknown email give the same result. | Exception, AuthResult |
 
@@ -905,3 +908,24 @@ Shows the "Someone joined your game" notification. The rule for when is in JoinN
 |---|---|---|
 | createChannel() | Creates the notification channel on Android 8 and later, where a notification must belong to one. Older phones skip it. Called once at app start. | NotificationChannel, NotificationManager |
 | showJoined() | Shows the notification for one game with the filled and total spots, and opens the app when tapped. Does nothing if notifications are off or the permission was refused. The notification ID comes from the booking ID, so a second join on the same game replaces the first. | Booking, Intent, PendingIntent, NotificationCompat |
+
+### 4.63 ThemeSettings.kt
+
+Holds the ThemeMode enum (System, Light or Dark) and remembers the user's choice in SharedPreferences, so it stays after the app closes. Written by Jonah, tidied by Seamus with every name unchanged.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| themeMode (property) | The current choice as a live value. MainActivity watches it and recolours the app when it changes. | StateFlow<ThemeMode> |
+| setThemeMode() | Saves the new choice to SharedPreferences and updates themeMode. | ThemeMode, SharedPreferences |
+| loadSavedThemeMode() | Private. Reads the saved name and turns it back into a ThemeMode, falling back to System if nothing is saved or the value is unknown. | String, ThemeMode |
+
+### 4.64 SettingsViewModel.kt
+
+Data for the Settings screen: the signed in user's name and the theme choice.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| themeMode (property) | Passes on the saved theme choice from ThemeSettings. | StateFlow<ThemeMode> |
+| username (property) | The signed in user's username for the Settings header. Null while it loads, when nobody is signed in or when it cannot be read. | StateFlow<String?> |
+| setThemeMode() | Saves a new theme choice through ThemeSettings. | ThemeMode |
+| loadUsername() | Private. Runs once when the ViewModel is made. Gets the signed in user's ID and, if there is one, reads their username through AuthRepository in viewModelScope. | String?, StateFlow<String?> |
