@@ -1,7 +1,6 @@
 rules_version = '2';
 
-// Firestore security rules, covers sign up and bookings.
-// Join requests and the rest are added when those steps are built.
+// Firestore security rules, covers sign up, bookings and joining an open game.
 // Anything not matched below is refused, so the other collections stay closed for now.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -45,12 +44,15 @@ service cloud.firestore {
       allow create: if request.auth != null
         && validNewBooking(bookingId);
 
-      // three kinds of update are allowed
+      // four kinds of update are allowed
       // 1. the host cancels their own booking, or moves it to a new time, only the status may change,
       //    to CANCELLED or MOVED (MOVED is the old slot of a moved booking)
       // 2. anyone rebooks a slot that is not CONFIRMED any more (it was cancelled), same checks as a new booking
       // 3. the host makes their private game open, only the three open game fields may change.
       //    openGame must go from false to true, so an open game can never be made private again
+      // 4. any signed in user joins an open game. Only playerIds and filledSpots may change, the user is added
+      //    once on the end of playerIds, filledSpots goes up by exactly 1 and never past totalSpots.
+      //    in checks if a value is in a list, concat joins two lists, so this only lets the user add themselves
       allow update: if request.auth != null
         && (
           (resource.data.hostId == request.auth.uid
@@ -66,6 +68,14 @@ service cloud.firestore {
             && resource.data.openGame == false
             && request.resource.data.openGame == true
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['openGame', 'totalSpots', 'filledSpots']))
+          ||
+          (resource.data.status == 'CONFIRMED'
+            && resource.data.openGame == true
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['playerIds', 'filledSpots'])
+            && !(request.auth.uid in resource.data.playerIds)
+            && request.resource.data.playerIds == resource.data.playerIds.concat([request.auth.uid])
+            && request.resource.data.filledSpots == resource.data.filledSpots + 1
+            && request.resource.data.filledSpots <= resource.data.totalSpots)
         );
 
       // cancelling only changes the status, so a booking is never deleted and the history stays

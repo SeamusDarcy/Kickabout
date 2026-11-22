@@ -104,7 +104,39 @@ class BookingViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    // The three local checks bookSlot and changeBooking both do, written once so they can never drift apart.
+    // Joins an open game from the Open Games tab. bookingId is the id of the game, the Booking inside each card.
+    // Same shape as bookSlot and changeBooking, quick checks on this phone first, then Firestore does the real check
+    // the result goes into the same bookingResult, so the screen shows it with bookingMessage like every other result
+    fun joinGame(bookingId: String) {
+        viewModelScope.launch {
+            val userId = authRepository.currentUserId()
+            if (userId == null) {
+                _bookingResult.value = BookingResult.NotSignedIn
+                return@launch
+            }
+
+            // the game as this phone has it, Room mirrors every booking so this should always be there
+            // null means it isnt, so what the user was looking at is out of date
+            val game = bookingRepository.getBookingById(bookingId)
+            if (game == null) {
+                _bookingResult.value = BookingResult.BookingChanged
+                return@launch
+            }
+
+            // the game itself is left out of the checks, otherwise it would count as a clash with itself
+            // so this refuses a game that has started, and a user who has another booking at that date and hour
+            val problem = localCheck(userId, game.venueId, game.date, game.slotHour, ignoreBookingId = bookingId)
+            if (problem != null) {
+                _bookingResult.value = problem
+                return@launch
+            }
+
+            // the real check, GameFull and the rest are decided inside the transaction by GameJoin.checkJoin
+            _bookingResult.value = bookingRepository.joinGameOnline(bookingId, userId)
+        }
+    }
+
+    // The three local checks bookSlot, changeBooking and joinGame all do, written once so they can never drift apart.
     // Gives back the problem, or null if all three pass, null as a signal for nothing wrong
     // suspend because getConfirmedBookingsAtTime is a room query and has to wait for it
     // ignoreBookingId is the booking being changed so it doesnt count against itself, null for a new booking

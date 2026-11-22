@@ -33,7 +33,8 @@ class OpenGameRankingTest {
         status: BookingStatus = BookingStatus.CONFIRMED,
         openGame: Boolean = true,
         totalSpots: Int = 4,
-        filledSpots: Int = 1
+        filledSpots: Int = 1,
+        playerIds: List<String> = emptyList()
     ): Booking {
         return Booking(
             id = id,
@@ -43,7 +44,8 @@ class OpenGameRankingTest {
             status = status,
             openGame = openGame,
             totalSpots = totalSpots,
-            filledSpots = filledSpots
+            filledSpots = filledSpots,
+            playerIds = playerIds
         )
     }
 
@@ -54,6 +56,37 @@ class OpenGameRankingTest {
     }
 
     // joinableGames
+
+    // signed in as "me", mine has me in it and theirs does not, so only theirs is kept
+    // the game with me in it is dropped whether I host it or joined it, both put me in playerIds
+    @Test
+    fun gameTheUserIsIn_isDropped_otherGamesKept() {
+        val mine = game("mine", playerIds = listOf("host", "me"))
+        val theirs = game("theirs", playerIds = listOf("host"))
+
+        val result = OpenGameRanking.joinableGames(listOf(mine, theirs), today, currentHour, userId = "me")
+
+        assertEquals(listOf(theirs), result)
+    }
+
+    // rankOpenGames has to pass the user on to joinableGames, otherwise the Open Games tab would still show my own games
+    @Test
+    fun rankedGames_leaveOutTheUsersOwnGames() {
+        val mine = game("mine", playerIds = listOf("me"))
+        val theirs = game("theirs", playerIds = listOf("host"))
+
+        val ranked = OpenGameRanking.rankOpenGames(
+            bookings = listOf(mine, theirs),
+            venues = allVenues,
+            userLatitude = userLatitude,
+            userLongitude = userLongitude,
+            today = today,
+            currentHour = currentHour,
+            userId = "me"
+        )
+
+        assertEquals(listOf("theirs"), ranked.map { it.booking.id })
+    }
 
     @Test
     fun normalOpenGame_isKept() {

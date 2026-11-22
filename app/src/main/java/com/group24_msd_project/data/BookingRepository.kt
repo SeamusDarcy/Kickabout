@@ -11,6 +11,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import com.group24_msd_project.util.GameJoin
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.Executors
 
@@ -236,6 +237,50 @@ class BookingRepository(
                     bookingDao.updateStatus(old.id, BookingStatus.MOVED)
                 }
                 bookingDao.insert(changed) // REPLACE, so when nothing moved this just overwrites the old row with the open game fields
+            }
+            return result
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return resultForError(e)
+        }
+    }
+
+    // One booking from Room by its id, null if this phone does not have it. joinGame uses it for the local checks.
+    suspend fun getBookingById(bookingId: String): Booking? = bookingDao.getBookingById(bookingId)
+
+    // Joins an open game. One Firestore transaction reads the game, asks GameJoin.checkJoin if the user can join,
+    // and if so adds them to playerIds and adds 1 to filledSpots, then Room is changed the same way.
+    // The read and the write are in the same transaction, so if two phones go for the last spot at the same moment
+    // Firestore reruns the slower one, which then sees the spots are full and gets GameFull. Same idea as createBookingOnline.
+    suspend fun joinGameOnline(bookingId: String, userId: String): BookingResult {
+        val bookingRef = firestore.collection("bookings").document(bookingId)
+
+        try {
+            val result: BookingResult = firestore.runTransaction { transaction ->
+                // toObject builds a Booking from the doc, null if the doc is not there, same as in changeBookingOnline
+                val online = transaction.get(bookingRef).toObject(Booking::class.java)
+                val problem = GameJoin.checkJoin(online, userId)
+
+                if (problem != null) {
+                    problem // GameFull, AlreadyHasBooking or BookingChanged, nothing is written
+                } else {
+                    // !! because checkJoin gives a problem for a null game, so if there was none online is not null here
+                    // kotlin cant see that itself, thats why the !! is needed
+                    val joined = GameJoin.withPlayer(online!!, userId)
+                    // the rules only let a joiner change these two fields, and only add themselves
+                    val joinFields = mutableMapOf<String, Any>()
+                    joinFields["playerIds"] = joined.playerIds
+                    joinFields["filledSpots"] = joined.filledSpots
+                    transaction.update(bookingRef, joinFields)
+                    BookingResult.Success(joined)
+                }
+            }.await()
+
+            // Room only changes once Firestore said yes, same as booking
+            // the listener would bring the same change in a moment later anyway, this just makes it show straight away
+            if (result is BookingResult.Success) {
+                bookingDao.insert(result.booking)
             }
             return result
         } catch (e: CancellationException) {

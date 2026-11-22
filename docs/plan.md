@@ -7,12 +7,16 @@
 - [In progress] Auth: email and password sign up, sign in and sign out, username check, password reset
 - [In progress] Booking validation: no double booking, no clashing bookings for one user
 - [Done] Ranking for venues and open games
+- [Done] Open Games leaves out the games the signed in user hosts or has joined
 - [Done] My Bookings and change booking backend: My Bookings and Open Recent read Room, cancel, move a booking, make a private game open (device checks to do)
 - [Not started] Quick Book suggestion (last booking a week on, or the nearest free slot), with its reason shown
 - [Not started] Weather: Open-Meteo rain line at the picked hour (no key), the rain decision and the quiet failure path
 - [In progress] firestore.rules
 - [Cut] Play habits calculation
 - [Not started] Performance measures for Room and Firestore
+- [Not started] Username for the Settings screen, read from the user's document
+- [Not started] A flag so the venue screen can tell an unknown venue from one that is still loading
+- [Not started] Tidy the theme settings files into the backend style
 ## Jonah
 
 - [Not started] All screens: Map, Venue Detail (also the booking screen, Booking and Confirmation merged into it), Open Bookings, Game Detail, My Bookings, Friends, Settings

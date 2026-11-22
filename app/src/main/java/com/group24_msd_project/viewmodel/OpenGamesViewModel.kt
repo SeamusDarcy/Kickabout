@@ -18,6 +18,9 @@ class OpenGamesViewModel(application: Application) : AndroidViewModel(applicatio
     private val bookingRepository = (application as PitchBookingApp).bookingRepository
     private val venueRepository = (application as PitchBookingApp).venueRepository
 
+    // only used to ask who is signed in, so the games they host or already joined are left out of the list
+    private val authRepository = (application as PitchBookingApp).authRepository
+
     // The same shared position the Map tab writes. It is null until the position is known.
     private val locationRepository = (application as PitchBookingApp).locationRepository
 
@@ -39,7 +42,9 @@ class OpenGamesViewModel(application: Application) : AndroidViewModel(applicatio
             userLatitude = location?.latitude,
             userLongitude = location?.longitude,
             today = DateTimeHelper.todayAsText(),
-            currentHour = DateTimeHelper.currentHour()
+            currentHour = DateTimeHelper.currentHour(),
+            // read here inside the lambda so it is whoever is signed in right now, signing out empties Room which runs this again
+            userId = authRepository.currentUserId()
         )
     }.stateIn(
         scope = viewModelScope,

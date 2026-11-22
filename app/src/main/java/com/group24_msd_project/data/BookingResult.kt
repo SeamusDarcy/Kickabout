@@ -30,4 +30,8 @@ sealed class BookingResult {
     // it was cancelled or someone joined it, so the move or change is refused and nothing is saved
     // the Firestore transaction finds this, the phone copy in Room might be a moment behind
     data object BookingChanged : BookingResult()
+
+    // Only for joining an open game. Every spot is already taken, so the join is refused and nothing is saved.
+    // the Firestore transaction finds this, the screen the user was looking at might be a moment behind
+    data object GameFull : BookingResult()
 }

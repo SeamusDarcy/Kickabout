@@ -100,4 +100,5 @@
     <string name="open_recent">Open Recent</string>
     <string name="error_booking_changed">This booking changed on another phone, please try again</string>
     <string name="settings_signed_in_as">Signed in as</string>
+    <string name="error_game_full">This game is full</string>
 </resources>
