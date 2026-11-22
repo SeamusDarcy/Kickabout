@@ -98,5 +98,6 @@
     <string name="search_venues">Cuardaigh</string>
     <string name="search_clear">Glan an cuardach</string>
     <string name="open_recent">Oscail an Ceann is Déanaí</string>
+    <string name="error_booking_changed">Athraíodh an áirithint seo ar fhón eile, bain triail eile as</string>
     <string name="settings_signed_in_as">Logáilte isteach mar</string>
 </resources>

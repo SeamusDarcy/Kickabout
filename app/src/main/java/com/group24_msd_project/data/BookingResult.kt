@@ -25,4 +25,9 @@ sealed class BookingResult {
 
     // Any other Firestore error, for example the rules said no. Nothing was saved.
     data object UnknownError : BookingResult()
+
+    // Only for changing a booking from My Bookings. The booking changed on another phone since this one last saw it,
+    // it was cancelled or someone joined it, so the move or change is refused and nothing is saved
+    // the Firestore transaction finds this, the phone copy in Room might be a moment behind
+    data object BookingChanged : BookingResult()
 }

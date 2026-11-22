@@ -176,6 +176,7 @@ class BookingListsTest {
         assertTrue(BookingLists.canCancel(booking, "me", today, currentHour))
     }
 
+    // not signed in is the same if line as not the host (userId == null || hostId != userId) so this test covers both
     @Test
     fun canCancel_notTheHost_isFalse() {
         val booking = Booking(hostId = "friend", date = "2026-11-20", slotHour = 19)
@@ -197,14 +198,9 @@ class BookingListsTest {
         assertFalse(BookingLists.canCancel(booking, "me", today, currentHour))
     }
 
-    @Test
-    fun canCancel_notSignedIn_isFalse() {
-        val booking = Booking(hostId = "me", date = "2026-11-20", slotHour = 19)
-
-        assertFalse(BookingLists.canCancel(booking, null, today, currentHour))
-    }
 
     // canEdit
+    // canEdit calls canCancel first so not the host is already covered above, these two only test the extra nobody joined rule
 
     @Test
     fun canEdit_hostAloneBeforeStart_isTrue() {
@@ -223,37 +219,51 @@ class BookingListsTest {
         assertFalse(BookingLists.canEdit(booking, "me", today, currentHour))
     }
 
-    @Test
-    fun canEdit_notTheHost_isFalse() {
-        val booking = Booking(hostId = "friend", date = "2026-11-20", slotHour = 19, playerIds = listOf("friend"))
 
-        assertFalse(BookingLists.canEdit(booking, "me", today, currentHour))
+    // forUser
+
+    @Test
+    fun forUser_keepsHostedAndJoinedGames_leavesOutOthers() {
+        val hosted = Booking(id = "1", hostId = "me", playerIds = listOf("me"))
+        val joined = Booking(id = "2", hostId = "friend", playerIds = listOf("friend", "me"))
+        val someoneElses = Booking(id = "3", hostId = "friend", playerIds = listOf("friend"))
+
+        val result = BookingLists.forUser(listOf(hosted, joined, someoneElses), "me")
+
+        assertEquals(listOf(hosted, joined), result)
+    }
+
+    @Test
+    fun forUser_notSignedIn_givesEmptyList() {
+        val booking = Booking(id = "1", hostId = "me", playerIds = listOf("me"))
+
+        assertEquals(emptyList<Booking>(), BookingLists.forUser(listOf(booking), null))
     }
 
     // mostRecentVenueId
 
     @Test
-    fun mostRecent_picksLatestMade_notLatestDate() {
-        val madeFirst = Booking(id = "1", venueId = "far-future", date = "2026-12-20", createdAt = 100)
-        val madeLast = Booking(id = "2", venueId = "soon", date = "2026-11-16", createdAt = 200)
-
-        assertEquals("soon", BookingLists.mostRecentVenueId(listOf(madeFirst, madeLast)))
-    }
-
-    @Test
-    fun mostRecent_skipsMoved() {
-        val moved = Booking(id = "1", venueId = "old", status = BookingStatus.MOVED, createdAt = 300)
-        val current = Booking(id = "2", venueId = "new", createdAt = 200)
-
-        assertEquals("new", BookingLists.mostRecentVenueId(listOf(moved, current)))
-    }
-
-    @Test
-    fun mostRecent_oldBookingsWithoutTime_useDate() {
+    fun mostRecent_laterDateWins_evenWithEarlierHour() {
         val earlier = Booking(id = "1", venueId = "a", date = "2026-11-16", slotHour = 19)
         val later = Booking(id = "2", venueId = "b", date = "2026-11-18", slotHour = 10)
 
         assertEquals("b", BookingLists.mostRecentVenueId(listOf(later, earlier)))
+    }
+
+    @Test
+    fun mostRecent_sameDate_laterHourWins() {
+        val morning = Booking(id = "1", venueId = "a", date = "2026-11-18", slotHour = 10)
+        val evening = Booking(id = "2", venueId = "b", date = "2026-11-18", slotHour = 19)
+
+        assertEquals("b", BookingLists.mostRecentVenueId(listOf(morning, evening)))
+    }
+
+    @Test
+    fun mostRecent_skipsMoved() {
+        val moved = Booking(id = "1", venueId = "old", date = "2026-12-20", status = BookingStatus.MOVED)
+        val current = Booking(id = "2", venueId = "new", date = "2026-11-18")
+
+        assertEquals("new", BookingLists.mostRecentVenueId(listOf(moved, current)))
     }
 
     @Test

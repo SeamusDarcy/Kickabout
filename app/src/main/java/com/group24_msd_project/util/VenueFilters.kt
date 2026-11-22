@@ -57,24 +57,38 @@ object VenueFilters {
     }
 
     // keeps the venues whose name, address or any of its sports has the search text in it, ignoring capitals
-    // trim drops spaces at the start and end, so a stray space doesn't hide everything
     // blank search means the user hasn't typed anything so every venue is kept
+    // search bar text is shared through MapFilters so the map and the View all list search the same thing
     fun filterBySearch(venues: List<Venue>, search: String): List<Venue> {
+        // trim drops spaces at the start and end, same as trim() in java, so a stray space doesn't hide everything
         val text = search.trim()
         if (text.isEmpty()) {
             return venues
         }
         val result = mutableListOf<Venue>()
         for (venue in venues) {
-            // ignoreCase = true is like equalsIgnoreCase in java but for contains
-            // any { } is true if the check is true for at least one sport, like a for loop that stops at the first match
-            val matches = venue.name.contains(text, ignoreCase = true) ||
-                venue.address.contains(text, ignoreCase = true) ||
-                venue.sports.any { sport -> sport.contains(text, ignoreCase = true) }
-            if (matches) {
+            if (matchesSearch(venue, text)) {
                 result.add(venue)
             }
         }
         return result
+    }
+
+    // True if the venues name, address or one of its sports has the text in it
+    // ignoreCase = true is like equalsIgnoreCase in java but for contains, so "astro" finds "Astro"
+    private fun matchesSearch(venue: Venue, text: String): Boolean {
+        if (venue.name.contains(text, ignoreCase = true)) {
+            return true
+        }
+        if (venue.address.contains(text, ignoreCase = true)) {
+            return true
+        }
+        // check each sport, stops at the first one that matches
+        for (sport in venue.sports) {
+            if (sport.contains(text, ignoreCase = true)) {
+                return true
+            }
+        }
+        return false // nothing matched
     }
 }

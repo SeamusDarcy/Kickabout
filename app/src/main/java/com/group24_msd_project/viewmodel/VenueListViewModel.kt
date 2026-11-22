@@ -9,6 +9,7 @@ import com.group24_msd_project.data.VenueWithDistance
 import com.group24_msd_project.util.BookingLists
 import com.group24_msd_project.util.VenueFilters
 import com.group24_msd_project.util.VenueRanking
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -111,37 +112,50 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
     val maxDistanceKm: StateFlow<Int> = _maxDistanceKm
 
     // What's in the search bar, the map and the View all list both show and change the same text
+    // read only view of the shared text in MapFilters, same idea as maxDistanceKm above
     val searchText: StateFlow<String> = mapFilters.searchText
 
+    // the search bar calls this every time the user types, it writes into MapFilters so the other screen sees it too
     fun setSearchText(text: String) {
         mapFilters.searchText.value = text
     }
 
     // true once the user has changed any filter, the filter button is filled in then so they can see it's on
+    // combine waits for all three flows then runs again when any of them change, same as filteredVenues below
     val filtersOn: StateFlow<Boolean> =
         combine(selectedSports, availableSports, _maxDistanceKm) { selected, all, km ->
-            selected != all.toSet() || km < MAX_DISTANCE_KM
+            // toSet turns the list of every sport into a set so it can be compared with the ticked sports
+            // two sets are equal if they have the same items, whatever order, same as new HashSet<>(list) in java
+            val everySportTicked = selected == all.toSet()
+            val distanceLimited = km < MAX_DISTANCE_KM // slider at the top means no limit
+            // on if a sport has been unticked or the distance has been lowered
+            // last line of the lambda is what combine gives back
+            !everySportTicked || distanceLimited
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = false
         )
 
-    // The venue of the booking the user made last, for the map's Open Recent button. null hides the button.
-    // Read from Firestore like My Bookings, flowOf(null) when nobody is signed in
-    val recentVenueId: StateFlow<String?> = authRepository.currentUserId()
-        ?.let { userId -> bookingRepository.getBookingsForUser(userId).map { BookingLists.mostRecentVenueId(it) } }
-        ?.stateIn(
+    // The venue of the users latest booking, for the map's Open Recent button. null hides the button.
+    // Read from Room the same way as My Bookings, forUser picks out this users bookings then mostRecentVenueId picks the latest
+    // the user is read inside the lambda so it is always whoever is signed in now, nobody signed in gives an empty list so null
+    val recentVenueId: StateFlow<String?> = bookingRepository.getAllBookings()
+        .map { allBookings ->
+            val myBookings = BookingLists.forUser(allBookings, authRepository.currentUserId())
+            BookingLists.mostRecentVenueId(myBookings) // last line of the lambda is what map gives back
+        }
+        .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = null
+            started = SharingStarted.WhileSubscribed(5000), // only runs while the map is watching, 5 seconds grace for a rotation
+            initialValue = null // button hidden until Room answers
         )
-        ?: MutableStateFlow(null)
 
     // true once we know where the user is, the distance slider only works then.
     // The map asks for location itself, the View all list uses this instead so it doesn't ask again
+    // location is null until the first position comes in, so a map turns it into true or false
     val hasLocation: StateFlow<Boolean> = locationRepository.location
-        .map { it != null }
+        .map { location -> location != null }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -154,15 +168,23 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
         _maxDistanceKm.value = km.coerceIn(1, MAX_DISTANCE_KM)
     }
 
+    // step 0 for filteredVenues, the venues that match whats typed in the search bar
+    // its own val so filteredVenues below still only needs 5 flows, combine takes up to 5 named ones
+    // combine waits until it has both flows then runs again whenever the venues or the search text change
+    // has to be above filteredVenues because vals in a class are set up top to bottom, same as fields in java
+    private val searchedVenues: Flow<List<Venue>> = combine(
+        venueRepository.getAllVenues(),
+        mapFilters.searchText
+    ) { allVenues, search ->
+        VenueFilters.filterBySearch(allVenues, search) // last line of the lambda is what it gives back
+    }
+
     // filteredVenues is what the map shows, it used to be called rankedVenues but now does the filters as well
     // its a val built once with the lambda below, not a method, when view model is created combine flow is built and wrapped in stateIn
     // combine takes the info from the 5 flows and waits until it has all of them
-    // ^ it sits as a live stateflow and every time venues, position, ticks, indoor or distance changes combine runs again and pushes the new list out
+    // ^ it sits as a live stateflow and every time the searched venues, position, ticks, indoor or distance changes combine runs again and pushes the new list out
     val filteredVenues: StateFlow<List<VenueWithDistance>?> = combine(
-        // step 0 the search bar, done first by joining it onto the venues so combine still only needs 5 flows
-        venueRepository.getAllVenues().combine(mapFilters.searchText) { all, search ->
-            VenueFilters.filterBySearch(all, search)
-        },
+        searchedVenues, // the venues already cut down by the search bar, see above
         locationRepository.location,
         _selectedSports,
         indoorFilter,

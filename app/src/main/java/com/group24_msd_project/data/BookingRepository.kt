@@ -9,9 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.Executors
@@ -97,29 +95,6 @@ class BookingRepository(
     // Live list of every booking stored on this phone.
     fun getAllBookings(): Flow<List<Booking>> = bookingDao.getAllBookings()
 
-    // Live list of every booking the user is in, read straight from Firestore, the real copy, not Room.
-    // The host is always in playerIds (the rules make sure of it), so one array-contains query finds
-    // the games they host and the open games they joined.
-    // callbackFlow turns Firestore's listener (a callback) into a Flow the ViewModel can collect, the same way Room's Flows are used.
-    // The listener runs again whenever any of these docs change, on any phone
-    fun getBookingsForUser(userId: String): Flow<List<Booking>> = callbackFlow {
-        val registration = firestore.collection("bookings")
-            .whereArrayContains("playerIds", userId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    // nothing is sent so the list keeps what it last showed, the reason goes to Logcat
-                    Log.w("BookingRepository", "Bookings listener failed", error)
-                    return@addSnapshotListener
-                }
-                if (snapshot != null) {
-                    // toObjects builds a Booking from each doc, using the field names and defaults on Booking
-                    trySend(snapshot.toObjects(Booking::class.java))
-                }
-            }
-        // runs when nothing is collecting any more (the screen closed), so the listener stops
-        awaitClose { registration.remove() }
-    }
-
     // Live list of CONFIRMED bookings for one venue on one date. Used to work out free slots.
     fun getConfirmedBookingsForVenueOnDate(venueId: String, date: String): Flow<List<Booking>> =
         bookingDao.getConfirmedBookingsForVenueOnDate(venueId, date)
@@ -198,6 +173,9 @@ class BookingRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // Log.w is the same Android call as in java, w is warning. It writes a line to Logcat in Android Studio
+            // first thing is a tag to search for, then a message, then the exception so the full error shows up there
+            // never shows to the user and never has a password or email in it, only the error
             Log.w("BookingRepository", "Cancel failed", e)
             return false
         }
@@ -206,61 +184,60 @@ class BookingRepository(
     // Saves a change made from My Bookings, built by BookingChanges.changedBooking. Gives back a BookingResult like booking does.
     // Two kinds of change:
     // same id, the date and time didn't change so only the open game fields are updated (private made open)
-    // new id, the booking moved, so in one transaction the new slot is booked and the old one cancelled.
+    // new id, the booking moved, so in one transaction the new slot is booked and the old one set to MOVED.
     // Both happen or neither does, so the user never ends up with two bookings or none
+    // same shape as createBookingOnline, the transaction works out the result and room only changes after firestore said yes
     suspend fun changeBookingOnline(old: Booking, changed: Booking): BookingResult {
         val oldRef = firestore.collection("bookings").document(old.id)
         val newRef = firestore.collection("bookings").document(changed.id)
         val moved = changed.id != old.id
 
         try {
-            val saved = firestore.runTransaction { transaction ->
-                // Firestore is the real copy, so a booking that isn't there (or isn't CONFIRMED there) can't be changed.
-                // Throwing stops the transaction with nothing written, the catch below turns it into an error message
+            // this time the lambda gives back a BookingResult not a Boolean, because there are three ways it can end
+            // Success, SlotTaken or BookingChanged, whatever the last line of the lambda is becomes the result
+            val result: BookingResult = firestore.runTransaction { transaction ->
+                // firestore wants every read in a transaction done before any write, so both reads are up here
                 val oldDoc = transaction.get(oldRef)
-                if (oldDoc.getString("status") != BookingStatus.CONFIRMED.name) {
-                    throw FirebaseFirestoreException(
-                        "Booking ${old.id} is not confirmed in Firestore",
-                        FirebaseFirestoreException.Code.NOT_FOUND
-                    )
-                }
+                // toObject builds a Booking from the doc, same as the listener does. null if the doc isnt there
+                val oldOnline = oldDoc.toObject(Booking::class.java)
+                // only read the new slot if the booking moved, otherwise its the same doc as the old one
+                val newSlotTaken = moved &&
+                    transaction.get(newRef).getString("status") == BookingStatus.CONFIRMED.name
 
-                if (!moved) {
-                    // mapOf is like a java HashMap written in one go, field name to its new value
+                if (oldOnline == null || oldOnline.status != BookingStatus.CONFIRMED || oldOnline.playerIds.size > 1) {
+                    // Firestore is the real copy and it doesnt match what this phone showed, it was cancelled on another phone
+                    // or someone joined since (canEdit on the phone only saw the room copy), so nothing is written
+                    BookingResult.BookingChanged
+                } else if (newSlotTaken) {
+                    BookingResult.SlotTaken // someone else has the new slot, nothing is written so the old booking stays
+                } else if (!moved) {
+                    // update takes a map of field name to its new value, so only these three fields change and the rest of the doc stays
+                    // same mutableMapOf and map[key] = value as namesById in BookingLists, just Any as the value type because the fields are a Boolean and two Ints
                     // the rules only let the host change these three, and only from private to open
-                    transaction.update(
-                        oldRef,
-                        mapOf(
-                            "openGame" to changed.openGame,
-                            "totalSpots" to changed.totalSpots,
-                            "filledSpots" to changed.filledSpots
-                        )
-                    )
-                    true
+                    val openGameFields = mutableMapOf<String, Any>()
+                    openGameFields["openGame"] = changed.openGame
+                    openGameFields["totalSpots"] = changed.totalSpots
+                    openGameFields["filledSpots"] = changed.filledSpots
+                    transaction.update(oldRef, openGameFields)
+                    BookingResult.Success(changed)
                 } else {
-                    // firestore wants every read in a transaction done before any write, so this read comes before the writes too
-                    val newDoc = transaction.get(newRef)
-                    if (newDoc.getString("status") == BookingStatus.CONFIRMED.name) {
-                        false // someone else has the new slot, nothing is written so the old booking stays
-                    } else {
-                        transaction.set(newRef, changed)
-                        // MOVED not CANCELLED, so the old time doesn't show up as a cancelled booking in Past
-                        transaction.update(oldRef, "status", BookingStatus.MOVED.name)
-                        true
-                    }
+                    transaction.set(newRef, changed)
+                    // MOVED not CANCELLED, so the old time doesn't show up as a cancelled booking in Past
+                    transaction.update(oldRef, "status", BookingStatus.MOVED.name)
+                    BookingResult.Success(changed)
                 }
             }.await()
 
-            if (!saved) {
-                return BookingResult.SlotTaken
-            }
-
             // Room only changes once Firestore said yes, same as booking
-            if (moved) {
-                bookingDao.delete(old.id)
+            // it copies exactly what firestore now has, old row MOVED and the new row added, so room and firestore match
+            // the listener would bring the same change in a moment later anyway, this just makes it show straight away
+            if (result is BookingResult.Success) {
+                if (moved) {
+                    bookingDao.updateStatus(old.id, BookingStatus.MOVED)
+                }
+                bookingDao.insert(changed) // REPLACE, so when nothing moved this just overwrites the old row with the open game fields
             }
-            bookingDao.insert(changed)
-            return BookingResult.Success(changed)
+            return result
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -271,6 +248,7 @@ class BookingRepository(
     // Turns a Firebase exception into the BookingResult the screen understands, same idea as resultForError in AuthRepository
     private fun resultForError(error: Exception): BookingResult {
         // shows the real reason in Logcat (search "BookingRepository"), the screen only gets a short message
+        // so while testing on a phone this is where to look when a booking says Something went wrong
         Log.w("BookingRepository", "Booking write failed", error)
         // offline transactions fail with a FirebaseFirestoreException whose code is UNAVAILABLE
         // as is kotlin syntax for cast, as? is a safe cast that gives null instead of throwing if its a different exception

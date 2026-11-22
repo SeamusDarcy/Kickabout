@@ -41,11 +41,20 @@ object SlotCalculator {
 
     // The same slots without the hours that have already started, so the screen only shows times that
     // could still be booked. Taken hours stay in, the screen greys them out so the user can see they're gone
+    // buildSlots above already marks started hours as not free, this just takes them off the screen altogether
+    // date is the day being looked at, today and currentHour are "now" passed in so the tests can pick any time
     fun withoutStarted(slots: List<Slot>, date: String, today: String, currentHour: Int): List<Slot> {
         val result = mutableListOf<Slot>()
         for (slot in slots) {
-            if (!DateTimeHelper.slotHasStarted(date, slot.hour, today, currentHour)) {
-                result.add(slot)
+            // same started rule as everywhere else, so a slot is gone from the screen at the exact moment it cant be booked
+            val started = DateTimeHelper.slotHasStarted(
+                date = date,
+                slotHour = slot.hour,
+                today = today,
+                currentHour = currentHour
+            )
+            if (!started) {
+                result.add(slot) // not started yet so it stays, free or taken
             }
         }
         return result
