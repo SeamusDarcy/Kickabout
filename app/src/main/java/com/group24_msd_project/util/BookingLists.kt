@@ -48,20 +48,42 @@ object BookingLists {
     // True if the Cancel button should show on this booking.
     // Only the host can cancel (the Firestore rules say so too), only a confirmed booking,
     // and only before it starts, a game already being played can't be cancelled
+    // today and currentHour passed in like the rest of this file so the tests can pick any "now"
     fun canCancel(booking: Booking, userId: String?, today: String, currentHour: Int): Boolean {
+        // already cancelled, completed or moved so theres nothing to cancel
         if (booking.status != BookingStatus.CONFIRMED) {
             return false
         }
+        // nobody signed in, or signed in but not the host, only the host can cancel
         if (userId == null || booking.hostId != userId) {
             return false
         }
-        return !DateTimeHelper.slotHasStarted(booking.date, booking.slotHour, today, currentHour)
+        // the game has started, too late to cancel
+        val started = DateTimeHelper.slotHasStarted(
+            date = booking.date,
+            slotHour = booking.slotHour,
+            today = today,
+            currentHour = currentHour
+        )
+        if (started) {
+            return false
+        }
+        return true
     }
 
     // True if the Edit button should show. Same as cancel, plus nobody else has joined yet,
     // because moving a game would change it for players who already said yes to that time
+    // changeBookingOnline checks the joined players again in firestore, this is just so the button hides
     fun canEdit(booking: Booking, userId: String?, today: String, currentHour: Int): Boolean {
-        return canCancel(booking, userId, today, currentHour) && booking.playerIds.size <= 1
+        // every cancel rule counts for edit too, so reuse it instead of writing them out twice
+        if (!canCancel(booking, userId, today, currentHour)) {
+            return false
+        }
+        // playerIds always has the host in it, so more than 1 means somebody else joined
+        if (booking.playerIds.size > 1) {
+            return false
+        }
+        return true
     }
 
     // True once the slot has ended. slotHour 19 runs 19:00 to 20:00, so it has passed from 20:00.
@@ -90,14 +112,17 @@ object BookingLists {
     }
 
     // Everything that is not upcoming: ended bookings plus any cancelled or completed ones, newest first.
-    // MOVED ones are left out, the booking they were moved to is already in the list
     fun past(bookings: List<BookingWithVenueName>, today: String, currentHour: Int): List<BookingWithVenueName> {
         val result = mutableListOf<BookingWithVenueName>()
         for (item in bookings) {
+            // MOVED is the old time of a booking that was moved, the booking it moved to is already in one of the lists
+            // so it is skipped, otherwise the user would see the same game twice
+            if (item.booking.status == BookingStatus.MOVED) {
+                continue
+            }
             val confirmed = item.booking.status == BookingStatus.CONFIRMED
             val passed = hasPassed(item.booking.date, item.booking.slotHour, today, currentHour)
-            val moved = item.booking.status == BookingStatus.MOVED
-            if ((!confirmed || passed) && !moved) {
+            if (!confirmed || passed) {
                 result.add(item)
             }
         }
