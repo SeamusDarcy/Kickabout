@@ -260,6 +260,7 @@ Room DAO for the bookings table. Room generates the code at build time.
 | getAllBookings() | Returns all bookings, soonest first, and updates when the table changes. | Flow<List<Booking>> |
 | getConfirmedBookingsForVenueOnDate() | Returns confirmed bookings at a venue on a date, so taken slots can be disabled. | Flow<List<Booking>> |
 | getConfirmedBookingsAtTime() | Returns confirmed bookings at a date and hour, used to stop two bookings at once. | List<Booking> |
+| getBookingById() | Returns one booking by its id, or null if this phone does not have it. Joining a game uses it to look up the date and hour. | String, Booking? |
 | updateStatus() | Changes one booking's status, used for cancelling and for setting the old slot of a moved booking to Moved. | String, BookingStatus |
 
 ### 4.8 AppDatabase.kt
@@ -323,6 +324,8 @@ The only way the app reads and changes bookings. Reads come from Room through Bo
 | createBookingOnline() | Runs a Firestore transaction on bookings/{id}. Returns SlotTaken if the document exists and is Confirmed, otherwise writes the booking, then saves it to Room and returns Success. Network and other errors return NoNetwork or UnknownError. | Booking, BookingResult |
 | cancelBookingOnline() | Sets the Firestore status to CANCELLED in a transaction, then the Room row. Returns false if there is no document or the write fails. | String, Boolean |
 | changeBookingOnline() | Saves a change from My Bookings in one transaction. Returns BookingChanged if the Firestore copy is no longer Confirmed or someone has joined, SlotTaken if the new slot is taken, otherwise updates the open game fields or books the new slot and sets the old one to Moved. Room is then changed the same way. | Booking, BookingResult |
+| getBookingById() | Returns one booking from Room by its id, or null. Used for the local checks before a join. | String, Booking? |
+| joinGameOnline() | Joins an open game in one Firestore transaction. It reads the game, asks GameJoin.checkJoin if the user can join, and if so adds the user to playerIds and one to filledSpots, then Room is changed the same way. Two phones going for the last spot cannot both win, because Firestore reruns the slower transaction, which then sees the game is full. Returns Success with the updated booking, or GameFull, AlreadyHasBooking, BookingChanged, NoNetwork or UnknownError. | String, Booking?, BookingResult |
 | roomWriteScope (private property) | The coroutine scope the listener uses for Room writes. It runs on one thread, so writes happen in the order they were launched, and a failed write does not cancel later ones. | CoroutineScope |
 | startBookingListener() | Starts a Firestore snapshot listener on the bookings collection, all statuses. For each changed document it builds a Booking, skips any that fail or have a blank id, and saves the batch to Room. Does nothing if a listener is already running. | ListenerRegistration?, List<Booking> |
 | stopBookingListenerAndClear() | Removes the listener, then empties the bookings table on the same single thread, so it runs after any earlier write. | ListenerRegistration? |
@@ -385,7 +388,8 @@ Handles a booking attempt for the Venue Detail screen, the only booking screen.
 |---|---|---|
 | bookSlot() | Gets the signed in user's ID and reports NotSignedIn if there is none. That ID is the host and the first player. Runs localCheck, and if it passes builds a confirmed booking with the ID venueId_date_slotHour and saves it through createBookingOnline. Open games start with the host in one spot. Reports Success, SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork or UnknownError. | Booking, StateFlow<BookingResult?> |
 | changeBooking() | Changes a booking from My Bookings. Reports NotSignedIn if there is no user, runs localCheck leaving out the booking itself, then builds the changed booking with BookingChanges and saves it through changeBookingOnline. | Booking, StateFlow<BookingResult?> |
-| localCheck() | Private. The checks both functions share: refuses a slot that has started, then fetches the confirmed bookings at that date and hour, leaves out the booking being changed, and checks the slot and user clash rules. Returns the problem, or null if all pass. | List<Booking>, String?, BookingResult? |
+| joinGame() | Joins an open game from the Open Games tab. Reports NotSignedIn if there is no user and BookingChanged if this phone does not have the game. Runs localCheck with the game itself left out, so a game that has started or another booking at the same date and hour is refused, then joins through joinGameOnline. | String, Booking?, StateFlow<BookingResult?> |
+| localCheck() | Private. The checks bookSlot, changeBooking and joinGame share: refuses a slot that has started, then fetches the confirmed bookings at that date and hour, leaves out the booking being changed, and checks the slot and user clash rules. Returns the problem, or null if all pass. | List<Booking>, String?, BookingResult? |
 | clearResult() | Resets the result after the screen has shown it. | StateFlow<BookingResult?> |
 
 ### 4.19 MyBookingsViewModel.kt
@@ -856,6 +860,7 @@ The rules for joining an open game. Pure Kotlin, so it is unit tested without a 
 | Function | What it does | Data structures |
 |---|---|---|
 | checkJoin() | Returns the reason the user cannot join, or null if they can. A missing game, or one that is cancelled, moved or not open, gives BookingChanged. A user already in the game, which includes the host, gives AlreadyHasBooking. A game with every spot taken gives GameFull. | Booking?, String, BookingResult? |
+| withPlayer() | Returns the game as it is once the user has joined, the same booking with the user added to the end of playerIds and one more spot filled. | Booking, String, List<String> |
 
 ### 4.59 GameJoinTest.kt
 
@@ -868,3 +873,4 @@ Unit tests for the join rules, one per rule and boundary. Every test starts from
 | alreadyInTheGame_isAlreadyHasBooking() | Checks a user who is already a player is refused. | Booking |
 | everySpotTaken_isGameFull() | Checks 4 of 4 spots is refused, right on the limit. | Booking |
 | oneSpotLeft_canJoin() | Checks 3 of 4 spots can still be joined, one under the limit. | Booking |
+| withPlayer_addsTheUserAndOneSpot() | Checks the user is added to the end of the players, one spot more is filled and nothing else on the booking changes. | Booking, List<String> |
