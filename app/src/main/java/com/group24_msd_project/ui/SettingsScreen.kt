@@ -17,6 +17,7 @@ import com.group24_msd_project.R
 import com.group24_msd_project.components.AppButton
 import com.group24_msd_project.components.ChipPicker
 import com.group24_msd_project.components.SectionTitle
+import com.group24_msd_project.components.SettingsDivider
 import com.group24_msd_project.data.ThemeMode
 import com.group24_msd_project.viewmodel.AuthViewModel
 import com.group24_msd_project.viewmodel.SettingsViewModel
@@ -48,6 +49,7 @@ fun SettingsScreen(
                 }
             }
         ) { settingsViewModel.setThemeMode(it) }
+        SettingsDivider()
 
         Spacer(modifier = Modifier.weight(1f))
         // Signs out of Firebase first, then goes back to login
