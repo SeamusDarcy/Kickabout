@@ -52,16 +52,21 @@ object DateTimeHelper {
         return "${parts[2]}/${parts[1]}/${parts[0]}" // string template, same as joining the pieces with + in java
     }
 
-    // The day after a date, for example "2026-12-31" gives "2027-01-01". Used to spot "tomorrow".
-    // Calendar does the month and year roll over. UTC so a clock change night can't make it skip or repeat a day
+    // The day after a date, for example "2026-12-31" gives "2027-01-01". Used to spot "tomorrow" on the booking cards.
+    // Calendar does the month and year roll over so we dont have to work out how many days each month has
+    // UTC so a clock change night can't make it skip or repeat a day, same reason as dateFromPickerMillis above
     fun dayAfter(date: String): String {
+        // same formatter as todayAsText, year first, digits always 0 to 9, and set to UTC
         val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         formatter.timeZone = TimeZone.getTimeZone("UTC")
+        // a Calendar is the same java class currentHour uses, here one set to UTC so it matches the formatter
         val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        // parse turns the text back into a Date, time is a property in kotlin, same as calendar.setTime() in java
         // !! because parse can give null, it won't here since the app always builds dates in this format
         calendar.time = formatter.parse(date)!!
+        // add one day, Calendar moves the month or year on by itself, so the 30th of November goes to the 1st of December
         calendar.add(Calendar.DAY_OF_MONTH, 1)
-        return formatter.format(calendar.time)
+        return formatter.format(calendar.time) // back into "yyyy-MM-dd" text, getTime() in java
     }
 
     // True if the date is today or later, so the date picker can grey out the past days.
