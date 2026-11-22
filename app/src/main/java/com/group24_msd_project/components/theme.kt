@@ -10,67 +10,94 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
-// The five palette colours, every other colour below is a lighter or darker shade of one of these
+// The five palette colours. Every colour in the app is one of these, nothing is mixed or shaded
 private val Pink = Color(0xFFD9919E)
-private val Olive = Color(0xFF3E4039) // dark grey green, the text colour in light mode and background in dark
-private val Cream = Color(0xFFF2EAD0) // the background in light mode and text colour in dark
-private val Stone = Color(0xFFBFBBB0) // warm grey, used for borders and dividers
-private val Clay = Color(0xFFBF7D56) // terracotta, the second accent
+private val Olive = Color(0xFF3E4039) // dark grey green, text in light mode and the background in dark mode
+private val Cream = Color(0xFFF2EAD0) // the background in light mode and text in dark mode
+private val Stone = Color(0xFFBFBBB0) // warm grey, cards, bars and borders
+private val Clay = Color(0xFFBF7D56) // terracotta, the second accent and error messages
 
-// Light mode: cream background, olive text, pink buttons with olive text on them
+// Light mode: cream background, stone cards and bars, pink buttons, olive text on everything
 private val LightColors = lightColorScheme(
     primary = Pink,
     onPrimary = Olive,
-    primaryContainer = Color(0xFFF2D3D9), // pale pink, the top bar and the Booked card
+    primaryContainer = Pink, // the top bar and the Booked card
     onPrimaryContainer = Olive,
+    inversePrimary = Pink,
     secondary = Clay,
     onSecondary = Olive,
-    secondaryContainer = Color(0xFFEBCDB9), // pale terracotta, the picked time and sport chips
+    secondaryContainer = Pink, // picked chips and the bottom bar's selected tab
     onSecondaryContainer = Olive,
     tertiary = Clay,
     onTertiary = Olive,
+    tertiaryContainer = Clay,
+    onTertiaryContainer = Olive,
     background = Cream,
     onBackground = Olive,
     surface = Cream,
     onSurface = Olive,
-    surfaceVariant = Color(0xFFE6DDC1),
-    onSurfaceVariant = Color(0xFF5C5E55), // softer olive for small grey labels
-    // cards, sheets, dialogs and the bottom bar sit on these, each a little darker than the cream
-    surfaceContainerLowest = Color(0xFFFAF5E6),
-    surfaceContainerLow = Color(0xFFEEE5C9),
-    surfaceContainer = Color(0xFFEAE1C5),
-    surfaceContainerHigh = Color(0xFFE6DCBF),
-    surfaceContainerHighest = Color(0xFFE1D7B9),
-    outline = Color(0xFF8C897F), // darker stone so text field borders are easy to see
-    outlineVariant = Stone
+    surfaceVariant = Stone,
+    onSurfaceVariant = Olive,
+    // Transparent stops Material mixing pink into raised surfaces, which would make new colours
+    surfaceTint = Color.Transparent,
+    inverseSurface = Olive,
+    inverseOnSurface = Cream,
+    error = Clay,
+    onError = Olive,
+    errorContainer = Clay,
+    onErrorContainer = Olive,
+    outline = Olive, // text field borders
+    outlineVariant = Stone, // chip borders and dividers
+    scrim = Olive, // the dimming behind dialogs and sheets
+    surfaceBright = Cream,
+    surfaceDim = Stone,
+    // cards, sheets, dialogs and the bottom bar
+    surfaceContainerLowest = Cream,
+    surfaceContainerLow = Stone,
+    surfaceContainer = Stone,
+    surfaceContainerHigh = Stone,
+    surfaceContainerHighest = Stone
 )
 
 // Dark mode: olive background, cream text, the same pink buttons
 private val DarkColors = darkColorScheme(
     primary = Pink,
     onPrimary = Olive,
-    primaryContainer = Color(0xFF8A4F5A), // deep pink, the top bar and the Booked card
-    onPrimaryContainer = Cream,
+    primaryContainer = Pink,
+    onPrimaryContainer = Olive,
+    inversePrimary = Pink,
     secondary = Clay,
     onSecondary = Olive,
-    secondaryContainer = Color(0xFF7A4E35), // deep terracotta, the picked chips
-    onSecondaryContainer = Cream,
+    secondaryContainer = Pink,
+    onSecondaryContainer = Olive,
     tertiary = Clay,
     onTertiary = Olive,
+    tertiaryContainer = Clay,
+    onTertiaryContainer = Olive,
     background = Olive,
     onBackground = Cream,
     surface = Olive,
     onSurface = Cream,
-    surfaceVariant = Color(0xFF4F5149),
+    surfaceVariant = Olive,
     onSurfaceVariant = Stone,
-    // each a little lighter than the olive so cards stand out from the background
-    surfaceContainerLowest = Color(0xFF33352F),
-    surfaceContainerLow = Color(0xFF44463F),
-    surfaceContainer = Color(0xFF484A43),
-    surfaceContainerHigh = Color(0xFF515349),
-    surfaceContainerHighest = Color(0xFF5A5C53),
+    surfaceTint = Color.Transparent,
+    inverseSurface = Cream,
+    inverseOnSurface = Olive,
+    error = Clay,
+    onError = Olive,
+    errorContainer = Clay,
+    onErrorContainer = Olive,
     outline = Stone,
-    outlineVariant = Color(0xFF5E6057)
+    outlineVariant = Stone,
+    scrim = Olive,
+    surfaceBright = Olive,
+    surfaceDim = Olive,
+    // there's only one dark colour, so cards, sheets and bars are olive like the background
+    surfaceContainerLowest = Olive,
+    surfaceContainerLow = Olive,
+    surfaceContainer = Olive,
+    surfaceContainerHigh = Olive,
+    surfaceContainerHighest = Olive
 )
 
 // The app's colours, wrapped round every screen so light and dark mode are set in one place.
