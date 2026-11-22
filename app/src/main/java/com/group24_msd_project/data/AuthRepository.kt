@@ -74,7 +74,7 @@ class AuthRepository(
         }
     }
 
-    // Signs out of Firebase. Clearing the cached bookings is done later, when the Room sync exists.
+    // Signs out of Firebase. The cached bookings are cleared by the auth state listener in PitchBookingApp, which fires on sign out.
     fun signOut() {
         auth.signOut()
     }

@@ -19,3 +19,7 @@ google-services.json
 *.keystore
 *-adminsdk-*.json
 
+
+# JVM crash reports, written into the repo root if the Gradle daemon crashes
+hs_err_pid*.log
+replay_pid*.log

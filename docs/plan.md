@@ -1,16 +1,16 @@
-**Status labels:** [Not started], [In progress], [Done]
+**Status labels:** [Not started], [In progress], [Done], [Cut]
 
 ## Seamus
 
-- [In progress] Room: entities, DAOs and the database, holding the offline cache, preferences and booking history
-- [In progress] Firestore: sync, live listeners, and the transaction that stops overfilling
+- [In progress] Room: entities, DAOs and the database, holding the offline cache of venues and bookings
+- [In progress] Firestore: booking listener into Room (done), instant join with the transaction that stops overfilling (to do)
 - [In progress] Auth: email and password sign up, sign in and sign out, username check, password reset
 - [In progress] Booking validation: no double booking, no clashing bookings for one user
 - [Done] Ranking for venues and open games
-- [Not started] Quick Book suggestions, with the reason shown on each
-- [Not started] Weather API, the rain decision and the quiet failure path
-- [In progress] firestore.rules and API key handling through local.properties
-- [Not started] Play habits calculation
+- [Not started] Quick Book suggestion (last booking a week on, or the nearest free slot), with its reason shown
+- [Not started] Weather: Open-Meteo rain line at the picked hour (no key), the rain decision and the quiet failure path
+- [In progress] firestore.rules
+- [Cut] Play habits calculation
 - [Not started] Performance measures for Room and Firestore
 ## Jonah
 
@@ -26,7 +26,7 @@
 - [Not started] Wireframes
 ## Both
 
-- [Not started] Notifications
+- [Not started] Notifications (one: someone joined your game, to the host)
 - [In progress] Testing
 - [Not started] Documentation entries as each file is finished
 - [In progress] Continuous commits from the first week to the last

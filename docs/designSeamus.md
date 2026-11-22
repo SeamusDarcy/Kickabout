@@ -19,7 +19,7 @@ _Paragraph 1: the idea and the problem. A mobile app for booking sports pitches 
 - _Open bookings: one line_
 - _Alerts: one line_
 
-_Paragraph 2: why someone would keep this app. Quick Book in four taps, open games to find players, a rain note on outdoor bookings._
+_Paragraph 2: why someone would keep this app. Quick Book in four taps, open games to find players, a rain warning at outdoor venues before booking._
 
 _Roles, one line: Seamus built Room, Firestore, auth, booking validation, ranking, Quick Book, weather API and Firestore rules. Jonah built screens, map, navigation, theme, accessibility, the shake sensor and wireframes. Both worked on testing, notifications and documentation. Both committed throughout, see the git history in the submitted zip._
 
@@ -28,7 +28,7 @@ _Roles, one line: Seamus built Room, Firestore, auth, booking validation, rankin
 | Requirement | How the app meets it |
 |---|---|
 | Navigation with shared data | _Navigation Compose, IDs passed between screens (venueId, bookingId). See 2.1._ |
-| Local database (Room) | _Room caches venues, own bookings, preferences and history. See 3.3._ |
+| Local database (Room) | Room caches venues and every booking from every phone, kept up to date by a Firestore listener. See 3.3. |
 | Multiple sensors | _GPS and the accelerometer. See 3.1._ |
 | Continuous GitHub use | _Both members commit throughout, feature branches merged to main._ |
 | Dark mode and accessibility | _See 2.6._ |
@@ -76,17 +76,15 @@ The Booking and Confirmation screens were merged into Venue Detail, so the booki
 ![Open Bookings screenshot](images/open-bookings-screenshot.png)
 ![Game Detail screenshot](images/game-detail-screenshot.png)
 
-_One paragraph: why cards, why sorted nearest and soonest, why the same filters as the map. Why one Game Detail screen serves both the host (approve and decline) and a player (request to join)._
+_One paragraph: why cards, why sorted nearest and soonest, why the same filters as the map. Why joining is one tap with no approval step._
 
 ### 2.5 My Bookings, Friends and Settings
 
-![My Bookings wireframe](images/my-bookings-wireframe.png)
-![My Bookings screenshot](images/my-bookings-screenshot.png)
 ![Friends wireframe](images/friends-wireframe.png)
 ![Friends screenshot](images/friends-screenshot.png)
 ![Settings screenshot](images/settings-screenshot.png)
 
-_One paragraph: why two tabs (Upcoming and Past), why Cancel and Invite are on the card, where the play habits card sits and why. Why pending requests and invites are at the top of Friends, why Add Friend is a sheet with two options. Why preferences live in Settings and how they power Quick Book._
+_One paragraph: My Bookings was removed from the plan on 22 November, see 3.6. What Settings holds (language, theme, sign out) and why Quick Book needs no saved preferences._
 
 ### 2.6 Common choices, dark mode, accessibility and languages
 
@@ -118,23 +116,21 @@ _One sentence: how a booking flows through all four stages._
 - Venue ranking: venues are filtered by sport and by indoor or outdoor, where no choice means no filter. The ones left are sorted nearest first by straight line distance from the user's GPS position, worked out with the haversine formula. Venues at the same distance keep their name order. The optional bonus for preferred sports and slots free soon is left out to keep the rule easy to explain.
 - Map filters: the map runs three steps in order each time the venues, position or a filter changes. First it keeps venues that offer at least one ticked sport. Untouched checkboxes mean every sport is ticked, and nothing ticked shows no venues. Then it ranks the venues as above. Last it removes venues further than the chosen distance. The slider top of 25 km means no limit, a venue exactly on the limit is kept, and a venue with no known distance is always kept so the map still works with location off. The sport filter runs first so no distance is worked out for a venue that is about to be removed. The checkbox list is every sport offered by any venue, once each, A to Z, taken from all venues so a sport's checkbox never disappears when it is unticked. The ticked sports, indoor choice and distance are kept in one shared MapFilters object, so the map and the View all list always apply the same filters.
 - Open game ranking: a booking is shown only if it is an open game, is Confirmed, has a free spot, and its hour has not started. Full, cancelled and started games are hidden. The games are sorted nearest first by the same haversine distance as venues, then by date, then by hour. If the user's position is unknown, every distance is null and the order is date then hour. A game whose venue cannot be found shows its venueId and goes last.
-- _Quick Book: combine preferences, booking history (most common venue and time) and the next free matching slot. Return the top three, each with its reason, for example "your usual slot, 10 minutes away"._
-- Double booking: two rules are checked against every Confirmed booking at the chosen date and hour. A slot is taken if one of them is at the same venue. A user is already booked if they are the host or a player in one of them, at any venue, so joining an open game counts too. Cancelled bookings never block. Before either rule, a slot that has already started is refused. Then the slot rule is checked, and the booking is only saved if both rules pass. An open game is saved with one filled spot, the host. These checks only see bookings in Room on the phone, so they are a quick pre check. The real guard is a Firestore transaction on the booking document, whose ID is venueId_date_slotHour so there is only one document per slot. The transaction reads that document, and if it exists and is Confirmed it returns SlotTaken. Otherwise it writes the booking, so a cancelled slot can be booked again. If two phones book the same slot at once, Firestore reruns the slower transaction, which then sees the Confirmed document. The booking is saved to Room only after Firestore accepts it.
+- _Quick Book: one suggestion with its reason. If the user has booked before, take their latest booking and suggest the same venue, sport and hour on the next matching weekday after today, trying the next hour if that slot is taken ("Same as your last booking"). With no history, suggest the nearest venue offering a sport ticked in the map filters, at its next free hour today ("Nearest free slot")._
+- Double booking: two rules are checked against every Confirmed booking at the chosen date and hour. A slot is taken if one of them is at the same venue. A user is already booked if they are the host or a player in one of them, at any venue, so joining an open game counts too. Cancelled bookings never block. Before either rule, a slot that has already started is refused. Then the slot rule is checked, and the booking is only saved if both rules pass. An open game is saved with one filled spot, the host. These checks read Room, which the booking listener keeps up to date with every phone's bookings, so they catch most clashes without a network call. They are only a quick pre check, because there is a short gap before a new booking from another phone reaches Room. The real guard is a Firestore transaction on the booking document, whose ID is venueId_date_slotHour so there is only one document per slot. The transaction reads that document, and if it exists and is Confirmed it returns SlotTaken. Otherwise it writes the booking, so a cancelled slot can be booked again. If two phones book the same slot at once, Firestore reruns the slower transaction, which then sees the Confirmed document. The booking is saved to Room only after Firestore accepts it.
 - My Bookings lists: a booking is Upcoming if it is Confirmed and its slot has not ended. Everything else is Past, including cancelled bookings, so the user keeps a record of them. Upcoming is soonest first and Past is newest first. A slot has ended once the next hour begins, so a game in progress still shows as Upcoming. This differs from the free slot rule, where a slot stops being bookable as soon as it starts.
-- _Overfill: block approvals once spots are full. A Firestore transaction stops two users taking the last spot at once._
-- _Weather: for an outdoor booking, fetch the forecast at the venue coordinates. If rain probability is above about 60%, show a rain note on the booking summary. If the call fails, the note is left out and the booking still succeeds._
-- _Play habits (optional, remove this line if not built): most played sport, most used venue and most common slot, calculated from booking history in Room._
-- _Performance: stable keys in every LazyColumn and LazyRow, Firestore listeners removed when a screen leaves composition, all database work off the main thread through coroutines and Flow._
+- _Joining and overfill: joining an open game is instant. A Firestore transaction reads the booking, refuses it if every spot is filled, and otherwise adds the user to the players and adds one to the filled spots, so two users cannot take the last spot at once. The double booking rule above also stops a user joining a game at the same time as another of their bookings._
+- _Weather: for an outdoor venue, once a date is picked, fetch the hourly rain probability at the venue coordinates. If the picked hour has a probability of 60% or more, show a rain warning under the time chips and in the booked message. Indoor venues are not checked. If the call fails or the date is past the forecast range, nothing is shown and booking still works._
+- Performance: the booking listener handles only the documents that changed (documentChanges) and writes them to Room in one batch, instead of rewriting the table on every update. It is removed on sign out, so no listener is held open for a user who has left. The Room writes run on one background thread, so database work never blocks the screen and sign out always empties the table after any earlier write. _Stable keys in every LazyColumn and LazyRow are added by Jonah, to be confirmed once the screens are finished._
 
 ### 3.3 Storage
 
 | Entity | Fields | Stored in |
 |---|---|---|
-| User | id (the Firebase Auth ID), username, preferredSports (list), preferredTimes (list of hours), indoorPreference (true, false or null for no preference). No email | Firestore only for now. A Room cache may be added with the preferences step |
+| User | id (the Firebase Auth ID), username, preferredSports (list), preferredTimes (list of hours), indoorPreference (true, false or null for no preference). No email. The three preference fields are kept but unused, see 3.6 | Firestore only |
 | Venue | id, name, sports (list), indoor, latitude, longitude, address, openingHour, closingHour | Firestore (seeded), cached in Room |
-| Booking | id, venueId, hostId, sport, date, slotHour, status, openGame, totalSpots, filledSpots, playerIds | Firestore, own bookings cached in Room |
+| Booking | id, venueId, hostId, sport, date, slotHour, status, openGame, totalSpots, filledSpots, playerIds | Firestore, every booking cached in Room |
 | Username | document ID is the lower case username, field userId. Reserved in a transaction so two people cannot take the same name | Firestore only (usernames collection) |
-| JoinRequest | _id, bookingId, userId, status (Pending, Approved, Declined)_ | _Firestore_ |
 
 Dates are stored as text in the form 2026-12-03. This works on Android 7 (API 24), sorts in date order and is easy to query. Booking keeps its own sport because one venue can host several sports.
 
@@ -144,20 +140,19 @@ A booking's ID is built from its venue, date and hour, for example stoneybatter-
 
 Room cannot store lists, so a TypeConverter saves Venue.sports and Booking.playerIds as comma separated text and splits them back when reading.
 
-AppDatabase is a single Room database holding the venues and bookings tables. It is created once and shared by the whole app, so every screen reads the same data. Screens and ViewModels reach Room only through two repository classes, VenueRepository and BookingRepository. This keeps the storage layer in one place so Firestore sync can be added behind them without changing any screen.
+AppDatabase is a single Room database holding the venues and bookings tables. It is created once and shared by the whole app, so every screen reads the same data. Screens and ViewModels reach Room only through two repository classes, VenueRepository and BookingRepository. This keeps the storage layer in one place so the Firestore listener sits behind them and no screen needed to change.
 
 The venues table is filled with 13 starter venues the first time the app runs. Sport names are stored as plain words such as Football and GAA, and venue ids are fixed names such as stoneybatter-astro, so the same venues can be moved to Firestore later without duplicates.
 
-_Why Room and Firestore together: Firestore holds anything shared between users and gives live updates. Room holds an offline cache and local preferences so the app opens with no signal. The UI reads Room, Firestore keeps Room up to date (Firestore listener -> write to Room -> screens read Room through Flow). Neither alone would give both sharing and offline use._
+Why Room and Firestore together: Firestore holds anything shared between users and gives live updates. Room holds an offline cache of venues and bookings so the app opens with no signal. A Firestore listener copies every booking change into Room, and screens read Room through Flow, so a booking made on one phone greys the slot on another with no refresh. The listener starts when a user is signed in, including at app start, and stops on sign out, when the bookings table is also emptied so the next user on that phone does not see the last user's cache. Neither Room nor Firestore alone would give both sharing and offline use.
 
-Security: every Firestore read and write needs a signed in user, and the rules are in firestore.rules in the repository. Users sign up with an email and password through Firebase Auth, which stores passwords hashed. The app never saves or logs a password and never copies an email into Firestore or Room, so other users only see the chosen username. The first version covers sign up. A user can read any user document but can only create or change their own, and its id field must match their Firebase ID. A username document can only be created by the signed in user, for their own ID, with a lower case name, and can never be changed or deleted from the app. Any signed in user can read bookings, because other phones need them to show taken slots and open games. A booking can only be created by its host, must start Confirmed with the host as the only player, and its document ID must match its own venueId, date and slotHour. An update is allowed in two cases: the host cancels, where only the status may change and only to Cancelled, or a slot that is no longer Confirmed is booked again with the same checks as a new booking. Bookings are never deleted. Anything not matched is refused. _Rules for join requests will be added when that step is built._
+Security: every Firestore read and write needs a signed in user, and the rules are in firestore.rules in the repository. Users sign up with an email and password through Firebase Auth, which stores passwords hashed. The app never saves or logs a password and never copies an email into Firestore or Room, so other users only see the chosen username. The first version covers sign up. A user can read any user document but can only create or change their own, and its id field must match their Firebase ID. A username document can only be created by the signed in user, for their own ID, with a lower case name, and can never be changed or deleted from the app. Any signed in user can read bookings, because other phones need them to show taken slots and open games. A booking can only be created by its host, must start Confirmed with the host as the only player, and its document ID must match its own venueId, date and slotHour. An update is allowed in two cases: the host cancels, where only the status may change and only to Cancelled, or a slot that is no longer Confirmed is booked again with the same checks as a new booking. Bookings are never deleted. Anything not matched is refused. _The rule for joining an open game will be added when that step is built._
 
 ### 3.4 Output
 
 | Notification | Trigger | Who receives it |
 |---|---|---|
-| Join request | A user requests to join an open game | Host |
-| Request decision | Host approves or declines | Requester |
+| _Someone joined your game_ | _The filled spots go up on an open game the user hosts_ | _Host_ |
 
 _Notifications caused by another user come from a Firestore listener that raises a local notification while the app is running. Real push would need Firebase Cloud Messaging and a server, so this is a known limit._
 
@@ -171,32 +166,35 @@ The venue list starts as null rather than an empty list. Null means Room has not
 
 | Question | Weather API | Firestore | Maps |
 |---|---|---|---|
-| What data? | _Forecast at venue coordinates_ | _Shared users, venues, bookings_ | _Map tiles, markers_ |
-| Why needed? | _Rain note on outdoor bookings_ | _Sharing between users_ | _Showing venues nearby_ |
-| If unavailable? | _Booking still succeeds, rain check skipped, weather note absent_ | _App opens from Room cache_ | _List view still works_ |
+| What data? | _Open-Meteo hourly rain probability at the venue coordinates_ | _Shared users, venues, bookings_ | _Map tiles, markers_ |
+| Why needed? | _Rain warning at the picked hour before booking an outdoor venue_ | _Sharing between users_ | _Showing venues nearby_ |
+| If unavailable? | _No rain line is shown and booking still works_ | _App opens from Room cache_ | _List view still works_ |
 | Errors handled? | _One line_ | A booking with no network returns NoNetwork, any other error returns UnknownError, and nothing is saved to Room in either case | _One line_ |
-| Key security | _Key in local.properties (git ignored), reaches the app through buildConfigField, never in a Kotlin file_ | _Firestore rules and auth_ | _One line_ |
+| Key security | _Open-Meteo needs no key, so there is nothing to protect_ | _Firestore rules and auth_ | _One line_ |
 
 ### 3.6 Limitations and changes from the plan
 
 - Venue data is demo data we seeded ourselves. Names are generic and locations are approximate, because the app is the booking system and there is no real venue system to connect to.
 - The milestone plan described the booking result as a simple list of outcomes. It became a sealed class so a successful result can carry the saved booking to the success message on Venue Detail.
 - Booking used a fixed placeholder user, local-user, until sign in existed. It now uses the signed in user's ID. If there is none, bookSlot returns NotSignedIn and the screen shows an error, so the app never saves a booking with no host.
-- Booking validation first checks Room on the phone, then saves through a Firestore transaction, so two users cannot take the same slot at once. Until the Firestore listener is added, other phones' bookings are not copied into Room. The local checks cannot see them and the slot still looks free, but the transaction refuses it with SlotTaken. Live greying of slots booked on another phone comes with the listener.
+- Booking validation first checks Room on the phone, then saves through a Firestore transaction, so two users cannot take the same slot at once. Room holds every phone's bookings through the booking listener, so the local checks and the slot grid see other phones' bookings and a slot booked elsewhere greys out live. The transaction is still the real guard, because a booking can reach Firestore a moment before it reaches this phone.
 - A booking needs the network. Firestore transactions do not queue offline, so in airplane mode the booking fails straight away with a no network message, instead of looking saved and failing later. Cancel works the same way.
-- Bookings made on a test phone before Firestore was added have random IDs and no Firestore document, so they cannot be cancelled. They are cleared when the app is reinstalled for the listener step.
+- Bookings made on a test phone before Firestore was added have random IDs and no Firestore document, so they cannot be cancelled. Signing out or reinstalling the app clears them from Room.
 - The slot grid works out which hours have started when the bookings change, not every minute. If Venue Detail stays open past the hour, a slot that has just started still looks free until the screen reloads. bookSlot checks the time again, so it is refused with a clear message. The current time comes from the phone clock.
 - My Bookings sorts bookings into Upcoming and Past when the bookings or venues change, not on a timer. If the screen stays open as a game ends, that card moves to Past the next time the data changes or the screen is opened again.
 - The plan showed open games as their own markers on the map. They were removed, because every open game is at a venue and its marker would sit on top of that venue's marker. Open games are found on the Open Bookings tab instead.
 - OpenGamesViewModel works out "now" each time the bookings, venues or position change, not on a timer. If the Open Bookings tab stays open as a game starts, that game stays listed until the next data change or until the screen is opened again. Joining it is still refused later by the join checks.
 - Firebase is added through the Firebase BoM at version 34.19.0, not the newest 35.x that the console suggests. The 35.x Auth library was built with a newer Kotlin than the project uses (2.2.10), so the build failed. Upgrading Kotlin would have affected Room, KSP and Compose, so the older BoM was chosen. The Firebase config file google-services.json holds the project API key, so it is git ignored and shared privately.
-- The plan included friends, game invites and adding friends by NFC. They were cut so the time goes to the booking and open game flow, because the project is judged on a coherent app and not on the number of features. The second sensor becomes the accelerometer, with a shake to refresh nearby venues. The rain switch that moved a booking to an indoor venue became a rain note on outdoor bookings, and notifications were reduced to join requests and their decisions.
+- The plan included friends, game invites and adding friends by NFC. They were cut so the time goes to the booking and open game flow, because the project is judged on a coherent app and not on the number of features. The second sensor becomes the accelerometer, with a shake to refresh nearby venues. The rain switch that moved a booking to an indoor venue became a rain warning on outdoor venues, and notifications were reduced to join requests and their decisions, then to one notification on 22 November (see below).
 - Tests aim to cover each rule and its boundary once, not to reach a large count. A rule that shares a code path with another, such as Cancelled and Completed both meaning "not Confirmed", gets one test. This keeps every test small enough to explain.
 - The plan had filter chips for one sport and for indoor or outdoor. The map instead has a filter sheet with a checkbox per sport, so several sports can be ticked, and a maximum distance slider, which the plan did not have. The sheet was first built with its filter logic inside VenueListViewModel. The rules were then moved into VenueFilters in util, with unit tests, and the ViewModel calls them, so the logic that runs is the logic that is tested. The single sport filter was removed because the ticked sports replace it. The indoor filter is kept but has no chip yet. The user's position is no longer held in VenueListViewModel. It moved to a shared LocationRepository, because each tab gets its own ViewModel and only the map's would otherwise know the position. The position is only written once the Map tab has opened, and it is read once, not tracked as the user moves. Until it is known, lists show venues in name order with no distance. The filter values moved out of VenueListViewModel in the same way, into a shared MapFilters object, because the View all list gets its own copy of the ViewModel and would otherwise ignore the filters picked on the map. Filters are kept in memory only, so they reset when the app restarts.
 
 - Sign up creates the Firebase account first and then reserves the username, the reverse of the plan. The Firestore rules only let a signed in user write, so the username cannot be reserved before the account exists. If the username is taken, the new account is deleted again. If the phone loses the network between the two steps, an account with no username can be left behind. The user can sign in again, but there is no User document yet. This is rare, so it is not handled.
 - Waiting for Firebase uses the kotlinx-coroutines-play-services library (1.9.0, the version already in the build), so that .await() turns a Firebase Task into a suspend fun. Without it the code would need hand written callbacks.
 - The plan had separate Venue Detail, Booking and Confirmation screens. They were merged into one Venue Detail screen on 21 November, so every booking is made in one place and the checks and messages are written once. The map, View all and Quick Book all open it, and Quick Book will fill in the date and hour for the user. The success message shows on the same screen and the slot turns taken, so there is no Confirmation screen. The booking choices (date, time, sport, open game, spots) are kept in VenueDetailViewModel so they survive a rotation. The date picker starts with no day highlighted even though today is the chosen date.
+- On 22 November the remaining features were made simpler after rereading the brief, which rewards a coherent app that works over a large number of features. The time saved goes to testing on two phones, fixing crashes and documentation. Joining an open game is instant instead of a request the host approves, so there is no join request entity, and the Firestore transaction that stops overfilling is kept. Notifications are reduced to one, telling the host that someone joined. Quick Book gives one suggestion, the user's last booking a week later or the nearest free slot, instead of the top three from saved preferences and history. Saved preferences and the play habits card were dropped, so the preference fields on User are kept but unused. The weather check uses Open-Meteo, which needs no API key, and shows a rain warning at the picked hour instead of a note after booking.
+- My Bookings was removed from the plan on 22 November, so there is no My Bookings screen and no filter of bookings by user. Room holds every booking, so a user cannot yet see or cancel their own bookings in the app. MyBookingsViewModel and cancelBookingOnline still exist but nothing calls them from a screen.
+- The booking listener stops itself if Firestore reports an error such as permission denied, and only starts again on the next sign in. A document that cannot be turned into a Booking is skipped, so one bad document cannot crash the app. The first copy of the bookings needs a network connection, and offline the app shows the last cached copy.
 
 
 _A high level description of every method in the Kotlin code and the data structures used. One subsection per file: file name heading, one line on what the file is for, then a table with the columns Function, What it does, Data structures. Files with no functions get the one line only. No code pasted._
@@ -252,6 +250,8 @@ Room DAO for the bookings table. Room generates the code at build time.
 | Function | What it does | Data structures |
 |---|---|---|
 | insert() | Saves a booking, replacing any with the same id. | Booking |
+| insertAll() | Saves a whole list of bookings in one write, replacing any with the same id. The booking listener uses it. | List<Booking> |
+| deleteAll() | Empties the bookings table. Sign out uses it. | None |
 | getAllBookings() | Returns all bookings, soonest first, and updates when the table changes. | Flow<List<Booking>> |
 | getConfirmedBookingsForVenueOnDate() | Returns confirmed bookings at a venue on a date, so taken slots can be disabled. | Flow<List<Booking>> |
 | getConfirmedBookingsAtTime() | Returns confirmed bookings at a date and hour, used to stop two bookings at once. | List<Booking> |
@@ -282,7 +282,7 @@ The Application class. Android creates it once at app start. It gets the databas
 
 | Function | What it does | Data structures |
 |---|---|---|
-| onCreate() | Gets the shared database and the shared Firestore object, builds the venue, booking, location and auth repositories and the shared map filters, and starts the venue seeding on a background thread. The booking repository gets the booking DAO and Firestore, and the auth repository gets Firebase Auth and Firestore. | AppDatabase, FirebaseFirestore, VenueRepository, BookingRepository, LocationRepository, MapFilters, AuthRepository |
+| onCreate() | Gets the shared database and the shared Firestore object, builds the venue, booking, location and auth repositories and the shared map filters, and starts the venue seeding on a background thread. The booking repository gets the booking DAO and Firestore, and the auth repository gets Firebase Auth and Firestore. It also adds an auth state listener, which starts the booking listener when a user is signed in (including at app start) and stops it and empties the cached bookings when nobody is. | AppDatabase, FirebaseFirestore, VenueRepository, BookingRepository, LocationRepository, MapFilters, AuthRepository, FirebaseAuth |
 
 ### 4.11 VenueSeederTest.kt
 
@@ -317,6 +317,9 @@ The only way the app reads and changes bookings. Reads come from Room through Bo
 | getConfirmedBookingsAtTime() | Returns confirmed bookings at a date and hour, used to stop double booking. | List<Booking> |
 | createBookingOnline() | Runs a Firestore transaction on bookings/{id}. Returns SlotTaken if the document exists and is Confirmed, otherwise writes the booking, then saves it to Room and returns Success. Network and other errors return NoNetwork or UnknownError. | Booking, BookingResult |
 | cancelBookingOnline() | Sets the Firestore status to CANCELLED in a transaction, then the Room row. Returns false if there is no document or the write fails. | String, Boolean |
+| roomWriteScope (private property) | The coroutine scope the listener uses for Room writes. It runs on one thread, so writes happen in the order they were launched, and a failed write does not cancel later ones. | CoroutineScope |
+| startBookingListener() | Starts a Firestore snapshot listener on the bookings collection, all statuses. For each changed document it builds a Booking, skips any that fail or have a blank id, and saves the batch to Room. Does nothing if a listener is already running. | ListenerRegistration?, List<Booking> |
+| stopBookingListenerAndClear() | Removes the listener, then empties the bookings table on the same single thread, so it runs after any earlier write. | ListenerRegistration? |
 | resultForError() | Private. Turns a Firestore UNAVAILABLE error or a network error into NoNetwork, and anything else into UnknownError. | Exception, BookingResult |
 
 ### 4.14 BookingResult.kt
@@ -371,7 +374,7 @@ Handles a booking attempt for the Venue Detail screen, the only booking screen.
 
 ### 4.19 MyBookingsViewModel.kt
 
-Holds the Upcoming and Past lists for the My Bookings screen, each card carrying its venue name.
+Holds the Upcoming and Past lists for the My Bookings screen, each card carrying its venue name. My Bookings was removed from the plan on 22 November, so no screen uses this ViewModel.
 
 | Function | What it does | Data structures |
 |---|---|---|
@@ -634,7 +637,7 @@ Talks to Firebase Auth and Firestore for sign up, sign in, sign out and password
 | currentUserId() | Returns the signed in user's Firebase ID, or null if nobody is signed in. Firebase remembers the user between launches. | String? |
 | signUp() | Creates the Firebase account, reserves the username in a transaction and saves the User document. If the username is taken, or the Firestore write fails, the new account is deleted so no account is left without a username. | String, AuthResult |
 | signIn() | Signs in with an email and password and returns Success with the user ID, or the matching error. | String, AuthResult |
-| signOut() | Signs out of Firebase. | None |
+| signOut() | Signs out of Firebase. The auth state listener in PitchBookingApp then stops the booking listener and empties the cached bookings. | None |
 | sendPasswordReset() | Asks Firebase to email a reset link. | String, AuthResult |
 | reserveUsernameAndSaveUser() | One Firestore transaction. If the lower case username document exists it returns false, otherwise it writes the usernames document and the User document and returns true. | String, Boolean, User |
 | resultForError() | Turns a Firebase exception into an AuthResult. A wrong password and an unknown email give the same result. | Exception, AuthResult |
@@ -658,7 +661,7 @@ Data for the Sign In and Sign Up screens. It checks the form with SignUpValidato
 | fieldErrors (property) | Which sign up fields failed the local checks. | StateFlow<AuthFieldErrors> |
 | signUp() | Clears the last Firebase answer, runs the four local rules, stops with field errors if any fail, and otherwise calls the repository inside a coroutine. | String, AuthFieldErrors, AuthResult |
 | signIn() | Clears the last Firebase answer, checks only the email shape locally, then calls the repository. A wrong password is only known to Firebase. | String, AuthResult |
-| signOut() | Signs out through the repository and clears the result. | None |
+| signOut() | Signs out through the repository and clears the result. The cached bookings are cleared by the auth state listener in PitchBookingApp. | None |
 | currentUserId() | Returns the signed in user's ID or null, so navigation can pick Login or the Map on start. | String? |
 | clearResult() | Sets the result back to null and clears the field errors, so a message is not shown twice. | None |
 
