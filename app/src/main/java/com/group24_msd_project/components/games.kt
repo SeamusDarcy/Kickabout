@@ -2,9 +2,13 @@ package com.group24_msd_project.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +19,23 @@ import androidx.compose.ui.unit.dp
 import com.group24_msd_project.R
 import com.group24_msd_project.data.OpenGameWithDistance
 import com.group24_msd_project.util.DateTimeHelper
+
+// A scrolling list of open game cards, like BookingCardList on My Bookings.
+// onJoin gets the game whose Join button was pressed
+@Composable
+fun OpenGameCardList(games: List<OpenGameWithDistance>?, onJoin: (OpenGameWithDistance) -> Unit) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // while loading games is null so give it an empty list, LoadingOrEmpty shows the spinner instead
+        // key ties each card to its booking id so cards don't get mixed up when the order changes
+        items(games ?: emptyList(), key = { it.booking.id }) { item ->
+            OpenGameCard(item, onJoin = { onJoin(item) })
+        }
+    }
+}
 
 // One open game on the Open Games tab, laid out like the My Bookings cards:
 // the info on the left (venue and distance, when, sport, players) and a Join button on the right
