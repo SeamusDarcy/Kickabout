@@ -410,6 +410,7 @@ Works out which hours at a venue are free on one date. Pure Kotlin, so it is uni
 | Function | What it does | Data structures |
 |---|---|---|
 | buildSlots() | Returns one slot per opening hour on the chosen date, not free if a confirmed booking holds it or the hour has already started. | Venue, String, List<Booking>, Set<Int>, List<Slot> |
+| withoutStarted() | Returns the same slots without the hours that have already started, so the screen only shows times that could still be booked. Taken hours stay in and show greyed out. | List<Slot>, String, Int |
 
 ### 4.21 SlotCalculatorTest.kt
 
@@ -424,6 +425,8 @@ Unit tests for the free slot rule.
 | venueWithNoOpenHours_hasNoSlots() | Checks a venue with equal opening and closing hours gives an empty list. | List<Slot> |
 | today_hoursAlreadyStartedAreNotFree() | Checks that today, hours up to the current hour are not free and later hours are. | List<Slot> |
 | earlierDate_noHourIsFree() | Checks every slot on a date before today is not free. | List<Slot> |
+| withoutStarted_today_dropsStartedHoursKeepsTakenOnes() | Checks started hours today are dropped and a taken hour still in the future is kept. | List<Slot> |
+| withoutStarted_futureDay_keepsEverything() | Checks nothing is dropped on a later date. | List<Slot> |
 
 ### 4.22 BookingValidator.kt
 
@@ -461,6 +464,7 @@ Helpers for the current date and hour, and the rule for a slot that has already 
 | dateFromPickerMillis() | Turns the date picker's midnight UTC milliseconds into year first text, formatted in UTC so the day cannot shift. | Long, String |
 | displayDate() | Turns 2026-12-03 into 03/12/2026 for the screen. | String |
 | dateIsTodayOrLater() | Returns true if the date is today or later, so the picker can grey out past days. | String, Boolean |
+| dayAfter() | Returns the next day's date text, rolling over the month and year, so a card can say Tomorrow. Worked out in UTC so a clock change cannot skip a day. | String, Calendar |
 
 ### 4.25 DateTimeHelperTest.kt
 
@@ -478,6 +482,8 @@ Unit tests for the started slot rule and the date format.
 | dateFromPickerMillis_midnightUtcGivesThatDate() | Checks a known midnight UTC number gives 2026-12-01. | Long, String |
 | displayDate_isDayFirstWithSlashes() | Checks 2026-12-03 shows as 03/12/2026. | String |
 | dateIsTodayOrLater_todayAllowedYesterdayNot() | Checks today is allowed and yesterday is not. | String, Boolean |
+| dayAfter_endOfMonth() | Checks 30 November gives 1 December. | String |
+| dayAfter_endOfYear() | Checks 31 December gives 1 January of the next year. | String |
 
 ### 4.26 BookingWithVenueName.kt
 
@@ -492,7 +498,7 @@ Builds the Upcoming and Past lists for My Bookings. Pure Kotlin, so it is unit t
 | addVenueNames() | Pairs every booking with its venue's name through a lookup by venue id, falling back to the id if the venue is missing. | List<Booking>, List<Venue>, MutableMap<String, String>, List<BookingWithVenueName> |
 | hasPassed() | Returns true if the date is before today, or is today and the slot hour has ended. | String, Int, Boolean |
 | upcoming() | Returns the confirmed bookings that have not ended, soonest first. | List<BookingWithVenueName> |
-| past() | Returns every booking that has ended or is not confirmed, newest first. | List<BookingWithVenueName> |
+| past() | Returns every booking that has ended or is not confirmed, newest first, leaving out Moved ones because the booking they moved to is already listed. | List<BookingWithVenueName> |
 | soonestFirst() | Private. Sorts bookings by date, then by hour. | List<BookingWithVenueName>, Comparator |
 | forUser() | Keeps only the bookings whose players include the user, so games they host and games they joined. No signed in user gives an empty list. | List<Booking>, String?, List<Booking> |
 | canCancel() | Returns true if the user is the host, the booking is Confirmed and its hour has not started, so the Cancel button shows. | Booking, String?, Boolean |
@@ -527,6 +533,13 @@ Unit tests for venue names and the Upcoming and Past rules. Every test uses a fi
 | mostRecent_sameDate_laterHourWins() | Checks the later hour wins on the same date. | List<Booking> |
 | mostRecent_skipsMoved() | Checks a Moved booking is ignored even when its date is later. | List<Booking> |
 | mostRecent_noBookings_isNull() | Checks no bookings gives null, so the button hides. | List<Booking> |
+| past_leavesOutMovedBookings() | Checks the old slot of a moved booking does not show in Past. | List<BookingWithVenueName> |
+| canCancel_hostBeforeStart_isTrue() | Checks the host can cancel a confirmed booking that has not started. | Booking, Boolean |
+| canCancel_notTheHost_isFalse() | Checks another user cannot cancel. It also stands for no signed in user, which is the same check. | Booking, Boolean |
+| canCancel_gameInProgress_isFalse() | Checks a game that has started cannot be cancelled. | Booking, Boolean |
+| canCancel_alreadyCancelled_isFalse() | Checks a booking that is not Confirmed cannot be cancelled again. | Booking, Boolean |
+| canEdit_hostAloneBeforeStart_isTrue() | Checks the host can edit when nobody else has joined. | Booking, Boolean |
+| canEdit_someoneJoined_isFalse() | Checks editing is blocked once another player has joined. | Booking, Boolean |
 
 ### 4.29 VenueWithDistance.kt
 
@@ -720,6 +733,10 @@ Unit tests for the map filter rules, one per rule plus the distance boundary. Th
 | exactlyOnTheLimit_isKept_andJustOver_isRemoved() | Checks 1000 m is kept and 1000.1 m is removed with a 1000 m limit. | List<VenueWithDistance> |
 | unknownDistance_isKept() | Checks a venue with no distance stays when there is a limit. | VenueWithDistance |
 | allSports_eachSportOnce_inAToZOrder() | Checks a sport at two venues appears once and the list is A to Z. | List<String> |
+| search_blank_keepsEveryVenue() | Checks a blank search keeps every venue. | List<Venue> |
+| search_matchesNameIgnoringCapitals() | Checks a search matches a venue name whatever the capitals. It also stands for the address, which is checked the same way. | List<Venue> |
+| search_noMatch_givesEmptyList() | Checks a search that matches nothing gives an empty list. | List<Venue> |
+| search_matchesAnySport() | Checks a search matches a venue by one of its sports. | List<Venue> |
 
 ### 4.47 AuthMessages.kt
 
@@ -803,3 +820,26 @@ Unit test for the booking ID.
 ### 4.55 MapFilters.kt
 
 Holds the map filters for the whole app. PitchBookingApp builds one copy, so the map and the View all list read and change the same values. It has no functions, only four properties: selectedSports (MutableStateFlow<Set<String>?>, null means every sport), indoor (MutableStateFlow<Boolean?>, null means either), maxDistanceKm (MutableStateFlow<Int>, starting at 25 which means no limit) and searchText (MutableStateFlow<String>, empty means no search).
+
+### 4.56 BookingChanges.kt
+
+The rules for changing a booking from My Bookings. The host can move it to another date or time and make a private game open, but an open game never goes back to private. Pure Kotlin, so it is unit tested without a device.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| hasChanges() | Returns true if the user picked a different date or time, or turned the open game switch on for a private game. | Booking, String, Int, Boolean |
+| changedBooking() | Builds the booking as it will be after the change, with a new id from the venue, date and hour. An open game keeps its spots, and a private game made open takes the picked spots with the host in the first one. | Booking, String, Int, Boolean |
+
+### 4.57 BookingChangesTest.kt
+
+Unit tests for the change booking rules, one per rule.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| hasChanges_sameEverything_isFalse() | Checks nothing picked differently is not a change. | Booking, Boolean |
+| hasChanges_newTime_isTrue() | Checks a new time is a change. It also stands for a new date, which is the same rule. | Booking, Boolean |
+| hasChanges_privateMadeOpen_isTrue() | Checks turning a private game open is a change. | Booking, Boolean |
+| hasChanges_openGameSwitchOn_isFalse() | Checks the switch on for a game that is already open is not a change. | Booking, Boolean |
+| changedBooking_newTime_getsNewIdAndKeepsTheRest() | Checks a moved booking gets the new id and keeps its venue, sport, host and players. | Booking |
+| changedBooking_privateMadeOpen_takesPickedSpotsAndHostFillsOne() | Checks a private game made open takes the picked spots with one filled. | Booking |
+| changedBooking_openGame_neverGoesPrivate() | Checks an open game stays open even with the switch off. | Booking |
