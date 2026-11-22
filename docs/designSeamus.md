@@ -162,7 +162,7 @@ _Screen states: every screen shows a progress indicator while loading, plus empt
 
 Sign up and sign in show their state from AuthViewModel. A loading flag is true while Firebase answers, so the screen can show a spinner and turn the button off. The sign up fields have their own errors, one for each of email, password length, matching passwords and username, shown under the field. The last result is null until something is tried, then Success or one of the error cases, which the screen turns into a message from strings.xml. One function, authErrorMessage, picks the strings.xml message for each Firebase case, so Register and Login show the same words. Email in use and username taken show under their field, and no network or an unknown error show above the button.
 
-The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork or UnknownError. Success carries the saved booking so Venue Detail can show a booked message with the venue, date and hour. NoNetwork means Firestore could not be reached, for example in airplane mode, and nothing is saved. The other six each map to a message in strings.xml (NoNetwork and UnknownError reuse the sign in messages), picked by bookingMessage, and show as text under the Book button. The ranked venue list follows the same null rule. Before the user's position is known it holds the filtered venues in name order with no distance, so the map and list still work when location permission is refused. If every sport is unticked the filtered list is empty, so the map shows the same empty message as when there are no venues.
+The venue list starts as null rather than an empty list. Null means Room has not answered yet, so the screen shows loading. An empty list means Room answered with no venues, so the screen shows the empty state. Without this the two cases look the same and the empty message would flash on every launch. The Upcoming and Past lists on My Bookings follow the same rule, so each tab can show loading, its own empty state, or its cards. A booking attempt returns a BookingResult: Success, SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork, UnknownError or BookingChanged. Success carries the saved booking so Venue Detail can show a booked message with the venue, date and hour. NoNetwork means Firestore could not be reached, for example in airplane mode, and nothing is saved. BookingChanged only comes from changing a booking from My Bookings, when the Firestore copy was cancelled or joined on another phone since this phone last saw it. The other seven each map to a message in strings.xml (NoNetwork and UnknownError reuse the sign in messages), picked by bookingMessage, and show as text under the Book button. The ranked venue list follows the same null rule. Before the user's position is known it holds the filtered venues in name order with no distance, so the map and list still work when location permission is refused. If every sport is unticked the filtered list is empty, so the map shows the same empty message as when there are no venues.
 
 ### 3.5 External APIs
 
@@ -327,7 +327,7 @@ The only way the app reads and changes bookings. Reads come from Room through Bo
 
 ### 4.14 BookingResult.kt
 
-A sealed class of the possible outcomes of a booking attempt: Success holding the saved Booking, SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork and UnknownError. A sealed class was chosen over an enum so Success can carry data. It has no functions.
+A sealed class of the possible outcomes of a booking attempt: Success holding the saved Booking, SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork, UnknownError and BookingChanged. BookingChanged is only given when changing a booking that was cancelled or joined on another phone in the meantime. A sealed class was chosen over an enum so Success can carry data. It has no functions.
 
 ### 4.15 Slot.kt
 
@@ -757,7 +757,7 @@ Picks the strings.xml message Venue Detail shows under the Book button for a boo
 
 | Function | What it does | Data structures |
 |---|---|---|
-| bookingMessage() | Returns the string ID for SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork or UnknownError, and null for Success or when nothing has been tried. The sealed class means every case must be covered. | BookingResult?, Int? |
+| bookingMessage() | Returns the string ID for SlotTaken, AlreadyHasBooking, SlotInPast, NotSignedIn, NoNetwork, UnknownError or BookingChanged, and null for Success or when nothing has been tried. The sealed class means every case must be covered. | BookingResult?, Int? |
 
 ### 4.52 BookingMessagesTest.kt
 
@@ -770,6 +770,7 @@ Unit tests for bookingMessage. The error cases share one code path, so a few of 
 | slotTaken_givesSlotTakenMessage() | Checks SlotTaken gives the slot taken string. | Int? |
 | notSignedIn_givesNotSignedInMessage() | Checks NotSignedIn gives the sign in string. | Int? |
 | noNetwork_givesNoNetworkMessage() | Checks NoNetwork gives the no network string. It stands for UnknownError too. | Int? |
+| bookingChanged_givesBookingChangedMessage() | Checks BookingChanged gives its own new string. | Int? |
 
 ### 4.53 BookingIds.kt
 
