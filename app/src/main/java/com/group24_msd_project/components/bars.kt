@@ -68,7 +68,10 @@ fun AppTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
             Tab(
                 selected = index == selected,
                 onClick = { onSelect(index) },
-                text = { Text(title) }
+                text = { Text(title) },
+                // normal text colour for both tabs, the default button colour is too faint on the light background
+                selectedContentColor = MaterialTheme.colorScheme.onSurface,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

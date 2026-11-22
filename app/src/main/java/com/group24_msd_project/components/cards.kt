@@ -1,5 +1,6 @@
 package com.group24_msd_project.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,12 +37,19 @@ fun AppCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = if (highlighted) {
-        // primaryContainer is the light purple from the theme, cardColors picks the matching text colour for it
+        // primaryContainer is the button colour from the theme, cardColors picks the matching text colour for it
         CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
     } else {
         CardDefaults.cardColors()
     }
-    Card(modifier = modifier, colors = colors, content = content)
+    // In dark mode the card is the same colour as the background, so it gets a thin border to show its edge.
+    // Light mode cards are a different colour already so they don't need one
+    val border = if (colors.containerColor == MaterialTheme.colorScheme.background) {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    } else {
+        null
+    }
+    Card(modifier = modifier, colors = colors, border = border, content = content)
 }
 
 // A page title, plain centred text with no box, like the venue name

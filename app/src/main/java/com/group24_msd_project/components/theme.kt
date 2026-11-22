@@ -10,94 +10,94 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
-// The five palette colours. Every colour in the app is one of these, nothing is mixed or shaded
-private val Pink = Color(0xFFD9919E)
-private val Olive = Color(0xFF3E4039) // dark grey green, text in light mode and the background in dark mode
-private val Cream = Color(0xFFF2EAD0) // the background in light mode and text in dark mode
-private val Stone = Color(0xFFBFBBB0) // warm grey, cards, bars and borders
-private val Clay = Color(0xFFBF7D56) // terracotta, the second accent and error messages
+// The five palette colours (neutral palette). Every colour in the app is one of these, nothing is mixed or shaded
+private val Sand = Color(0xFFD7C6B4) // warm beige, buttons, the top bar and picked chips
+private val Taupe = Color(0xFFB5AFA6) // grey brown, borders and the second accent
+private val Mist = Color(0xFFECE7E4) // pale warm grey, cards and bars in light mode, text in dark mode
+private val White = Color(0xFFF8F8F8) // off white, the background in light mode
+private val Ink = Color(0xFF262626) // near black, text in light mode and the background in dark mode
 
-// Light mode: cream background, stone cards and bars, pink buttons, olive text on everything
+// Light mode: off white background, mist cards and bars, sand buttons, ink text on everything
 private val LightColors = lightColorScheme(
-    primary = Pink,
-    onPrimary = Olive,
-    primaryContainer = Pink, // the top bar and the Booked card
-    onPrimaryContainer = Olive,
-    inversePrimary = Pink,
-    secondary = Clay,
-    onSecondary = Olive,
-    secondaryContainer = Pink, // picked chips and the bottom bar's selected tab
-    onSecondaryContainer = Olive,
-    tertiary = Clay,
-    onTertiary = Olive,
-    tertiaryContainer = Clay,
-    onTertiaryContainer = Olive,
-    background = Cream,
-    onBackground = Olive,
-    surface = Cream,
-    onSurface = Olive,
-    surfaceVariant = Stone,
-    onSurfaceVariant = Olive,
-    // Transparent stops Material mixing pink into raised surfaces, which would make new colours
+    primary = Sand,
+    onPrimary = Ink,
+    primaryContainer = Sand, // the top bar and the Booked card
+    onPrimaryContainer = Ink,
+    inversePrimary = Sand,
+    secondary = Taupe,
+    onSecondary = Ink,
+    secondaryContainer = Sand, // picked chips and the bottom bar's selected tab
+    onSecondaryContainer = Ink,
+    tertiary = Taupe,
+    onTertiary = Ink,
+    tertiaryContainer = Taupe,
+    onTertiaryContainer = Ink,
+    background = White,
+    onBackground = Ink,
+    surface = White,
+    onSurface = Ink,
+    surfaceVariant = Mist,
+    onSurfaceVariant = Ink,
+    // Transparent stops Material mixing the button colour into raised surfaces, which would make new colours
     surfaceTint = Color.Transparent,
-    inverseSurface = Olive,
-    inverseOnSurface = Cream,
-    error = Clay,
-    onError = Olive,
-    errorContainer = Clay,
-    onErrorContainer = Olive,
-    outline = Olive, // text field borders
-    outlineVariant = Stone, // chip borders and dividers
-    scrim = Olive, // the dimming behind dialogs and sheets
-    surfaceBright = Cream,
-    surfaceDim = Stone,
+    inverseSurface = Ink,
+    inverseOnSurface = White,
+    error = Ink, // no red in this palette, so errors are plain ink text
+    onError = White,
+    errorContainer = Sand,
+    onErrorContainer = Ink,
+    outline = Taupe, // text field borders
+    outlineVariant = Taupe, // chip borders and dividers
+    scrim = Ink, // the dimming behind dialogs and sheets
+    surfaceBright = White,
+    surfaceDim = Mist,
     // cards, sheets, dialogs and the bottom bar
-    surfaceContainerLowest = Cream,
-    surfaceContainerLow = Stone,
-    surfaceContainer = Stone,
-    surfaceContainerHigh = Stone,
-    surfaceContainerHighest = Stone
+    surfaceContainerLowest = White,
+    surfaceContainerLow = Mist,
+    surfaceContainer = Mist,
+    surfaceContainerHigh = Mist,
+    surfaceContainerHighest = Mist
 )
 
-// Dark mode: olive background, cream text, the same pink buttons
+// Dark mode: ink background, off white text, the same sand buttons
 private val DarkColors = darkColorScheme(
-    primary = Pink,
-    onPrimary = Olive,
-    primaryContainer = Pink,
-    onPrimaryContainer = Olive,
-    inversePrimary = Pink,
-    secondary = Clay,
-    onSecondary = Olive,
-    secondaryContainer = Pink,
-    onSecondaryContainer = Olive,
-    tertiary = Clay,
-    onTertiary = Olive,
-    tertiaryContainer = Clay,
-    onTertiaryContainer = Olive,
-    background = Olive,
-    onBackground = Cream,
-    surface = Olive,
-    onSurface = Cream,
-    surfaceVariant = Olive,
-    onSurfaceVariant = Stone,
+    primary = Sand,
+    onPrimary = Ink,
+    primaryContainer = Sand,
+    onPrimaryContainer = Ink,
+    inversePrimary = Sand,
+    secondary = Taupe,
+    onSecondary = Ink,
+    secondaryContainer = Sand,
+    onSecondaryContainer = Ink,
+    tertiary = Taupe,
+    onTertiary = Ink,
+    tertiaryContainer = Taupe,
+    onTertiaryContainer = Ink,
+    background = Ink,
+    onBackground = White,
+    surface = Ink,
+    onSurface = White,
+    surfaceVariant = Ink,
+    onSurfaceVariant = Mist,
     surfaceTint = Color.Transparent,
-    inverseSurface = Cream,
-    inverseOnSurface = Olive,
-    error = Clay,
-    onError = Olive,
-    errorContainer = Clay,
-    onErrorContainer = Olive,
-    outline = Stone,
-    outlineVariant = Stone,
-    scrim = Olive,
-    surfaceBright = Olive,
-    surfaceDim = Olive,
-    // there's only one dark colour, so cards, sheets and bars are olive like the background
-    surfaceContainerLowest = Olive,
-    surfaceContainerLow = Olive,
-    surfaceContainer = Olive,
-    surfaceContainerHigh = Olive,
-    surfaceContainerHighest = Olive
+    inverseSurface = White,
+    inverseOnSurface = Ink,
+    error = Mist, // no red in this palette, so errors are plain light text
+    onError = Ink,
+    errorContainer = Sand,
+    onErrorContainer = Ink,
+    outline = Taupe,
+    outlineVariant = Taupe,
+    scrim = Ink,
+    surfaceBright = Ink,
+    surfaceDim = Ink,
+    // there's only one dark colour, so cards, sheets and bars are ink like the background
+    surfaceContainerLowest = Ink,
+    surfaceContainerLow = Ink,
+    surfaceContainer = Ink,
+    surfaceContainerHigh = Ink,
+    surfaceContainerHighest = Ink
 )
 
 // The app's colours, wrapped round every screen so light and dark mode are set in one place.
