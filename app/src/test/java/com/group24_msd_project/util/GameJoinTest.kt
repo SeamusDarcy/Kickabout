@@ -53,4 +53,14 @@ class GameJoinTest {
 
         assertNull(GameJoin.checkJoin(oneLeft, "me"))
     }
+
+    // withPlayer adds the user to the end of the players and one to the spots, and nothing else changes
+    @Test
+    fun withPlayer_addsTheUserAndOneSpot() {
+        val joined = GameJoin.withPlayer(openGame, "me")
+
+        assertEquals(listOf("host", "friend", "me"), joined.playerIds)
+        assertEquals(3, joined.filledSpots)
+        assertEquals(openGame.copy(playerIds = joined.playerIds, filledSpots = 3), joined)
+    }
 }

@@ -38,4 +38,14 @@ object GameJoin {
 
         return null // none of the rules said no, so the user can join
     }
+
+    // The game as it is once the user has joined, same game with them added to the players and one more spot filled.
+    // Booking is a data class so copy makes a new one with just these two fields swapped, the old one is not changed.
+    // + on a List gives a new list with the item on the end, like making a new ArrayList and calling add in java
+    fun withPlayer(booking: Booking, userId: String): Booking {
+        return booking.copy(
+            playerIds = booking.playerIds + userId,
+            filledSpots = booking.filledSpots + 1
+        )
+    }
 }

@@ -39,6 +39,11 @@ interface BookingDao {
     @Query("SELECT * FROM bookings WHERE date = :date AND slotHour = :slotHour AND status = 'CONFIRMED'")
     suspend fun getConfirmedBookingsAtTime(date: String, slotHour: Int): List<Booking>
 
+    // One booking by its id, or null if this phone does not have it. Joining a game uses it to look up the date and hour.
+    // Booking? nullable because a query for one row gives nothing back when theres no match
+    @Query("SELECT * FROM bookings WHERE id = :bookingId")
+    suspend fun getBookingById(bookingId: String): Booking?
+
     // Changes the status of one booking. Cancel uses this, and change booking sets the old slot to MOVED with it.
     @Query("UPDATE bookings SET status = :status WHERE id = :bookingId")
     suspend fun updateStatus(bookingId: String, status: BookingStatus)
