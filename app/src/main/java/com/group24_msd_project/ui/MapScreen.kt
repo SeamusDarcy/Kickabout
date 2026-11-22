@@ -140,12 +140,17 @@ fun MapScreen(
         // It drops down and pops back up whenever it switches between the two.
         // A venue hidden by the search or filters counts as not selected
         val selectedVenue = venues?.find { it.venue.id == selectedVenueId }
-        if (selectedVenue != null) {
-            BottomActionButton(stringResource(R.string.map_open_venue)) {
-                onVenueClick(selectedVenue.venue.id)
+        // One button whose text changes, not two buttons in an if / else. Compose sees two separate calls as
+        // two different buttons and just swaps them with no animation, one call lets AnimatedContent see the text change
+        BottomActionButton(
+            text = stringResource(if (selectedVenue != null) R.string.map_open_venue else R.string.view_all),
+            onClick = {
+                if (selectedVenue != null) {
+                    onVenueClick(selectedVenue.venue.id)
+                } else {
+                    onViewAllClick()
+                }
             }
-        } else {
-            BottomActionButton(stringResource(R.string.view_all), onViewAllClick)
-        }
+        )
     }
 }
