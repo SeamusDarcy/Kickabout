@@ -173,6 +173,9 @@ class BookingRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // Log.w is the same Android call as in java, w is warning. It writes a line to Logcat in Android Studio
+            // first thing is a tag to search for, then a message, then the exception so the full error shows up there
+            // never shows to the user and never has a password or email in it, only the error
             Log.w("BookingRepository", "Cancel failed", e)
             return false
         }
@@ -208,16 +211,14 @@ class BookingRepository(
                 } else if (newSlotTaken) {
                     BookingResult.SlotTaken // someone else has the new slot, nothing is written so the old booking stays
                 } else if (!moved) {
-                    // mapOf is like a java HashMap written in one go, field name to its new value
+                    // update takes a map of field name to its new value, so only these three fields change and the rest of the doc stays
+                    // same mutableMapOf and map[key] = value as namesById in BookingLists, just Any as the value type because the fields are a Boolean and two Ints
                     // the rules only let the host change these three, and only from private to open
-                    transaction.update(
-                        oldRef,
-                        mapOf(
-                            "openGame" to changed.openGame,
-                            "totalSpots" to changed.totalSpots,
-                            "filledSpots" to changed.filledSpots
-                        )
-                    )
+                    val openGameFields = mutableMapOf<String, Any>()
+                    openGameFields["openGame"] = changed.openGame
+                    openGameFields["totalSpots"] = changed.totalSpots
+                    openGameFields["filledSpots"] = changed.filledSpots
+                    transaction.update(oldRef, openGameFields)
                     BookingResult.Success(changed)
                 } else {
                     transaction.set(newRef, changed)
@@ -247,6 +248,7 @@ class BookingRepository(
     // Turns a Firebase exception into the BookingResult the screen understands, same idea as resultForError in AuthRepository
     private fun resultForError(error: Exception): BookingResult {
         // shows the real reason in Logcat (search "BookingRepository"), the screen only gets a short message
+        // so while testing on a phone this is where to look when a booking says Something went wrong
         Log.w("BookingRepository", "Booking write failed", error)
         // offline transactions fail with a FirebaseFirestoreException whose code is UNAVAILABLE
         // as is kotlin syntax for cast, as? is a safe cast that gives null instead of throwing if its a different exception
