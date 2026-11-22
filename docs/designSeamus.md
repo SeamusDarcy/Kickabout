@@ -719,6 +719,7 @@ The rules behind the map filter sheet. Pure Kotlin, so it is unit tested without
 | filterByDistance() | Keeps venues within the limit, including one exactly on it. A null limit keeps all, and a venue with no distance is always kept. | List<VenueWithDistance>, Double? |
 | allSports() | Lists every sport offered by any venue, once each, A to Z. | List<Venue>, List<String> |
 | filterBySearch() | Keeps venues whose name, address or one of its sports contains the search text, ignoring capitals and spaces at the ends. Blank text keeps every venue. | List<Venue>, String |
+| matchesSearch() | Private. Returns true if the venue's name, address or one of its sports contains the text, ignoring capitals. | Venue, String, Boolean |
 
 ### 4.46 VenueFiltersTest.kt
 
