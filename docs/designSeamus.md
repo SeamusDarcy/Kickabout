@@ -362,7 +362,9 @@ Holds the selected venue, its slots and the booking choices for the Venue Detail
 |---|---|---|
 | loadVenue() | Loads one venue by id into the venue property, sets the date to today if none is picked yet, then starts watching its slots. | StateFlow<Venue?> |
 | selectDate() | Stores the date the user is looking at, clears the selected time, then restarts the slot watch for that date. | StateFlow<String> |
-| watchSlots() | Private. Once both venue and date are set, cancels any old watch and collects the confirmed bookings for that venue and date, rebuilding the slots with the current date and hour on every change. Drops the selected time if that slot is no longer free. | Job?, Flow<List<Booking>> |
+| watchSlots() | Private. Once both venue and date are set, cancels any old watch and collects the confirmed bookings for that venue and date, rebuilding the slots with the current date and hour on every change. When editing, the booking's own slot does not count as taken, and hours that have started are left out. Drops the selected time if that slot is no longer free. | Job?, Flow<List<Booking>>, List<Slot> |
+| startEditing() | Fills the choices in from an existing booking for the Edit booking sheet. Stops the old slot watch and clears the old slots, then loads the booking's venue. Does nothing if that booking is already being edited, so a rotation keeps what the user picked. | Booking, String?, Job? |
+| stopEditing() | Clears the booking being edited when the sheet closes, so the next one starts fresh. | String? |
 | slots (property) | Live list of the hourly slots for the selected venue and date, each free or taken. | StateFlow<List<Slot>> |
 | selectedHour, selectedSport, openGame, totalSpots (properties) | What the user has picked so far. The hour and sport are null until picked, the open game switch starts off and the spots start at 2. | StateFlow<Int?>, StateFlow<String?>, StateFlow<Boolean>, StateFlow<Int> |
 | distanceMetres (property) | Distance from the shared user position to the venue, or null if either is unknown. | StateFlow<Double?> |
