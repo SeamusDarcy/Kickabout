@@ -101,4 +101,7 @@
     <string name="error_booking_changed">This booking changed on another phone, please try again</string>
     <string name="settings_signed_in_as">Signed in as</string>
     <string name="error_game_full">This game is full</string>
+    <string name="notification_channel_join">Game joins</string>
+    <string name="notification_join_title">Someone joined your game</string>
+    <string name="notification_join_text">%1$d of %2$d spots filled</string>
 </resources>
