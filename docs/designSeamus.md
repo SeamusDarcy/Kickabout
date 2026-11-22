@@ -589,8 +589,8 @@ Picks the open games a player can still join and sorts them nearest first, then 
 
 | Function | What it does | Data structures |
 |---|---|---|
-| joinableGames() | Keeps bookings that are open games, Confirmed, have a free spot and have not started. | List<Booking> |
-| rankOpenGames() | Filters the bookings, adds each venue's name and distance, and sorts by distance, then date, then hour. | List<Booking>, List<Venue>, MutableMap<String, Venue>, List<OpenGameWithDistance>, Double? |
+| joinableGames() | Keeps bookings that are open games, Confirmed, have a free spot and have not started. Also drops a game the signed in user is already in, whether they host it or joined it, because there is nothing left for them to join. With no signed in user nothing is dropped for that reason. | List<Booking>, String? |
+| rankOpenGames() | Filters the bookings with joinableGames, passing on the signed in user, adds each venue's name and distance, and sorts by distance, then date, then hour. | List<Booking>, List<Venue>, MutableMap<String, Venue>, List<OpenGameWithDistance>, Double?, String? |
 
 ### 4.34 UserLocation.kt
 
@@ -625,6 +625,8 @@ Unit tests for the open game filter and the open game ranking. Every test uses a
 | sameVenue_sortsByDateThenHour() | Checks games at one venue sort by date, then hour. | List<String> |
 | unknownPosition_hasNoDistancesAndSortsByDateThenHour() | Checks a null position gives null distances and a date then hour order. | List<OpenGameWithDistance>, Double? |
 | gameWithMissingVenue_showsTheVenueIdAndSortsLast() | Checks a game with no venue shows its venueId, has no distance and goes last. | List<OpenGameWithDistance> |
+| gameTheUserIsIn_isDropped_otherGamesKept() | Checks a game with the user in its players is dropped and another game is kept. | List<Booking> |
+| rankedGames_leaveOutTheUsersOwnGames() | Checks rankOpenGames passes the user on, so the Open Games tab leaves out the user's own games. | List<OpenGameWithDistance> |
 
 ### 4.37 OpenGamesViewModel.kt
 
@@ -632,7 +634,7 @@ Data for the Open Bookings tab. It joins the bookings, the venues and the shared
 
 | Function | What it does | Data structures |
 |---|---|---|
-| openGames (property) | Combines all bookings, all venues and the position, then calls OpenGameRanking.rankOpenGames with today's date and hour. It is null while loading and an empty list when there are no games to join. | StateFlow<List<OpenGameWithDistance>?> |
+| openGames (property) | Combines all bookings, all venues and the position, then calls OpenGameRanking.rankOpenGames with today's date and hour and the signed in user's ID, so the user's own games are left out. It is null while loading and an empty list when there are no games to join. | StateFlow<List<OpenGameWithDistance>?> |
 
 ### 4.38 SignUpValidator.kt
 
