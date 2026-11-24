@@ -83,20 +83,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val _resetResult = MutableStateFlow<AuthResult?>(null)
     val resetResult: StateFlow<AuthResult?> = _resetResult
 
-    // TODO(Jonah): the backend is finished, the screen is not. To link it up fully:
-    //  1. LoginScreen: add a "Forgot password?" link under the password field. Tapping it calls
-    //     authViewModel.sendPasswordReset(email) with the email already typed in the email field
-    //     (or open a small dialog or screen that asks for the email and then calls it).
-    //  2. Watch authViewModel.resetResult with collectAsState(), NOT authResult. LoginScreen moves to the
-    //     Map when authResult is Success, resetResult is separate so a sent link never looks like a sign in.
-    //  3. Show the result:
-    //       Success      -> new string in BOTH strings.xml files, for example "If an account exists, we sent a reset link"
-    //                       (same text whether or not the email has an account, on purpose)
-    //       NoNetwork or UnknownError -> authErrorMessage(resetResult), same helper as sign in
-    //       bad email shape -> already in fieldErrors.emailInvalid, reuse the existing error_email_invalid text
-    //  4. Reuse authViewModel.loading to show the spinner and turn the link off while waiting.
-    //  5. Call clearResult() when the screen is left so an old message does not come back.
-    //  6. Delete this TODO when it is done. Seamus will check the Irish string and test the email on a phone.
     // Checks the email shape locally, then asks the repository to send the reset link.
     // Shares loading and fieldErrors (emailInvalid) with signIn, only one screen is open at a time
     fun sendPasswordReset(email: String) {
