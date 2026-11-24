@@ -34,7 +34,7 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
     // The shared position. The Map tab writes it, and other ViewModels such as open games read the same one.
     private val locationRepository = (application as PitchBookingApp).locationRepository
 
-    // for the map's Open Recent button, who's signed in and their bookings
+    // for the map's Quick Book button, who's signed in and their bookings
     private val authRepository = (application as PitchBookingApp).authRepository
     private val bookingRepository = (application as PitchBookingApp).bookingRepository
 
@@ -140,34 +140,29 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
             initialValue = false
         )
 
-    // The venue of the users latest booking, for the map's Open Recent button. null hides the button.
-    // Read from Room the same way as My Bookings, forUser picks out this users bookings then mostRecentVenueId picks the latest
-    // the user is read inside the lambda so it is always whoever is signed in now, nobody signed in gives an empty list so null
-    val recentVenueId: StateFlow<String?> = bookingRepository.getAllBookings()
-        .map { allBookings ->
-            val myBookings = BookingLists.forUser(allBookings, authRepository.currentUserId())
-            BookingLists.mostRecentVenueId(myBookings) // last line of the lambda is what map gives back
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000), // only runs while the map is watching, 5 seconds grace for a rotation
-            initialValue = null // button hidden until Room answers
-        )
+    // The three map filters Quick Book follows, put together into one flow so quickBook below still only needs 5 flows,
+    // same trick as searchedVenues. Triple just holds three values, the lambda below unpacks it straight back into three names
+    private val quickBookFilters: Flow<Triple<Set<String>?, Boolean?, Int>> = combine(
+        _selectedSports, // the raw one not selectedSports, null means every sport ticked and filterBySports already knows that
+        indoorFilter,
+        _maxDistanceKm
+    ) { sports, indoor, maxKm ->
+        Triple(sports, indoor, maxKm)
+    }
 
-    // The one Quick Book suggestion for the map card. null means no card, either Room hasnt answered yet or nothing is free anywhere
+    // The one Quick Book suggestion for the map's Quick Book button. null means the button shows a popup instead, either Room hasnt answered yet or nothing is free anywhere
     // combine waits until it has all 5 flows then runs the lambda again whenever any of them change, 5 is the most combine takes with names
-    // so a new booking on another phone, a new position or ticking a sport all give a fresh suggestion straight away
+    // so a new booking on another phone, a new position, ticking a sport or moving the distance slider all give a fresh suggestion straight away
     val quickBook: StateFlow<QuickBookSuggestion?> = combine(
         bookingRepository.getAllBookings(), // every booking in room, all statuses, QuickBook only counts CONFIRMED ones through buildSlots
         venueRepository.getAllVenues(),
         locationRepository.location, // null until the first gps fix, then nearest free slot goes by name order
-        _selectedSports, // the raw one not selectedSports, null means every sport ticked and filterBySports already knows that
-        indoorFilter
+        quickBookFilters // ticked sports, indoor choice and distance limit, see above
     ) {
-        // the 5 names are the 5 flows values in the same order as above
-        allBookings, allVenues, location, sports, indoor ->
+        // the names are the flows values in the same order as above, (sports, indoor, maxKm) unpacks the Triple
+        allBookings, allVenues, location, (sports, indoor, maxKm) ->
 
-        // same as recentVenueId, the user is read in here so its always whoever is signed in now
+        // the user is read in here so its always whoever is signed in now, nobody signed in gives an empty list
         val myBookings = BookingLists.forUser(allBookings, authRepository.currentUserId())
 
         // "now" is read every time the lambda runs, same as watchSlots in VenueDetailViewModel
@@ -181,12 +176,13 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
             latitude = location?.latitude, // ?. safe call, if location is null this is just null instead of a crash
             longitude = location?.longitude,
             today = DateTimeHelper.todayAsText(),
-            currentHour = DateTimeHelper.currentHour()
+            currentHour = DateTimeHelper.currentHour(),
+            maxMetres = maxMetres(maxKm) // same limit as the map, and ignored inside QuickBook when location is null
         ) // last line of the lambda is what combine gives back
     }.stateIn(
         scope = viewModelScope, // stops when the viewmodel is cleared
         started = SharingStarted.WhileSubscribed(5000), // only runs while the map is watching, 5 seconds grace for a rotation
-        initialValue = null // no card until room answers
+        initialValue = null // nothing to suggest until room answers
     )
 
     // true once we know where the user is, the distance slider only works then.
@@ -199,6 +195,12 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = false
         )
+
+    // The distance slider in metres for VenueFilters and QuickBook. The slider at the top means no limit so it gives null,
+    // otherwise km turned into metres. One function so the map and Quick Book always use the same limit
+    private fun maxMetres(maxKm: Int): Double? {
+        return if (maxKm >= MAX_DISTANCE_KM) null else maxKm * 1000.0
+    }
 
     // Every control calls this (slider, arrows and the text box), so out of range values are fixed in one place
     // coerceIn clamps it, under 1 becomes 1 and over 25 becomes 25, like Math.max(1, Math.min(km, 25)) in java
@@ -244,9 +246,8 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
         }
 
         // step 3 distance limit last since distances only exist after ranking
-        // slider at the top means no limit so send null, otherwise turn km into metres
-        val maxMetres = if (maxKm >= MAX_DISTANCE_KM) null else maxKm * 1000.0
-        VenueFilters.filterByDistance(ranked, maxMetres) // last line of the lambda is what it gives back
+        // maxMetres below turns the slider into metres, null when its at the top (no limit)
+        VenueFilters.filterByDistance(ranked, maxMetres(maxKm)) // last line of the lambda is what it gives back
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),

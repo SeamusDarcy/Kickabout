@@ -23,8 +23,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.group24_msd_project.R
 
 // A yes or no popup, for anything that can't be undone like cancelling a booking.
 // The title and buttons are centred, the body text stays left aligned so longer text is easy to read.
@@ -55,6 +57,27 @@ fun ConfirmDialog(
             ) {
                 AppButton(confirmText, onConfirm)
                 AppButton(dismissText, onDismiss)
+            }
+        }
+    )
+}
+
+// A popup with one OK button, for telling the user something without asking anything, like Quick Book having nothing to suggest.
+// Same border and centring as ConfirmDialog above. OK, pressing outside it or the back button all close it
+@Composable
+fun InfoDialog(title: String, text: String, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.primary, AlertDialogDefaults.shape),
+        title = { Text(title, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+        text = { Text(text) },
+        // one button, centred in a full width Row the same way ConfirmDialog centres its two
+        confirmButton = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                AppButton(stringResource(R.string.dialog_ok), onDismiss)
             }
         }
     )

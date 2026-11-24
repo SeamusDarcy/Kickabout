@@ -3,7 +3,6 @@ package com.group24_msd_project.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -29,6 +28,7 @@ import com.group24_msd_project.R
 import com.group24_msd_project.components.AppButton
 import com.group24_msd_project.components.BottomActionButton
 import com.group24_msd_project.components.FilterField
+import com.group24_msd_project.components.InfoDialog
 import com.group24_msd_project.components.LoadingOrEmpty
 import com.group24_msd_project.components.SearchButton
 import com.group24_msd_project.components.UserLocationEffect
@@ -36,9 +36,7 @@ import com.group24_msd_project.components.VenueSearchBar
 import com.group24_msd_project.components.VenueMarkers
 import com.group24_msd_project.components.rememberLocationPermission
 import com.group24_msd_project.data.QuickBookSuggestion
-import com.group24_msd_project.util.DateTimeHelper
 import com.group24_msd_project.viewmodel.VenueListViewModel
-import com.group24_msd_project.viewmodel.quickBookReasonText
 
 // Where the map starts before we know where the user is
 private val DUBLIN = LatLng(53.3498, -6.2603)
@@ -61,9 +59,7 @@ fun MapScreen(
     val sports by viewModel.availableSports.collectAsState()
     val searchText by viewModel.searchText.collectAsState()
     val filtersOn by viewModel.filtersOn.collectAsState()
-    // the venue of the user's last booking, null if they have none so the button is hidden
-    val recentVenueId by viewModel.recentVenueId.collectAsState()
-    // the one slot Quick Book suggests, null while loading or when there is nothing to suggest so the button is hidden
+    // the one slot Quick Book suggests, null while loading or when there is nothing to suggest
     val quickBook by viewModel.quickBook.collectAsState()
 
     // Asks for location once. If refused, the map still works with no distances
@@ -72,6 +68,8 @@ fun MapScreen(
     // Id of the venue whose marker was last tapped, or null if none is selected
     var selectedVenueId by rememberSaveable { mutableStateOf<String?>(null) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
+    // true while the "nothing to suggest" popup is open, saveable so it stays open on a rotation
+    var showQuickBookError by rememberSaveable { mutableStateOf(false) }
 
     // Holds where the map camera is looking and how far it's zoomed in
     val cameraPositionState = rememberCameraPositionState {
@@ -119,40 +117,31 @@ fun MapScreen(
 
         // Filter on the left and search taking the rest, floating over the top of the map.
         // The search can't be typed in here, tapping it opens View all with the cursor in its search box
-        // Open Recent on the right, where Back to map is on View all, opens the venue of the user's last booking
-        val recentId = recentVenueId
+        // Quick Book on the right, where Back to map is on View all. It always shows and just says Quick Book.
+        // With a suggestion it opens Venue Detail with the venue, date, hour and sport already picked,
+        // with none (Room still loading or nothing free anywhere) it opens a popup saying so instead
+        // copied into a local val so kotlin can smart cast it from QuickBookSuggestion? to QuickBookSuggestion
+        val suggestion = quickBook
         VenueSearchBar(
             filtersOn, { showFilters = true }, Modifier.align(Alignment.TopCenter),
             end = {
-                if (recentId != null) {
-                    AppButton(stringResource(R.string.open_recent), { onVenueClick(recentId) })
-                }
+                AppButton(stringResource(R.string.quick_book_title), {
+                    if (suggestion != null) {
+                        onQuickBookClick(suggestion)
+                    } else {
+                        showQuickBookError = true
+                    }
+                })
             }
         ) {
             SearchButton(searchText, onSearchClick, Modifier.weight(1f))
         }
 
-        // Quick Book, a plain button just under the search bar, only there when there is a suggestion
-        // copied into a local val so kotlin can smart cast it from QuickBookSuggestion? to QuickBookSuggestion, same as recentId
-        // not in the search bar row next to Open Recent because the text is long and would squash the search box
-        // TODO Jonah styles this into a proper card (Tell Jonah list)
-        val suggestion = quickBook
-        if (suggestion != null) {
-            // two lines, "Quick Book: venue" then "03/12/2026 19:00, reason". The format string is in strings.xml
-            // so the Irish version gets its own wording, %1$s and so on are filled in in order like String.format in java
-            val quickBookText = stringResource(
-                R.string.quick_book_button,
-                stringResource(R.string.quick_book_title),
-                suggestion.venueName,
-                DateTimeHelper.displayDate(suggestion.date),
-                stringResource(R.string.slot_hour, suggestion.slotHour),
-                stringResource(quickBookReasonText(suggestion.reason)) // the reason enum turned into its string id then words
-            )
-            AppButton(
-                text = quickBookText,
-                onClick = { onQuickBookClick(suggestion) },
-                // TopStart is the top left corner, the padding pushes it below the 72dp search bar so they dont overlap
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 72.dp)
+        if (showQuickBookError) {
+            InfoDialog(
+                title = stringResource(R.string.quick_book_title),
+                text = stringResource(R.string.quick_book_none),
+                onDismiss = { showQuickBookError = false }
             )
         }
         if (showFilters) {

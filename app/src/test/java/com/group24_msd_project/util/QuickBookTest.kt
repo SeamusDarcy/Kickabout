@@ -1,7 +1,6 @@
 package com.group24_msd_project.util
 
 import com.group24_msd_project.data.Booking
-import com.group24_msd_project.data.QuickBookReason
 import com.group24_msd_project.data.QuickBookSuggestion
 import com.group24_msd_project.data.Venue
 import org.junit.Assert.assertEquals
@@ -78,8 +77,7 @@ class QuickBookTest {
             venueName = "Pitch A",
             date = "2026-11-27",
             slotHour = 19,
-            sport = "football",
-            reason = QuickBookReason.SAME_AS_LAST
+            sport = "football"
         )
         assertEquals(expected, result)
     }
@@ -161,8 +159,7 @@ class QuickBookTest {
             venueName = "Pitch A",
             date = today,
             slotHour = 15,
-            sport = "football",
-            reason = QuickBookReason.NEAREST_FREE
+            sport = "football"
         )
         assertEquals(expected, result)
     }
@@ -189,8 +186,7 @@ class QuickBookTest {
             venueName = "Court B",
             date = today,
             slotHour = 15,
-            sport = "football",
-            reason = QuickBookReason.NEAREST_FREE
+            sport = "football"
         )
         assertEquals(expected, result)
     }
@@ -234,5 +230,143 @@ class QuickBookTest {
         )
 
         assertNull(result)
+    }
+
+    // 3.8 the last booking was football but only basketball is ticked, so it is skipped
+    // and the nearest venue with basketball today is suggested instead
+    @Test
+    fun lastBookingSportUnticked_fallsBackToNearestFree() {
+        val last = booking(venueId = "pitchA", date = "2026-11-20", hour = 19)
+
+        val result = QuickBook.suggest(
+            myBookings = listOf(last),
+            allBookings = listOf(last),
+            venues = listOf(pitchA, courtB),
+            sports = setOf("basketball"),
+            indoor = null,
+            latitude = null,
+            longitude = null,
+            today = today,
+            currentHour = currentHour
+        )
+
+        val expected = QuickBookSuggestion(
+            venueId = "courtB",
+            venueName = "Court B",
+            date = today,
+            slotHour = 15,
+            sport = "basketball"
+        )
+        assertEquals(expected, result)
+    }
+
+    // 3.9 the last booking was at outdoor pitchA but indoor only is chosen, so it is skipped for indoor courtB
+    @Test
+    fun lastBookingVenueFilteredOut_fallsBackToNearestFree() {
+        val last = booking(venueId = "pitchA", date = "2026-11-20", hour = 19)
+
+        val result = QuickBook.suggest(
+            myBookings = listOf(last),
+            allBookings = listOf(last),
+            venues = listOf(pitchA, courtB),
+            sports = null,
+            indoor = true,
+            latitude = null,
+            longitude = null,
+            today = today,
+            currentHour = currentHour
+        )
+
+        assertEquals("courtB", result?.venueId)
+        assertEquals(today, result?.date)
+    }
+
+    // 3.10 every sport unticked is an empty set, so even with a last booking there is nothing to suggest
+    @Test
+    fun noSportsTicked_givesNull_evenWithLastBooking() {
+        val last = booking(venueId = "pitchA", date = "2026-11-20", hour = 19)
+
+        val result = QuickBook.suggest(
+            myBookings = listOf(last),
+            allBookings = listOf(last),
+            venues = listOf(pitchA, courtB),
+            sports = emptySet(),
+            indoor = null,
+            latitude = null,
+            longitude = null,
+            today = today,
+            currentHour = currentHour
+        )
+
+        assertNull(result)
+    }
+
+    // 3.11 the user stands on courtB and the limit is 1 km. pitchA is about 7 km away, so the last booking there is skipped
+    // and courtB, 0 m away, is suggested today instead
+    @Test
+    fun lastBookingVenueTooFar_fallsBackToNearestFree() {
+        val last = booking(venueId = "pitchA", date = "2026-11-20", hour = 19)
+
+        val result = QuickBook.suggest(
+            myBookings = listOf(last),
+            allBookings = listOf(last),
+            venues = listOf(pitchA, courtB),
+            sports = null,
+            indoor = null,
+            latitude = courtB.latitude,
+            longitude = courtB.longitude,
+            today = today,
+            currentHour = currentHour,
+            maxMetres = 1000.0
+        )
+
+        assertEquals("courtB", result?.venueId)
+        assertEquals(today, result?.date)
+    }
+
+    // 3.12 no history, the user is on courtB but it is full, and pitchA is outside the 1 km limit, so nothing is suggested
+    @Test
+    fun onlyFreeVenueTooFar_givesNull() {
+        val courtBFull = mutableListOf<Booking>()
+        for (hour in 15 until 22) {
+            courtBFull.add(booking(venueId = "courtB", date = today, hour = hour, hostId = "someoneElse"))
+        }
+
+        val result = QuickBook.suggest(
+            myBookings = emptyList(),
+            allBookings = courtBFull,
+            venues = listOf(pitchA, courtB),
+            sports = null,
+            indoor = null,
+            latitude = courtB.latitude,
+            longitude = courtB.longitude,
+            today = today,
+            currentHour = currentHour,
+            maxMetres = 1000.0
+        )
+
+        assertNull(result)
+    }
+
+    // 3.13 position not known, so there is no distance to check and the limit is ignored, same as the map
+    @Test
+    fun noPosition_ignoresDistanceLimit() {
+        val last = booking(venueId = "pitchA", date = "2026-11-20", hour = 19)
+
+        val result = QuickBook.suggest(
+            myBookings = listOf(last),
+            allBookings = listOf(last),
+            venues = listOf(pitchA, courtB),
+            sports = null,
+            indoor = null,
+            latitude = null,
+            longitude = null,
+            today = today,
+            currentHour = currentHour,
+            maxMetres = 1000.0
+        )
+
+        assertEquals("pitchA", result?.venueId)
+        assertEquals("2026-11-27", result?.date)
     }
 }

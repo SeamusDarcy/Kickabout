@@ -109,8 +109,8 @@ class VenueDetailViewModel(application: Application) : AndroidViewModel(applicat
     // var because it changes, private so only this viewmodel can flip it
     private var quickBookStarted = false
 
-    // Fills the form in with the Quick Book suggestion from the map card, then loads the venue like normal.
-    // The screen calls this instead of loadVenue when it was opened from the card.
+    // Fills the form in with the Quick Book suggestion from the map button, then loads the venue like normal.
+    // The screen calls this instead of loadVenue when it was opened from the Quick Book button.
     // A rotation runs the screens LaunchedEffect again but the viewmodel survives, so the flag stops it
     // wiping whatever the user changed after it opened, same idea as the editingBookingId check in startEditing
     fun startQuickBook(venueId: String, date: String, hour: Int, sport: String) {

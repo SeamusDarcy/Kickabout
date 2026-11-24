@@ -8,8 +8,8 @@
 - [In progress] Booking validation: no double booking, no clashing bookings for one user
 - [Done] Ranking for venues and open games
 - [Done] Open Games leaves out the games the signed in user hosts or has joined
-- [Done] My Bookings and change booking backend: My Bookings and Open Recent read Room, cancel, move a booking, make a private game open (device checks to do)
-- [Done] Quick Book suggestion (last booking a week on, or the nearest free slot), with its reason shown (phone tests to do)
+- [Done] My Bookings and change booking backend: My Bookings reads Room, cancel, move a booking, make a private game open (device checks to do)
+- [Done] Quick Book suggestion (last booking a week on, or the nearest free slot), one Quick Book button by the map search bar opens the booking form filled in (phone tests to do)
 - [Not started] Weather: Open-Meteo rain line at the picked hour (no key), the rain decision and the quiet failure path
 - [In progress] firestore.rules
 - [Cut] Play habits calculation

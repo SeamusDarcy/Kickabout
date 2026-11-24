@@ -97,7 +97,6 @@
     <string name="booking_no_sport">Níl aon spórt roghnaithe</string>
     <string name="search_venues">Cuardaigh</string>
     <string name="search_clear">Glan an cuardach</string>
-    <string name="open_recent">Oscail an Ceann is Déanaí</string>
     <string name="error_booking_changed">Athraíodh an áirithint seo ar fhón eile, bain triail eile as</string>
     <string name="settings_signed_in_as">Logáilte isteach mar</string>
     <string name="error_game_full">Tá an cluiche seo lán</string>
@@ -105,7 +104,5 @@
     <string name="notification_join_title">Tháinig duine éigin isteach i do chluiche</string>
     <string name="notification_join_text">%1$d as %2$d áit líonta</string>
     <string name="quick_book_title">Áirithint Thapa</string>
-    <string name="quick_book_reason_last">Mar an gcéanna le d\'áirithint dheireanach</string>
-    <string name="quick_book_reason_nearest">An tráth saor is gaire</string>
-    <string name="quick_book_button">%1$s: %2$s\n%3$s %4$s, %5$s</string>
+    <string name="quick_book_none">Níl aon tráth saor le moladh faoi láthair. Bain triail as do scagairí a athrú.</string>
 </resources>

@@ -27,7 +27,7 @@ object BookingLists {
         return result
     }
 
-    // Keeps only the bookings this user is in, for My Bookings and Open Recent.
+    // Keeps only the bookings this user is in, for My Bookings and Quick Book.
     // Room holds every booking from every phone (the listener copies them all in), so this is what picks out the users own
     // playerIds always has the host in it, so one check finds the games they host and the open games they joined
     // userId is String? because nobody might be signed in, then there are no bookings of theirs so its an empty list
@@ -134,14 +134,7 @@ object BookingLists {
         return bookings.sortedWith(compareBy({ it.booking.date }, { it.booking.slotHour }))
     }
 
-    // The venue of the users latest booking, for the map's Open Recent button. null if they have none so the button hides
-    // the loop moved into latestBooking below so Quick Book can use the same one, this just takes the venueId off it
-    // ?. safe call so this gives back null instead of crashing when there is no booking
-    fun mostRecentVenueId(bookings: List<Booking>): String? {
-        return latestBooking(bookings)?.venueId
-    }
-
-    // The users latest booking, or null if they have none that counts. Used by Open Recent and by Quick Book.
+    // The users latest booking, or null if they have none that counts. Used by Quick Book.
     // latest means the latest date, and on the same date the latest hour, same year first text trick as slotHasStarted
     // MOVED ones are skipped because thats just the old time of a booking that still exists under its new time
     // no createdAt field on Booking so we go by the date of the game not when it was made (Seamus 22 Nov, no entity changes)

@@ -167,7 +167,7 @@ object TabRoutes {
     // still works with the new VENUE_DETAIL because the ? extras can be left out and take their defaults
     fun venueDetail(venueId: String) = "venue_detail/$venueId"
 
-    // Builds the route the Quick Book card opens, e.g. "venue_detail/abc123?date=2026-12-03&hour=19&sport=Football"
+    // Builds the route the Quick Book button opens, e.g. "venue_detail/abc123?date=2026-12-03&hour=19&sport=Football"
     // the values go straight in with string templates, fine because dates ids and our sport names never have
     // spaces & or ? in them (same no commas rule as Converters.kt, see the seeder)
     fun quickBook(venueId: String, date: String, hour: Int, sport: String) =
