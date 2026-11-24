@@ -79,6 +79,12 @@ fun MainMenuScreen(onGoToLogin: () -> Unit) {
                     onVenueClick = { venueId ->
                         tabNavController.navigate(TabRoutes.venueDetail(venueId))
                     },
+                    // the Quick Book button hands back the suggestion and we open the venue screen with it already picked
+                    onQuickBookClick = { suggestion ->
+                        tabNavController.navigate(
+                            TabRoutes.quickBook(suggestion.venueId, suggestion.date, suggestion.slotHour, suggestion.sport)
+                        )
+                    },
                     onViewAllClick = { tabNavController.navigate(TabRoutes.venueList(focusSearch = false)) },
                     // the map's search bar opens View all with the cursor already in its search box
                     onSearchClick = { tabNavController.navigate(TabRoutes.venueList(focusSearch = true)) }
@@ -103,10 +109,34 @@ fun MainMenuScreen(onGoToLogin: () -> Unit) {
                 )
             }
             // Reads the venueId back out of the route and hands it to the screen
-            composable(TabRoutes.VENUE_DETAIL) { entry ->
+            // date hour and sport are the optional Quick Book extras after the ?, each navArgument gives its type
+            // and the default it takes when the route leaves it out, so a normal venueDetail(venueId) gets "" -1 ""
+            // and the screen knows it wasnt opened from Quick Book. Same idea as focusSearch on View all above
+            composable(
+                TabRoutes.VENUE_DETAIL,
+                arguments = listOf(
+                    navArgument("date") {
+                        type = NavType.StringType
+                        defaultValue = "" // empty means no date picked, the screen falls back to today like before
+                    },
+                    navArgument("hour") {
+                        type = NavType.IntType
+                        defaultValue = -1 // -1 because 0 is a real hour (midnight), so it cant be the "nothing" value
+                    },
+                    navArgument("sport") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    }
+                )
+            ) { entry ->
+                // arguments is a Bundle (like a Map of the route values), ?. because it could be null and
+                // ?: gives the same default as the navArgument if it is
                 VenueDetailScreen(
                     venueId = entry.arguments?.getString("venueId") ?: "",
-                    onBackToMap = { tabNavController.popBackStack() }
+                    onBackToMap = { tabNavController.popBackStack() },
+                    quickDate = entry.arguments?.getString("date") ?: "",
+                    quickHour = entry.arguments?.getInt("hour") ?: -1,
+                    quickSport = entry.arguments?.getString("sport") ?: ""
                 )
             }
             composable(TabRoutes.GAMES) { OpenGamesScreen() }
@@ -124,7 +154,9 @@ object TabRoutes {
     const val FRIENDS = "tab_friends"
     const val SETTINGS = "settings"
     // {venueId} is a placeholder that gets swapped for a real id when we navigate
-    const val VENUE_DETAIL = "venue_detail/{venueId}"
+    // everything after the ? is optional, only Quick Book fills them in. venueId is in the path so its always needed
+    // like @PathVariable vs @RequestParam(required = false) in springboot
+    const val VENUE_DETAIL = "venue_detail/{venueId}?date={date}&hour={hour}&sport={sport}"
     // View all, opened from the map. ?focusSearch= is an optional extra, true when it was opened from the map's search bar
     const val VENUE_LIST = "venue_list?focusSearch={focusSearch}"
 
@@ -132,5 +164,12 @@ object TabRoutes {
     fun venueList(focusSearch: Boolean) = "venue_list?focusSearch=$focusSearch"
 
     // Builds the real route for one venue, e.g. "venue_detail/abc123"
+    // still works with the new VENUE_DETAIL because the ? extras can be left out and take their defaults
     fun venueDetail(venueId: String) = "venue_detail/$venueId"
+
+    // Builds the route the Quick Book card opens, e.g. "venue_detail/abc123?date=2026-12-03&hour=19&sport=Football"
+    // the values go straight in with string templates, fine because dates ids and our sport names never have
+    // spaces & or ? in them (same no commas rule as Converters.kt, see the seeder)
+    fun quickBook(venueId: String, date: String, hour: Int, sport: String) =
+        "venue_detail/$venueId?date=$date&hour=$hour&sport=$sport"
 }

@@ -107,4 +107,5 @@
     <string name="quick_book_title">Áirithint Thapa</string>
     <string name="quick_book_reason_last">Mar an gcéanna le d\'áirithint dheireanach</string>
     <string name="quick_book_reason_nearest">An tráth saor is gaire</string>
+    <string name="quick_book_button">%1$s: %2$s\n%3$s %4$s, %5$s</string>
 </resources>

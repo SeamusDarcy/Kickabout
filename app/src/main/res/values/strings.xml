@@ -107,4 +107,5 @@
     <string name="quick_book_title">Quick Book</string>
     <string name="quick_book_reason_last">Same as your last booking</string>
     <string name="quick_book_reason_nearest">Nearest free slot</string>
+    <string name="quick_book_button">%1$s: %2$s\n%3$s %4$s, %5$s</string>
 </resources>
