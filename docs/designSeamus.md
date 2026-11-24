@@ -126,7 +126,7 @@ _One sentence: how a booking flows through all four stages._
 - Changing a booking: the host can move a booking to another date or time, or make a private game open, but an open game never goes back to private. The same local checks as a new booking run first, leaving out the booking being changed so keeping the same hour does not clash with itself. Then one Firestore transaction reads the booking and, if it moved, the new slot. It refuses the change with BookingChanged if the booking is no longer Confirmed or another player has joined, because the phone's copy may be a moment behind, and with SlotTaken if the new slot is taken. A move books the new slot and sets the old one to Moved in the same transaction, so the user never ends up with two bookings or none.
 - My Bookings lists: a booking is Upcoming if it is Confirmed and its slot has not ended. Everything else is Past, including cancelled bookings, so the user keeps a record of them. Upcoming is soonest first and Past is newest first. A slot has ended once the next hour begins, so a game in progress still shows as Upcoming. This differs from the free slot rule, where a slot stops being bookable as soon as it starts.
 - Joining and overfill: joining an open game is instant, there is no request for the host to approve. Quick checks on the phone come first. A game that has started is refused, and so is a user who already has another booking at that date and hour, which also stops them joining a second game at the same time. Then one Firestore transaction reads the game and asks GameJoin.checkJoin. A game that is missing, cancelled or not open gives BookingChanged, a user who is already in it gives AlreadyHasBooking, and a game with every spot taken gives GameFull. Otherwise the user is added to the players and one is added to the filled spots. Because the read and the write are in the same transaction, two users going for the last spot at once cannot both get it, Firestore reruns the slower one and it sees the game is full. The Firestore rules check the same things again, so a changed app cannot add other players or overfill a game.
-- _Weather: for an outdoor venue, once a date is picked, fetch the hourly rain probability at the venue coordinates. If the picked hour has a probability of 60% or more, show a rain warning under the time chips and in the booked message. Indoor venues are not checked. If the call fails or the date is past the forecast range, nothing is shown and booking still works._
+- Weather: for an outdoor venue, once a date is picked, the app fetches the hourly rain probability for that date at the venue coordinates. The venue screen's ViewModel keeps the 24 numbers and reads the one for the picked hour, so tapping another time needs no new call. RainCheck says rain is likely at 60% or more, and an hour with no number gives no warning. The ViewModel exposes this as one true or false value for the screen to show a rain line under the time chips and in the booked message. Indoor venues make no call. If the call fails, times out or the date is past the forecast range, the list stays empty, nothing is shown and booking still works. A new date or venue cancels the old call, so an old answer cannot land on the new date.
 - Performance: the booking listener handles only the documents that changed (documentChanges) and writes them to Room in one batch, instead of rewriting the table on every update. It is removed on sign out, so no listener is held open for a user who has left. The Room writes run on one background thread, so database work never blocks the screen and sign out always empties the table after any earlier write. _Stable keys in every LazyColumn and LazyRow are added by Jonah, to be confirmed once the screens are finished._
 
 ### 3.3 Storage
@@ -176,11 +176,11 @@ The venue list starts as null rather than an empty list. Null means Room has not
 
 | Question | Weather API | Firestore | Maps |
 |---|---|---|---|
-| What data? | _Open-Meteo hourly rain probability at the venue coordinates_ | _Shared users, venues, bookings_ | _Map tiles, markers_ |
-| Why needed? | _Rain warning at the picked hour before booking an outdoor venue_ | _Sharing between users_ | _Showing venues nearby_ |
-| If unavailable? | _No rain line is shown and booking still works_ | _App opens from Room cache_ | _List view still works_ |
-| Errors handled? | _One line_ | A booking with no network returns NoNetwork, any other error returns UnknownError, and nothing is saved to Room in either case | _One line_ |
-| Key security | _Open-Meteo needs no key, so there is nothing to protect_ | _Firestore rules and auth_ | _One line_ |
+| What data? | Open-Meteo hourly rain probability for one date at the venue coordinates | _Shared users, venues, bookings_ | _Map tiles, markers_ |
+| Why needed? | Rain warning at the picked hour before booking an outdoor venue | _Sharing between users_ | _Showing venues nearby_ |
+| If unavailable? | No rain line is shown and booking still works | _App opens from Room cache_ | _List view still works_ |
+| Errors handled? | A failed call, a timeout after 5 seconds, a non 200 answer (including a date past the forecast range) or an answer that is not the expected shape all give null, which is logged to Logcat and shows nothing | A booking with no network returns NoNetwork, any other error returns UnknownError, and nothing is saved to Room in either case | _One line_ |
+| Key security | Open-Meteo needs no key, so there is nothing to protect | _Firestore rules and auth_ | _One line_ |
 
 ### 3.6 Limitations and changes from the plan
 
@@ -300,7 +300,7 @@ The Application class. Android creates it once at app start. It gets the databas
 
 | Function | What it does | Data structures |
 |---|---|---|
-| onCreate() | Gets the shared database and the shared Firestore object, builds the venue, booking, location and auth repositories and the shared map filters, and starts the venue seeding on a background thread. It also builds the join notifier and creates its notification channel. The booking repository gets the booking DAO, Firestore and the join notifier, and the auth repository gets Firebase Auth and Firestore. It also adds an auth state listener, which starts the booking listener with the user's ID when a user is signed in (including at app start) and stops it and empties the cached bookings when nobody is. | AppDatabase, FirebaseFirestore, JoinNotifier, VenueRepository, BookingRepository, LocationRepository, MapFilters, AuthRepository, FirebaseAuth, FirebaseUser? |
+| onCreate() | Gets the shared database and the shared Firestore object, builds the venue, booking, location, auth and weather repositories and the shared map filters, and starts the venue seeding on a background thread. It also builds the join notifier and creates its notification channel. The booking repository gets the booking DAO, Firestore and the join notifier, and the auth repository gets Firebase Auth and Firestore. It also adds an auth state listener, which starts the booking listener with the user's ID when a user is signed in (including at app start) and stops it and empties the cached bookings when nobody is. | AppDatabase, FirebaseFirestore, JoinNotifier, VenueRepository, BookingRepository, LocationRepository, MapFilters, AuthRepository, FirebaseAuth, FirebaseUser? |
 
 ### 4.11 VenueSeederTest.kt
 
@@ -390,6 +390,8 @@ Holds the selected venue, its slots and the booking choices for the Venue Detail
 | stopEditing() | Clears the booking being edited when the sheet closes, so the next one starts fresh. | String? |
 | slots (property) | Live list of the hourly slots for the selected venue and date, each free or taken. | StateFlow<List<Slot>> |
 | selectedHour, selectedSport, openGame, totalSpots (properties) | What the user has picked so far. The hour and sport are null until picked, the open game switch starts off and the spots start at 2. | StateFlow<Int?>, StateFlow<String?>, StateFlow<Boolean>, StateFlow<Int> |
+| rainLikely (property) | True when the picked hour is at an outdoor venue and the forecast gives 60% or more. Combines the forecast list with the picked hour, so a new tap updates it with no new call. False while no hour is picked or no forecast. | StateFlow<Boolean> |
+| loadRain() | Private. Called from watchSlots. Cancels the old forecast call, clears the old list, makes no call for an indoor venue, otherwise asks WeatherRepository for the date and stores the list, or an empty list if it failed. | Venue, String, Job?, MutableStateFlow<List<Int?>> |
 | distanceMetres (property) | Distance from the shared user position to the venue, or null if either is unknown. | StateFlow<Double?> |
 | selectSlot(), selectSport(), setOpenGame() | Store the user's pick. | Int, String, Boolean |
 | increaseSpots(), decreaseSpots() | Move the total spots up or down by one, kept between 2 and 10 by BookingForm. | Int |
@@ -978,3 +980,31 @@ Unit tests for Quick Book, one per rule and boundary. Every test uses the same f
 | onlyFreeVenueTooFar_givesNull() | Checks that when the close venue is full and the only free one is past the limit, there is no suggestion. | MutableList<Booking>, QuickBookSuggestion? |
 | noPosition_ignoresDistanceLimit() | Checks the distance limit is ignored with no position, so the last booking is still suggested, the same as the map. | QuickBookSuggestion |
 | noSportsTicked_givesNull_evenWithLastBooking() | Checks that with every sport unticked there is no suggestion, even with a last booking, so the map shows the popup. | Set<String>, QuickBookSuggestion? |
+
+### 4.68 RainCheck.kt
+
+The rain rule for outdoor bookings. Pure Kotlin, so it is unit tested without a device or network.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| rainLikely() | True if the rain chance is 60 or more. A missing number gives false, so a gap in the forecast shows no warning. | Int?, Boolean |
+| rainLikelyAtHour() | Reads the entry for the booked hour from the 24 entry list for one date (hour 19 is index 19) and passes it to rainLikely. An empty or short list gives false. | List<Int?>, Int, Boolean |
+
+### 4.69 RainCheckTest.kt
+
+Unit tests for the rain rule, one per rule and boundary.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| rainLikely_warnsAtSixtyButNotFiftyNine() | Checks 59 gives no warning and 60 does. | Int |
+| rainLikely_nullIsNoWarning() | Checks a gap in the forecast gives no warning. | Int? |
+| rainLikelyAtHour_readsTheBookedHour() | Checks the list is read at the booked hour, so 19 warns and 18 does not. | List<Int?> |
+| rainLikelyAtHour_emptyOrShortListIsNoWarning() | Checks an empty list and an hour past the end give no warning and no crash. | List<Int?> |
+
+### 4.70 WeatherRepository.kt
+
+Asks Open-Meteo for the hourly rain chance at a venue on one date. The only file that touches the network for weather. It uses HttpURLConnection and org.json, so no new library and no key.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| getHourlyRain() | Suspend function that runs on the IO threads. Builds the forecast address for one date at the venue coordinates, with a 5 second timeout, and reads the precipitation probability list. A json null becomes a null entry. Returns null if the answer is not 200, the call fails or the answer is not the expected shape, and logs the failure to Logcat. | Double, String, List<Int?>? |
