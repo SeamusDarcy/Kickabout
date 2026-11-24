@@ -9,7 +9,7 @@
 - [Done] Ranking for venues and open games
 - [Done] Open Games leaves out the games the signed in user hosts or has joined
 - [Done] My Bookings and change booking backend: My Bookings and Open Recent read Room, cancel, move a booking, make a private game open (device checks to do)
-- [In progress] Quick Book suggestion (last booking a week on, or the nearest free slot), with its reason shown
+- [Done] Quick Book suggestion (last booking a week on, or the nearest free slot), with its reason shown (phone tests to do)
 - [Not started] Weather: Open-Meteo rain line at the picked hour (no key), the rain decision and the quiet failure path
 - [In progress] firestore.rules
 - [Cut] Play habits calculation
