@@ -940,3 +940,31 @@ An enum with SAME_AS_LAST and NEAREST_FREE. It says why Quick Book picked a slot
 ### 4.66 QuickBookSuggestion.kt
 
 A data class for the one slot Quick Book suggests: venue ID and name, date, slot hour, sport and the reason. It is never saved, it is worked out again when the bookings or filters change. It has no functions.
+
+### 4.67 QuickBook.kt
+
+Works out the one slot Quick Book suggests. Pure Kotlin, so it is unit tested without a device. It reuses the slot, filter and ranking rules instead of repeating them.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| firstFreeHour() | Private. Returns the first free hour at one venue on one date from a given hour on, using SlotCalculator. Null if the rest of the day is taken or started. | Venue, List<Booking>, Int? |
+| fromLastBooking() | Moves the user's latest booking forward a week at a time until it is after today, then picks the same hour or the next free one, same venue and sport, reason SAME_AS_LAST. Null if there is no booking, the venue is gone or nothing is free that day. | Booking?, List<Venue>, QuickBookSuggestion? |
+| nearestFreeSlot() | Filters venues by the ticked sports and indoor choice, sorts them nearest first when the position is known, and returns the first one with a free hour today, reason NEAREST_FREE. | List<Venue>, Set<String>?, Double?, QuickBookSuggestion? |
+| sportToSuggest() | Private. Picks the venue's first ticked sport, or its first sport if no sport filter is on. | Venue, Set<String>?, String |
+| suggest() | The one function the ViewModel calls. Tries fromLastBooking first and falls back to nearestFreeSlot. Null means no card on the map. | List<Booking>, List<Venue>, QuickBookSuggestion? |
+
+### 4.68 QuickBookTest.kt
+
+Unit tests for Quick Book, one per rule and boundary. Every test uses the same fixed time, 24 November 2026 at 14:00, and two venues open 9 to 22.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| booking() | Private helper. Builds a confirmed booking from only the venue, date and hour a test needs. | Booking |
+| lastBooking_movesAWeekOn() | Checks a booking from last Friday at 19:00 is suggested this Friday at 19:00, same venue and sport, reason SAME_AS_LAST. | Booking, QuickBookSuggestion |
+| oldBooking_jumpsWholeWeeksPastToday() | Checks a booking from four weeks ago jumps whole weeks to the first matching day after today. | Booking, String |
+| bookingToday_goesToNextWeek() | Checks a booking dated today goes to next week, across the month end, because today is not after today. | Booking, String |
+| sameHourTaken_givesNextHour() | Checks that when another user has the same hour, the next hour that day is suggested. | List<Booking>, Int |
+| everyLaterHourTaken_fallsBackToNearestFree() | Checks that when every hour from the last booking's hour on is taken, suggest falls back to the nearest free slot today. | MutableList<Booking>, QuickBookSuggestion |
+| noHistory_givesNearestVenueWithTickedSport() | Checks a user with no bookings gets the nearest venue with a ticked sport, at the first hour that has not started, with the ticked sport rather than the venue's first one. | Set<String>, QuickBookSuggestion |
+| nearestVenueFull_movesToNextVenue() | Checks that when the nearest venue has nothing left today, the next nearest is suggested. | MutableList<Booking>, String |
+| nothingFreeAnywhere_givesNull() | Checks that at 21:00, when the last slot has started everywhere, there is no suggestion. | QuickBookSuggestion? |
