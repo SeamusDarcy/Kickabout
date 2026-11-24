@@ -12,6 +12,7 @@ import com.group24_msd_project.data.MapFilters
 import com.group24_msd_project.data.ThemeSettings
 import com.group24_msd_project.data.VenueRepository
 import com.group24_msd_project.data.VenueSeeder
+import com.group24_msd_project.data.WeatherRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -39,6 +40,9 @@ class PitchBookingApp : Application() {
     // The saved light / dark mode choice, MainActivity reads it and the Settings screen changes it
     lateinit var themeSettings: ThemeSettings
         private set
+    // The one shared copy that asks Open-Meteo for the rain forecast, VenueDetailViewModel reaches it through here
+    lateinit var weatherRepository: WeatherRepository
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -59,6 +63,7 @@ class PitchBookingApp : Application() {
         locationRepository = LocationRepository()
         mapFilters = MapFilters()
         themeSettings = ThemeSettings(this)
+        weatherRepository = WeatherRepository() // no key and nothing to pass in, so it is just made
         val firebaseAuth = FirebaseAuth.getInstance()
         authRepository = AuthRepository(firebaseAuth, firestore)
 
