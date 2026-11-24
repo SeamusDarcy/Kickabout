@@ -173,7 +173,8 @@ class BookingRepository(
 
     // Cancels a booking in Firestore, then in Room. Gives back true if it worked.
     // An open game is cancelled for everyone in it, the whole doc goes to CANCELLED.
-    // TODO once joining open games is built, tell the other players in playerIds their game was cancelled
+    // the other players in the game are not told, only one notification exists (the join one, 22 Nov cut) and the cancel dialog
+    // already warns the host they lose their place (cancel_confirm_text_open)
     // Done in a transaction too, so with no network it fails straight away and doesnt sit waiting to sync later
     // cancelling keeps the doc and the row and only changes the status, so booking history stays intact
     // the firestore rules only let the host do this
