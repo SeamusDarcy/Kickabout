@@ -240,34 +240,34 @@ class BookingListsTest {
         assertEquals(emptyList<Booking>(), BookingLists.forUser(listOf(booking), null))
     }
 
-    // mostRecentVenueId
+    // latestBooking, Quick Book moves this one a week on
 
     @Test
-    fun mostRecent_laterDateWins_evenWithEarlierHour() {
+    fun latest_laterDateWins_evenWithEarlierHour() {
         val earlier = Booking(id = "1", venueId = "a", date = "2026-11-16", slotHour = 19)
         val later = Booking(id = "2", venueId = "b", date = "2026-11-18", slotHour = 10)
 
-        assertEquals("b", BookingLists.mostRecentVenueId(listOf(later, earlier)))
+        assertEquals("b", BookingLists.latestBooking(listOf(later, earlier))?.venueId)
     }
 
     @Test
-    fun mostRecent_sameDate_laterHourWins() {
+    fun latest_sameDate_laterHourWins() {
         val morning = Booking(id = "1", venueId = "a", date = "2026-11-18", slotHour = 10)
         val evening = Booking(id = "2", venueId = "b", date = "2026-11-18", slotHour = 19)
 
-        assertEquals("b", BookingLists.mostRecentVenueId(listOf(morning, evening)))
+        assertEquals("b", BookingLists.latestBooking(listOf(morning, evening))?.venueId)
     }
 
     @Test
-    fun mostRecent_skipsMoved() {
+    fun latest_skipsMoved() {
         val moved = Booking(id = "1", venueId = "old", date = "2026-12-20", status = BookingStatus.MOVED)
         val current = Booking(id = "2", venueId = "new", date = "2026-11-18")
 
-        assertEquals("new", BookingLists.mostRecentVenueId(listOf(moved, current)))
+        assertEquals("new", BookingLists.latestBooking(listOf(moved, current))?.venueId)
     }
 
     @Test
-    fun mostRecent_noBookings_isNull() {
-        assertEquals(null, BookingLists.mostRecentVenueId(emptyList()))
+    fun latest_noBookings_isNull() {
+        assertEquals(null, BookingLists.latestBooking(emptyList()))
     }
 }

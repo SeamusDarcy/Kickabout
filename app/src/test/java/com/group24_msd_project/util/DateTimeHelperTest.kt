@@ -80,4 +80,11 @@ class DateTimeHelperTest {
     fun dayAfter_endOfYear() {
         assertEquals("2027-01-01", DateTimeHelper.dayAfter("2026-12-31"))
     }
+
+    // weekLater
+    // one test across a month end, it is dayAfter with 7 instead of 1 so the same Calendar roll over is all that needs proving
+    @Test
+    fun weekLater_acrossMonthEnd() {
+        assertEquals("2026-12-05", DateTimeHelper.weekLater("2026-11-28"))
+    }
 }

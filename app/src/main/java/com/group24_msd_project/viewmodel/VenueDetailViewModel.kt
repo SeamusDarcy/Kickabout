@@ -105,6 +105,29 @@ class VenueDetailViewModel(application: Application) : AndroidViewModel(applicat
         editingBookingId = null
     }
 
+    // true once Quick Book has filled the form in, so it only happens the first time the screen opens
+    // var because it changes, private so only this viewmodel can flip it
+    private var quickBookStarted = false
+
+    // Fills the form in with the Quick Book suggestion from the map button, then loads the venue like normal.
+    // The screen calls this instead of loadVenue when it was opened from the Quick Book button.
+    // A rotation runs the screens LaunchedEffect again but the viewmodel survives, so the flag stops it
+    // wiping whatever the user changed after it opened, same idea as the editingBookingId check in startEditing
+    fun startQuickBook(venueId: String, date: String, hour: Int, sport: String) {
+        if (quickBookStarted) {
+            loadVenue(venueId) // still load the venue and slots, just dont touch what the user picked
+            return
+        }
+        quickBookStarted = true
+        _selectedDate.value = date
+        _selectedHour.value = hour
+        // an empty sport means the venue had none to suggest, so leave it null and the user picks one
+        _selectedSport.value = if (sport.isEmpty()) null else sport
+        // loadVenue keeps the date above because its not empty, then watchSlots starts
+        // if someone took the hour meanwhile keepSelectionIfFree in watchSlots drops it, so no extra check needed here
+        loadVenue(venueId)
+    }
+
     // The running watch on the bookings table. Kept so it can be stopped when the venue or date changes.
     private var slotsJob: Job? = null
 

@@ -29,12 +29,17 @@ import com.group24_msd_project.viewmodel.BookingViewModel
 import com.group24_msd_project.viewmodel.VenueDetailViewModel
 
 // The one and only booking screen (plan change 21 Nov). Opened from "Open venue" on the map,
-// and from View all. Basic venue info at the top, the booking area under it.
+// from View all and from the Quick Book button. Basic venue info at the top, the booking area under it.
 // Any change to the date, slot or sport clears an old result message.
+// quickDate quickHour and quickSport are only filled in when Quick Book opened the screen, the defaults
+// "" -1 "" match the navArgument defaults in MainMenuScreen so every other caller can just leave them out
 @Composable
 fun VenueDetailScreen(
     venueId: String,
     onBackToMap: () -> Unit,
+    quickDate: String = "",
+    quickHour: Int = -1,
+    quickSport: String = "",
     viewModel: VenueDetailViewModel = viewModel(),
     bookingViewModel: BookingViewModel = viewModel()
 ) {
@@ -52,7 +57,16 @@ fun VenueDetailScreen(
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
 
     // Loads the venue once when the screen opens
-    LaunchedEffect(venueId) { viewModel.loadVenue(venueId) }
+    // a date means Quick Book sent us here, so startQuickBook fills in the date hour and sport first and then loads
+    // the venue itself. No date means a normal tap so just load like before
+    // a rotation runs this again but startQuickBook has its own flag so it wont wipe what the user changed
+    LaunchedEffect(venueId) {
+        if (quickDate.isNotEmpty()) {
+            viewModel.startQuickBook(venueId, quickDate, quickHour, quickSport)
+        } else {
+            viewModel.loadVenue(venueId)
+        }
+    }
 
     // Local copies so kotlin can smart cast them, a "by" value can't be
     val currentVenue = venue

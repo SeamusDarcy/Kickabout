@@ -28,12 +28,14 @@ import com.group24_msd_project.R
 import com.group24_msd_project.components.AppButton
 import com.group24_msd_project.components.BottomActionButton
 import com.group24_msd_project.components.FilterField
+import com.group24_msd_project.components.InfoDialog
 import com.group24_msd_project.components.LoadingOrEmpty
 import com.group24_msd_project.components.SearchButton
 import com.group24_msd_project.components.UserLocationEffect
 import com.group24_msd_project.components.VenueSearchBar
 import com.group24_msd_project.components.VenueMarkers
 import com.group24_msd_project.components.rememberLocationPermission
+import com.group24_msd_project.data.QuickBookSuggestion
 import com.group24_msd_project.viewmodel.VenueListViewModel
 
 // Where the map starts before we know where the user is
@@ -42,6 +44,7 @@ private val DUBLIN = LatLng(53.3498, -6.2603)
 @Composable
 fun MapScreen(
     onVenueClick: (String) -> Unit,
+    onQuickBookClick: (QuickBookSuggestion) -> Unit, // gets the whole suggestion so MainMenuScreen can build the route
     onViewAllClick: () -> Unit,
     onSearchClick: () -> Unit,
     viewModel: VenueListViewModel = viewModel()
@@ -56,8 +59,8 @@ fun MapScreen(
     val sports by viewModel.availableSports.collectAsState()
     val searchText by viewModel.searchText.collectAsState()
     val filtersOn by viewModel.filtersOn.collectAsState()
-    // the venue of the user's last booking, null if they have none so the button is hidden
-    val recentVenueId by viewModel.recentVenueId.collectAsState()
+    // the one slot Quick Book suggests, null while loading or when there is nothing to suggest
+    val quickBook by viewModel.quickBook.collectAsState()
 
     // Asks for location once. If refused, the map still works with no distances
     val hasLocationPermission = rememberLocationPermission()
@@ -65,6 +68,8 @@ fun MapScreen(
     // Id of the venue whose marker was last tapped, or null if none is selected
     var selectedVenueId by rememberSaveable { mutableStateOf<String?>(null) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
+    // true while the "nothing to suggest" popup is open, saveable so it stays open on a rotation
+    var showQuickBookError by rememberSaveable { mutableStateOf(false) }
 
     // Holds where the map camera is looking and how far it's zoomed in
     val cameraPositionState = rememberCameraPositionState {
@@ -112,17 +117,32 @@ fun MapScreen(
 
         // Filter on the left and search taking the rest, floating over the top of the map.
         // The search can't be typed in here, tapping it opens View all with the cursor in its search box
-        // Open Recent on the right, where Back to map is on View all, opens the venue of the user's last booking
-        val recentId = recentVenueId
+        // Quick Book on the right, where Back to map is on View all. It always shows and just says Quick Book.
+        // With a suggestion it opens Venue Detail with the venue, date, hour and sport already picked,
+        // with none (Room still loading or nothing free anywhere) it opens a popup saying so instead
+        // copied into a local val so kotlin can smart cast it from QuickBookSuggestion? to QuickBookSuggestion
+        val suggestion = quickBook
         VenueSearchBar(
             filtersOn, { showFilters = true }, Modifier.align(Alignment.TopCenter),
             end = {
-                if (recentId != null) {
-                    AppButton(stringResource(R.string.open_recent), { onVenueClick(recentId) })
-                }
+                AppButton(stringResource(R.string.quick_book_title), {
+                    if (suggestion != null) {
+                        onQuickBookClick(suggestion)
+                    } else {
+                        showQuickBookError = true
+                    }
+                })
             }
         ) {
             SearchButton(searchText, onSearchClick, Modifier.weight(1f))
+        }
+
+        if (showQuickBookError) {
+            InfoDialog(
+                title = stringResource(R.string.quick_book_title),
+                text = stringResource(R.string.quick_book_none),
+                onDismiss = { showQuickBookError = false }
+            )
         }
         if (showFilters) {
             FilterField(
