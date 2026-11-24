@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.group24_msd_project.R
 import com.group24_msd_project.components.AppButton
 import com.group24_msd_project.components.ChipPicker
+import com.group24_msd_project.components.LanguagePicker
 import com.group24_msd_project.components.SectionTitle
 import com.group24_msd_project.components.SettingsDivider
 import com.group24_msd_project.data.ThemeMode
@@ -50,6 +51,9 @@ fun SettingsScreen(
             }
         ) { settingsViewModel.setThemeMode(it) }
         SettingsDivider()
+
+        // Language, under the theme. Hidden below Android 13, see components/language.kt
+        LanguagePicker()
 
         Spacer(modifier = Modifier.weight(1f))
         // Signs out of Firebase first, then goes back to login

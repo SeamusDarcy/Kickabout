@@ -353,7 +353,7 @@ fun SportCheckbox(sport: String, checked: Boolean, onToggle: () -> Unit, modifie
         // null because the Row handles the click
         Checkbox(checked = checked, onCheckedChange = null)
         Spacer(Modifier.width(8.dp))
-        Text(sport, style = MaterialTheme.typography.bodyMedium)
+        Text(sportLabel(sport), style = MaterialTheme.typography.bodyMedium)
     }
 }
 

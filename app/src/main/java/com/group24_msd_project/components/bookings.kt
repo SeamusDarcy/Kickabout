@@ -67,7 +67,7 @@ fun BookingCard(item: BookingWithVenueName, onEdit: (() -> Unit)?, onCancel: (()
             Column(modifier = Modifier.weight(1f)) {
                 Text(item.venueName, style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.booking_when, DateTimeHelper.displayDate(booking.date), booking.slotHour))
-                Text(booking.sport)
+                Text(sportLabel(booking.sport))
                 if (booking.openGame) {
                     Text(stringResource(R.string.booking_open_game_players, booking.filledSpots, booking.totalSpots))
                 } else {

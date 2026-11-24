@@ -20,6 +20,8 @@
     <string name="theme_system">Córas</string>
     <string name="theme_light">Geal</string>
     <string name="theme_dark">Dorcha</string>
+    <string name="settings_language">Teanga</string>
+    <string name="language_system">Córas</string>
     <string name="register">Cláraigh</string>
     <string name="login_welcome_back">Fáilte ar ais</string>
     <string name="already_have_an_account">An bhfuil cuntas agat cheana féin?</string>
@@ -49,6 +51,12 @@
     <string name="error_not_signed_in">Sínigh isteach chun áirithint a dhéanamh</string>
     <string name="venue_hours">%1$02d:00 go %2$02d:00</string>
     <string name="venue_sports">Spóirt: %1$s</string>
+    <string name="sport_badminton">Badmantan</string>
+    <string name="sport_basketball">Cispheil</string>
+    <string name="sport_football">Peil</string>
+    <string name="sport_futsal">Futsal</string>
+    <string name="sport_gaa">CLG</string>
+    <string name="sport_tennis">Leadóg</string>
     <string name="venue_indoor">Faoi dhíon</string>
     <string name="venue_outdoor">Faoin spéir</string>
     <string name="venue_distance_away">%1$.1f km uait</string>

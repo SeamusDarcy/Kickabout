@@ -31,7 +31,7 @@ fun VenueCard(item: VenueWithDistance, onOpen: () -> Unit) {
                 Text(venue.name, style = MaterialTheme.typography.titleMedium)
                 // same text as the marker on the map, distance left off if we don't know where the user is
                 Text(venueAddressWithDistance(item))
-                Text(venue.sports.joinToString(", "))
+                Text(sportListLabel(venue.sports))
             }
             AppButton(stringResource(R.string.map_open_venue), onOpen)
         }
