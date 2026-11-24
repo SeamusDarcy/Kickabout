@@ -106,4 +106,5 @@
     <string name="quick_book_title">Quick Book</string>
     <string name="quick_book_none">No free slot to suggest right now. Try changing your filters.</string>
     <string name="venue_not_found">Venue not found</string>
+    <string name="rain_likely">Rain likely at this time</string>
 </resources>

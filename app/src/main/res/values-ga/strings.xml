@@ -106,4 +106,5 @@
     <string name="quick_book_title">Áirithint Thapa</string>
     <string name="quick_book_none">Níl aon tráth saor le moladh faoi láthair. Bain triail as do scagairí a athrú.</string>
     <string name="venue_not_found">Níor aimsíodh an t-ionad</string>
+    <string name="rain_likely">Is dócha go mbeidh báisteach ag an am seo</string>
 </resources>

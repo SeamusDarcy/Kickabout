@@ -52,6 +52,7 @@ fun VenueDetailScreen(
     val totalSpots by viewModel.totalSpots.collectAsState()
     val distanceMetres by viewModel.distanceMetres.collectAsState()
     val venueNotFound by viewModel.venueNotFound.collectAsState()
+    val rainLikely by viewModel.rainLikely.collectAsState() // true only for an outdoor venue with 60 percent rain or more at the picked hour
     val bookingResult by bookingViewModel.bookingResult.collectAsState()
 
     // true while the date picker popup is open, saveable so a rotation keeps it open
@@ -144,6 +145,11 @@ fun VenueDetailScreen(
         // every hour on this day has already started (late in the day), so say so instead of showing nothing
         if (slots.isEmpty()) {
             Text(stringResource(R.string.booking_no_times))
+        }
+        // Jonah's file, plain Text for now and he styles it later.
+        // The ViewModel already says false for indoor venues, no hour picked or a failed call, so the screen only needs the one if
+        if (rainLikely) {
+            Text(stringResource(R.string.rain_likely))
         }
 
         // Sport, always picked even if the venue only has one
