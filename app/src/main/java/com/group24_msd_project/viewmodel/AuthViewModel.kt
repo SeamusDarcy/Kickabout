@@ -77,6 +77,30 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // Answer for the Forgot password screen, kept apart from authResult so a reset Success never looks like a sign in
+    // (the Login screen moves to the Map when authResult is Success)
+    // Success means the link was sent, or there is no account for that email, the screen says the same thing for both
+    private val _resetResult = MutableStateFlow<AuthResult?>(null)
+    val resetResult: StateFlow<AuthResult?> = _resetResult
+
+    // Checks the email shape locally, then asks the repository to send the reset link.
+    // Shares loading and fieldErrors (emailInvalid) with signIn, only one screen is open at a time
+    fun sendPasswordReset(email: String) {
+        val emailBad = !SignUpValidator.emailLooksValid(email)
+        _fieldErrors.value = AuthFieldErrors(emailInvalid = emailBad)
+        _resetResult.value = null // old message goes before a new try
+
+        if (emailBad) {
+            return
+        }
+
+        viewModelScope.launch {
+            _loading.value = true
+            _resetResult.value = authRepository.sendPasswordReset(email)
+            _loading.value = false
+        }
+    }
+
     // Not a coroutine because signOut in the repository is instant and needs no network.
     // the cached bookings are cleared by the auth state listener in PitchBookingApp when sign out happens, nothing to do here
     fun signOut() {
@@ -93,6 +117,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     // also wipes the field errors so a fresh screen starts clean
     fun clearResult() {
         _authResult.value = null
+        _resetResult.value = null
         _fieldErrors.value = AuthFieldErrors()
     }
 }
