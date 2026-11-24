@@ -9,6 +9,7 @@ import com.group24_msd_project.data.Slot
 import com.group24_msd_project.data.Venue
 import com.group24_msd_project.util.BookingForm
 import com.group24_msd_project.util.DateTimeHelper
+import com.group24_msd_project.util.RainCheck
 import com.group24_msd_project.util.SlotCalculator
 import com.group24_msd_project.util.VenueRanking
 import kotlinx.coroutines.Job
@@ -29,6 +30,8 @@ class VenueDetailViewModel(application: Application) : AndroidViewModel(applicat
     private val bookingRepository = (application as PitchBookingApp).bookingRepository
     // the shared copy of the user's position, the map writes it and this reads it, same as VenueListViewModel
     private val locationRepository = (application as PitchBookingApp).locationRepository
+    // asks Open-Meteo for the rain forecast, only used for outdoor venues
+    private val weatherRepository = (application as PitchBookingApp).weatherRepository
 
     private val _venue = MutableStateFlow<Venue?>(null)
     val venue: StateFlow<Venue?> = _venue
@@ -74,6 +77,42 @@ class VenueDetailViewModel(application: Application) : AndroidViewModel(applicat
         started = SharingStarted.WhileSubscribed(5000), // only runs while the screen is watching, 5 seconds grace for a rotation
         initialValue = null
     )
+
+    // The rain chance for every hour of the picked date, empty until the forecast arrives, for an indoor venue,
+    // or when the call failed. Empty is the same as nothing to show, so a weather problem never blocks a booking
+    private val _hourlyRain = MutableStateFlow<List<Int?>>(emptyList())
+
+    // true when the picked hour is outdoors and has a 60 percent or higher chance of rain, the screen shows a rain line then.
+    // combine reruns the lambda whenever the forecast or the picked hour changes, so tapping another slot updates it with no new call
+    // false while no hour is picked, same null as a signal idea as selectedHour
+    val rainLikely: StateFlow<Boolean> = combine(_hourlyRain, _selectedHour) { hourly, hour ->
+        if (hour == null) {
+            false
+        } else {
+            RainCheck.rainLikelyAtHour(hourly, hour)
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000), // same as distanceMetres, 5 seconds grace for a rotation
+        initialValue = false
+    )
+
+    // The running forecast call, kept so a new date or venue can cancel the old one, same idea as slotsJob
+    private var rainJob: Job? = null
+
+    // Fetches the forecast for the current venue and date. Called from watchSlots so it follows every venue or date change.
+    private fun loadRain(venue: Venue, date: String) {
+        rainJob?.cancel() // an old answer for another date must not land after the new one
+        _hourlyRain.value = emptyList() // clear it so the old date's rain cant show on the new date while waiting
+        // indoor venues are not checked (22 Nov plan), no call at all
+        if (venue.indoor) {
+            return
+        }
+        rainJob = viewModelScope.launch {
+            // ?: is the elvis operator, if the call failed (null) use an empty list, which means no rain line
+            _hourlyRain.value = weatherRepository.getHourlyRain(venue.latitude, venue.longitude, date) ?: emptyList()
+        }
+    }
 
     // The booking being changed from My Bookings, null on the normal venue screen.
     // Its own slot is left out of the slots so it shows as free, the user can keep the same time
@@ -184,6 +223,9 @@ class VenueDetailViewModel(application: Application) : AndroidViewModel(applicat
 
         // Stop watching the old venue or date, otherwise two watches would fight over _slots
         slotsJob?.cancel()
+
+        // the forecast follows the same venue and date as the slots
+        loadRain(venue, date)
 
         slotsJob = viewModelScope.launch {
             bookingRepository.getConfirmedBookingsForVenueOnDate(venue.id, date).collect { bookings ->
