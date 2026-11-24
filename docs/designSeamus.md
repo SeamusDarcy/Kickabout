@@ -46,7 +46,7 @@ _Why the UI is designed the way it is. Most of the Documentation mark (15%) and 
 
 _Text flow: Map -> Venue Detail (venueId), where the booking is made. View all -> Venue Detail. Open Bookings -> Game Detail (bookingId). Booking and Confirmation are no longer separate screens, see 3.6._
 
-_One paragraph: why a bottom navigation bar with four tabs, and why Settings sits outside it._
+The bottom navigation bar has three tabs, Map, Open Games and My Bookings, the three places people go most often, each one tap away. Settings is not a tab, it is a button in the top right, because it is used rarely and a fourth tab would take space from the daily screens. The Friends tab was removed on 24 November, see 3.6.
 
 Sign In and Sign Up sit before the bottom bar. On launch the app opens on the main menu if Firebase still has a signed in user, and on Sign In otherwise. After signing in or up those screens are taken off the back stack, so Back does not return to a form, and Log out signs out of Firebase before going back to Sign In.
 
@@ -86,10 +86,8 @@ Each open game card has a Join button, and tapping it joins at once with no host
 
 _One paragraph: why cards, why sorted nearest and soonest, why the same filters as the map. Why joining is one tap with no approval step._
 
-### 2.5 My Bookings, Friends and Settings
+### 2.5 My Bookings and Settings
 
-![Friends wireframe](images/friends-wireframe.png)
-![Friends screenshot](images/friends-screenshot.png)
 ![Settings screenshot](images/settings-screenshot.png)
 
 _One paragraph: My Bookings is back with cancel and change booking, see 3.6. What Settings holds (language, theme, sign out) and why Quick Book needs no saved preferences._
@@ -115,7 +113,7 @@ _One sentence: how a booking flows through all four stages._
 ### 3.1 Input
 
 - GPS: used for the map, distance to venues and ranking. Requested at runtime when the Map tab first opens. The position is kept in one shared LocationRepository, so the Map tab writes it and the Open Bookings and Quick Book ViewModels read the same value. If permission is refused the position stays null and the app still works, with no distances. _Add the rationale text shown to the user once Jonah adds it._
-- Notification permission: Android 13 and later need POST_NOTIFICATIONS before the app can show the join notification. It is in the manifest. If the user says no, the app works the same and shows no notification.
+- Notification permission: Android 13 and later need POST_NOTIFICATIONS before the app can show the join notification. It is in the manifest, and the app asks once, right after sign in, through AskNotificationPermission (4.71). Before Android 13 nothing is asked. If the user says no, the app works the same and shows no notification.
 - _Accelerometer: shake to refresh nearby venues. It replaced the planned NFC friend adding, which was cut along with friends. See 3.6._
 - User input and validation, Sign Up: before Firebase is called, the app checks that the email has text, one @ and a dot with text after it, that the password is at least 6 characters (Firebase's own minimum), that both password fields match, and that the username is 3 to 20 letters or numbers. Each rule is checked on its own so the screen can show an error under each field that fails. Whether the username is already taken needs Firestore, so it is checked later by the auth repository. Booking form: the date picker only allows today or later, the Book button stays disabled until a time and a sport are picked, a picked time is dropped if it becomes taken or starts, and open game spots are kept between 2 and 10. Booking validation is described in 3.2. _Settings username rules and how the user corrects errors to be added once the screens exist._
 
@@ -201,7 +199,7 @@ The rain line on Venue Detail is the one output that comes from the weather call
 - The plan showed open games as their own markers on the map. They were removed, because every open game is at a venue and its marker would sit on top of that venue's marker. Open games are found on the Open Bookings tab instead.
 - OpenGamesViewModel works out "now" each time the bookings, venues or position change, not on a timer. If the Open Bookings tab stays open as a game starts, that game stays listed until the next data change or until the screen is opened again. Joining it is still refused later by the join checks.
 - Firebase is added through the Firebase BoM at version 34.19.0, not the newest 35.x that the console suggests. The 35.x Auth library was built with a newer Kotlin than the project uses (2.2.10), so the build failed. Upgrading Kotlin would have affected Room, KSP and Compose, so the older BoM was chosen. The Firebase config file google-services.json holds the project API key, so it is git ignored and shared privately.
-- The plan included friends, game invites and adding friends by NFC. They were cut so the time goes to the booking and open game flow, because the project is judged on a coherent app and not on the number of features. The second sensor becomes the accelerometer, with a shake to refresh nearby venues. The rain switch that moved a booking to an indoor venue became a rain warning on outdoor venues, and notifications were reduced to join requests and their decisions, then to one notification on 22 November (see below).
+- The plan included friends, game invites and adding friends by NFC. They were cut so the time goes to the booking and open game flow, because the project is judged on a coherent app and not on the number of features. The second sensor becomes the accelerometer, with a shake to refresh nearby venues. The rain switch that moved a booking to an indoor venue became a rain warning on outdoor venues, and notifications were reduced to join requests and their decisions, then to one notification on 22 November (see below). The empty Friends tab and its screen were removed from the navigation bar on 24 November, so the bar shows only screens that work.
 - Tests aim to cover each rule and its boundary once, not to reach a large count. A rule that shares a code path with another, such as Cancelled and Completed both meaning "not Confirmed", gets one test. This keeps every test small enough to explain.
 - The plan had filter chips for one sport and for indoor or outdoor. The map instead has a filter sheet with a checkbox per sport, so several sports can be ticked, and a maximum distance slider, which the plan did not have. The sheet was first built with its filter logic inside VenueListViewModel. The rules were then moved into VenueFilters in util, with unit tests, and the ViewModel calls them, so the logic that runs is the logic that is tested. The single sport filter was removed because the ticked sports replace it. The indoor filter is kept but has no chip yet. The user's position is no longer held in VenueListViewModel. It moved to a shared LocationRepository, because each tab gets its own ViewModel and only the map's would otherwise know the position. The position is only written once the Map tab has opened, and it is read once, not tracked as the user moves. Until it is known, lists show venues in name order with no distance. The filter values moved out of VenueListViewModel in the same way, into a shared MapFilters object, because the View all list gets its own copy of the ViewModel and would otherwise ignore the filters picked on the map. Filters are kept in memory only, so they reset when the app restarts.
 
@@ -1017,3 +1015,11 @@ Asks Open-Meteo for the hourly rain chance at a venue on one date. The only file
 | Function | What it does | Data structures |
 |---|---|---|
 | getHourlyRain() | Suspend function that runs on the IO threads. Builds the forecast address for one date at the venue coordinates, with a 5 second timeout, and reads the precipitation probability list. A json null becomes a null entry. Returns null if the answer is not 200, the call fails or the answer is not the expected shape, and logs the failure to Logcat. | Double, String, List<Int?>? |
+
+### 4.71 notifications.kt
+
+Asks for the notification permission once after sign in, on Android 13 and later. It copies the shape of the location permission in location.kt. It lives in components/ (Jonah's folder), the item was moved to Seamus.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| AskNotificationPermission() | Composable that draws nothing. Does nothing before Android 13. Otherwise, when MainMenuScreen first appears, it checks if POST_NOTIFICATIONS is already granted and if not shows the system popup once. A remembered flag that survives rotation stops it asking again. The answer is ignored, because JoinNotifier checks areNotificationsEnabled every time it shows a notification. | Boolean |

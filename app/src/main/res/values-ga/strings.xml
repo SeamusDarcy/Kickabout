@@ -3,7 +3,6 @@
     <string name="title_map">Léarscáil</string>
     <string name="title_games">Cluichí Oscailte</string>
     <string name="title_bookings">Mo Áirithintí</string>
-    <string name="title_friends">Cairde</string>
     <string name="title_settings">Socruithe</string>
     <string name="title_venue">Ionad</string>
     <string name="map_no_venues">Gan ionaid le taispeáint</string>
@@ -22,6 +21,7 @@
     <string name="theme_light">Geal</string>
     <string name="theme_dark">Dorcha</string>
     <string name="register">Cláraigh</string>
+    <string name="login_welcome_back">Fáilte ar ais</string>
     <string name="already_have_an_account">An bhfuil cuntas agat cheana féin?</string>
     <string name="dont_have_an_account">Nach bhfuil cuntas agat?</string>
     <string name="forgot_password">Dearmad ar do phasfhocal?</string>

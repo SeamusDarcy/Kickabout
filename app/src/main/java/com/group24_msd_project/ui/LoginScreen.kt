@@ -57,7 +57,8 @@ fun LoginScreen(onGoToRegister: () -> Unit, onGoToMenu: () -> Unit, authViewMode
 
     FieldsColumn{
         //Header text
-        Text("Welcome Back", fontSize = 28.sp)
+        // stringResource reads the string for the phone language, so this shows in Irish on an Irish phone
+        Text(stringResource(R.string.login_welcome_back), fontSize = 28.sp)
         Spacer(Modifier.height(24.dp))
         //Email entry field
         EmailField(email, {email = it})
