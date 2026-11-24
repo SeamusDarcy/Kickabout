@@ -58,7 +58,7 @@ fun OpenGameCard(item: OpenGameWithDistance, onJoin: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(stringResource(R.string.booking_when, DateTimeHelper.displayDate(booking.date), booking.slotHour))
-                Text(booking.sport)
+                Text(sportLabel(booking.sport))
                 // how full the game is, like "Open game · 2/6 players"
                 Text(stringResource(R.string.booking_open_game_players, booking.filledSpots, booking.totalSpots))
             }

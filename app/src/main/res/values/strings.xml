@@ -20,6 +20,8 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">System</string>
     <string name="register">Register</string>
     <string name="login_welcome_back">Welcome Back</string>
     <string name="already_have_an_account">Already have an account?</string>
@@ -49,6 +51,12 @@
     <string name="error_not_signed_in">Sign in to make a booking</string>
     <string name="venue_hours">%1$02d:00 to %2$02d:00</string>
     <string name="venue_sports">Sports: %1$s</string>
+    <string name="sport_badminton">Badminton</string>
+    <string name="sport_basketball">Basketball</string>
+    <string name="sport_football">Football</string>
+    <string name="sport_futsal">Futsal</string>
+    <string name="sport_gaa">GAA</string>
+    <string name="sport_tennis">Tennis</string>
     <string name="venue_indoor">Indoor</string>
     <string name="venue_outdoor">Outdoor</string>
     <string name="venue_distance_away">%1$.1f km away</string>

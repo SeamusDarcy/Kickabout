@@ -92,7 +92,7 @@ fun VenueInfo(venue: Venue, distanceMetres: Double?, date: String, onDateClick: 
                 stringResource(R.string.venue_hours, venue.openingHour, venue.closingHour)
             )
             InfoRow(
-                stringResource(R.string.venue_sports, venue.sports.joinToString(", ")),
+                stringResource(R.string.venue_sports, sportListLabel(venue.sports)),
                 if (distanceMetres != null) stringResource(R.string.venue_distance_away, distanceMetres / 1000) else ""
             )
             InfoRow(stringResource(if (venue.indoor) R.string.venue_indoor else R.string.venue_outdoor)) {

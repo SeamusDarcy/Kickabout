@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.group24_msd_project.R
+import com.group24_msd_project.components.sportLabel
 import com.group24_msd_project.components.ActionButton
 import com.group24_msd_project.components.BookingSummary
 import com.group24_msd_project.components.BookingResultText
@@ -154,7 +155,7 @@ fun VenueDetailScreen(
 
         // Sport, always picked even if the venue only has one
         SectionTitle(stringResource(R.string.booking_pick_sport))
-        ChipPicker(currentVenue.sports, sport, label = { it }) {
+        ChipPicker(currentVenue.sports, sport, label = { sportLabel(it) }) {
             viewModel.selectSport(it)
             bookingViewModel.clearResult()
         }

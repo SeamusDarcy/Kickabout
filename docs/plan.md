@@ -11,7 +11,7 @@
 - [Done] My Bookings and change booking backend: My Bookings reads Room, cancel, move a booking, make a private game open (device checks to do)
 - [Done] Quick Book suggestion (last booking a week on, or the nearest free slot), one Quick Book button by the map search bar opens the booking form filled in (phone tests to do)
 - [In progress] Weather: Open-Meteo rain line at the picked hour (no key), the rain decision and the quiet failure path (backend done, Jonah's rain line text and phone test to do)
-- [In progress] firestore.rules
+- [Done] firestore.rules
 - [Cut] Play habits calculation
 - [Not started] Performance measures for Room and Firestore
 - [Done] Username for the Settings screen, read from the user's document
