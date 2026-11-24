@@ -23,10 +23,14 @@ import com.group24_msd_project.components.AppBottomBar
 import com.group24_msd_project.components.AppIconButton
 import com.group24_msd_project.components.AppNavBarItem
 import com.group24_msd_project.components.AppTopBar
+import com.group24_msd_project.components.AskNotificationPermission
 import com.group24_msd_project.navigation.navigateToTab
 
 @Composable
 fun MainMenuScreen(onGoToLogin: () -> Unit) {
+    // MainMenuScreen only shows once someone is signed in, so the notification question comes after sign in, not on the login screen
+    AskNotificationPermission()
+
     // Displays the main app with the top bar, bottom tabs, and whichever tab is open in between
     val tabNavController = rememberNavController()
 
