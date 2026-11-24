@@ -36,6 +36,11 @@ class VenueDetailViewModel(application: Application) : AndroidViewModel(applicat
     private val _venue = MutableStateFlow<Venue?>(null)
     val venue: StateFlow<Venue?> = _venue
 
+    // false while loading and once the venue is found, true only when Room answered and had nothing for that id
+    // so the screen can stop spinning, null on venue cant tell still loading from not there
+    private val _venueNotFound = MutableStateFlow(false)
+    val venueNotFound: StateFlow<Boolean> = _venueNotFound
+
     // Date as year first text, for example "2026-12-03".
     private val _selectedDate = MutableStateFlow("")
     val selectedDate: StateFlow<String> = _selectedDate
@@ -172,7 +177,11 @@ class VenueDetailViewModel(application: Application) : AndroidViewModel(applicat
 
     fun loadVenue(venueId: String) {
         viewModelScope.launch {
-            _venue.value = venueRepository.getVenueById(venueId)
+            // read into a local val first so the same answer sets both the venue and the not found flag
+            val found = venueRepository.getVenueById(venueId)
+            _venue.value = found
+            // found == null is a Boolean expression, so it can be stored straight into the flag
+            _venueNotFound.value = found == null
             // Default to today the first time. If the user already picked a date (or we come back after a rotation) keep it.
             if (_selectedDate.value.isEmpty()) {
                 _selectedDate.value = DateTimeHelper.todayAsText()

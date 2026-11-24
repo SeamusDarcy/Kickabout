@@ -55,7 +55,8 @@ fun RegisterScreen(onGoToLogin: () -> Unit, onGoToMenu: () -> Unit, authViewMode
 
     FieldsColumn {
         //Header text
-        Text("Register", fontSize = 28.sp)
+        // reuses the register string the button already uses
+        Text(stringResource(R.string.register), fontSize = 28.sp)
         Spacer(modifier = Modifier.height(24.dp))
         //Username entry field
         UsernameField(username, {username = it})

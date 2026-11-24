@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SportsTennis
 import androidx.compose.material3.Scaffold
@@ -23,10 +22,14 @@ import com.group24_msd_project.components.AppBottomBar
 import com.group24_msd_project.components.AppIconButton
 import com.group24_msd_project.components.AppNavBarItem
 import com.group24_msd_project.components.AppTopBar
+import com.group24_msd_project.components.AskNotificationPermission
 import com.group24_msd_project.navigation.navigateToTab
 
 @Composable
 fun MainMenuScreen(onGoToLogin: () -> Unit) {
+    // MainMenuScreen only shows once someone is signed in, so the notification question comes after sign in, not on the login screen
+    AskNotificationPermission()
+
     // Displays the main app with the top bar, bottom tabs, and whichever tab is open in between
     val tabNavController = rememberNavController()
 
@@ -37,7 +40,6 @@ fun MainMenuScreen(onGoToLogin: () -> Unit) {
         TabRoutes.MAP -> stringResource(R.string.title_map)
         TabRoutes.GAMES -> stringResource(R.string.title_games)
         TabRoutes.BOOKINGS -> stringResource(R.string.title_bookings)
-        TabRoutes.FRIENDS -> stringResource(R.string.title_friends)
         TabRoutes.SETTINGS -> stringResource(R.string.title_settings)
         TabRoutes.VENUE_DETAIL -> stringResource(R.string.title_venue)
         TabRoutes.VENUE_LIST -> stringResource(R.string.title_venue_list)
@@ -63,9 +65,6 @@ fun MainMenuScreen(onGoToLogin: () -> Unit) {
                 //Bookings tab
                 AppNavBarItem(stringResource(R.string.title_bookings), Icons.Default.DateRange,
                     currentRoute == TabRoutes.BOOKINGS) { tabNavController.navigateToTab(TabRoutes.BOOKINGS) }
-                //Friends tab
-                AppNavBarItem(stringResource(R.string.title_friends), Icons.Default.People,
-                    currentRoute == TabRoutes.FRIENDS) { tabNavController.navigateToTab(TabRoutes.FRIENDS) }
             }
         }
     ) { innerPadding ->
@@ -141,7 +140,6 @@ fun MainMenuScreen(onGoToLogin: () -> Unit) {
             }
             composable(TabRoutes.GAMES) { OpenGamesScreen() }
             composable(TabRoutes.BOOKINGS) { MyBookingsScreen() }
-            composable(TabRoutes.FRIENDS) { FriendsScreen() }
             composable(TabRoutes.SETTINGS) { SettingsScreen(onGoToLogin) }
         }
     }
@@ -151,7 +149,6 @@ object TabRoutes {
     const val MAP = "tab_map"
     const val GAMES = "tab_games"
     const val BOOKINGS = "tab_bookings"
-    const val FRIENDS = "tab_friends"
     const val SETTINGS = "settings"
     // {venueId} is a placeholder that gets swapped for a real id when we navigate
     // everything after the ? is optional, only Quick Book fills them in. venueId is in the path so its always needed

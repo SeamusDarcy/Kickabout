@@ -6,20 +6,22 @@ import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
+import com.group24_msd_project.util.GameJoin
+import com.group24_msd_project.util.JoinNotification
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import com.group24_msd_project.util.GameJoin
-import com.group24_msd_project.util.JoinNotification
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.Executors
 
 // The only way the rest of the app reads and changes bookings.
 // Reads come from Room on the phone. Writes go to Firestore first, then to Room, so Firestore is the real copy
 // and Room is just the phones local copy the screens watch through Flow
+// It uses two rules from util (GameJoin and JoinNotification), those are plain Kotlin with no Room or Android in them,
+// so data using them does not tie anything to a screen, same as the ViewModels using them
 class BookingRepository(
     private val bookingDao: BookingDao, // room, the local copy
     private val firestore: FirebaseFirestore, // the shared online copy every phone books against
@@ -173,7 +175,8 @@ class BookingRepository(
 
     // Cancels a booking in Firestore, then in Room. Gives back true if it worked.
     // An open game is cancelled for everyone in it, the whole doc goes to CANCELLED.
-    // TODO once joining open games is built, tell the other players in playerIds their game was cancelled
+    // the other players in the game are not told, only one notification exists (the join one, 22 Nov cut) and the cancel dialog
+    // already warns the host they lose their place (cancel_confirm_text_open)
     // Done in a transaction too, so with no network it fails straight away and doesnt sit waiting to sync later
     // cancelling keeps the doc and the row and only changes the status, so booking history stays intact
     // the firestore rules only let the host do this

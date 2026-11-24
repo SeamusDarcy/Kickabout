@@ -3,7 +3,6 @@
     <string name="title_map">Léarscáil</string>
     <string name="title_games">Cluichí Oscailte</string>
     <string name="title_bookings">Mo Áirithintí</string>
-    <string name="title_friends">Cairde</string>
     <string name="title_settings">Socruithe</string>
     <string name="title_venue">Ionad</string>
     <string name="map_no_venues">Gan ionaid le taispeáint</string>
@@ -13,18 +12,19 @@
     <string name="filter">Scagaire</string>
     <string name="venue_back_to_map">Ar ais go dtí an léarscáil</string>
     <string name="password_field">Pasfhocal</string>
-    <string name="email_field">Ríomhphost </string>
+    <string name="email_field">Ríomhphost</string>
     <string name="user_field">Ainm úsáideora</string>
     <string name="log_in">Logáil isteach</string>
-    <string name="log_out">logáil amach</string>
+    <string name="log_out">Logáil amach</string>
     <string name="settings_theme">Téama</string>
     <string name="theme_system">Córas</string>
     <string name="theme_light">Geal</string>
     <string name="theme_dark">Dorcha</string>
     <string name="register">Cláraigh</string>
-    <string name="already_have_an_account">An bhfuil cuntas agat cheana féin?</string>'
+    <string name="login_welcome_back">Fáilte ar ais</string>
+    <string name="already_have_an_account">An bhfuil cuntas agat cheana féin?</string>
     <string name="dont_have_an_account">Nach bhfuil cuntas agat?</string>
-    <string name="forgot_password">Pasfhocal dearmad?</string>
+    <string name="forgot_password">Dearmad ar do phasfhocal?</string>
     <string name="map_show_venues">Taispeáin Ionaid</string>
     <string name="filter_sports">Spóirt</string>
     <string name="filter_distance">Fad</string>
@@ -105,4 +105,6 @@
     <string name="notification_join_text">%1$d as %2$d áit líonta</string>
     <string name="quick_book_title">Áirithint Thapa</string>
     <string name="quick_book_none">Níl aon tráth saor le moladh faoi láthair. Bain triail as do scagairí a athrú.</string>
+    <string name="venue_not_found">Níor aimsíodh an t-ionad</string>
+    <string name="rain_likely">Is dócha go mbeidh báisteach ag an am seo</string>
 </resources>

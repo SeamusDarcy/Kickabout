@@ -3,7 +3,6 @@
     <string name="title_map">Map</string>
     <string name="title_games">Open Games</string>
     <string name="title_bookings">My Bookings</string>
-    <string name="title_friends">Friends</string>
     <string name="title_settings">Settings</string>
     <string name="title_venue">Venue</string>
     <string name="map_no_venues">No venues to show</string>
@@ -22,6 +21,7 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="register">Register</string>
+    <string name="login_welcome_back">Welcome Back</string>
     <string name="already_have_an_account">Already have an account?</string>
     <string name="dont_have_an_account">Don\'t have an account?</string>
     <string name="forgot_password">Forgot password?</string>
@@ -105,4 +105,6 @@
     <string name="notification_join_text">%1$d of %2$d spots filled</string>
     <string name="quick_book_title">Quick Book</string>
     <string name="quick_book_none">No free slot to suggest right now. Try changing your filters.</string>
+    <string name="venue_not_found">Venue not found</string>
+    <string name="rain_likely">Rain likely at this time</string>
 </resources>

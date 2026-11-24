@@ -2,10 +2,10 @@
 
 ## Seamus
 
-- [In progress] Room: entities, DAOs and the database, holding the offline cache of venues and bookings
-- [In progress] Firestore: booking listener into Room (done), instant join with the transaction that stops overfilling (to do)
-- [In progress] Auth: email and password sign up, sign in and sign out, username check, password reset (backend done, Jonah's Forgot password link and text to do)
-- [In progress] Booking validation: no double booking, no clashing bookings for one user
+- [Done] Room: entities, DAOs and the database, holding the offline cache of venues and bookings
+- [Done] Firestore: booking listener into Room, instant join with the transaction that stops overfilling
+- [Done] Auth: email and password sign up, sign in and sign out, username check, password reset (backend done, Jonah wires the Forgot password link)
+- [Done] Booking validation: no double booking, no clashing bookings for one user
 - [Done] Ranking for venues and open games
 - [Done] Open Games leaves out the games the signed in user hosts or has joined
 - [Done] My Bookings and change booking backend: My Bookings reads Room, cancel, move a booking, make a private game open (device checks to do)
