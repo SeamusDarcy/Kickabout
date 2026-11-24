@@ -80,14 +80,20 @@ class AuthRepository(
     }
 
     // Asks Firebase to email a reset link. Success holds an empty ID because nobody is signed in.
+    // An email with no account also gives Success, so the screen never tells a stranger which emails have accounts
+    // same idea as the one WrongCredentials result on sign in
     suspend fun sendPasswordReset(email: String): AuthResult {
         try {
             auth.sendPasswordResetEmail(email).await()
             return AuthResult.Success("")
         } catch (e: CancellationException) {
             throw e
+        } catch (e: FirebaseAuthInvalidUserException) {
+            return AuthResult.Success("") // no account for this email, looks the same as a sent link
         } catch (e: Exception) {
-            return resultForError(e)
+            val result = resultForError(e)
+            // WrongCredentials is a sign in answer, so for a reset it is just a general error
+            return if (result == AuthResult.WrongCredentials) AuthResult.UnknownError else result
         }
     }
 

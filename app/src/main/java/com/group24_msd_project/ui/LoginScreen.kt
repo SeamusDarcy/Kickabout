@@ -28,6 +28,13 @@ import com.group24_msd_project.data.AuthResult
 import com.group24_msd_project.viewmodel.AuthViewModel
 import com.group24_msd_project.viewmodel.authErrorMessage
 
+// TODO(Jonah): Forgot password backend is done (AuthViewModel.sendPasswordReset), I need the UI here:
+//  1. "Forgot password?" link under the password field, calls sendPasswordReset(email)
+//  2. collect resetResult, not authResult (Success on authResult navigates to Map)
+//  3. Success -> new string in both strings.xml ("If an account exists, we sent a reset link")
+//     NoNetwork/UnknownError -> authErrorMessage(resetResult), bad email -> fieldErrors.emailInvalid
+//  4. reuse loading for the spinner, clearResult() on leaving
+//  5. delete this TODO when done, I'll check the Irish string and test the email on a phone
 @Composable
 fun LoginScreen(onGoToRegister: () -> Unit, onGoToMenu: () -> Unit, authViewModel: AuthViewModel = viewModel()) {
     // Displays the login screen, called on startup and can be called from register page
