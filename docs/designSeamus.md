@@ -475,6 +475,7 @@ Helpers for the current date and hour, and the rule for a slot that has already 
 | displayDate() | Turns 2026-12-03 into 03/12/2026 for the screen. | String |
 | dateIsTodayOrLater() | Returns true if the date is today or later, so the picker can grey out past days. | String, Boolean |
 | dayAfter() | Returns the next day's date text, rolling over the month and year, so a card can say Tomorrow. Worked out in UTC so a clock change cannot skip a day. | String, Calendar |
+| weekLater() | Returns the date seven days on, rolling over the month and year. Quick Book uses it to move the last booking a week forward. Worked out in UTC like dayAfter. | String, Calendar |
 
 ### 4.25 DateTimeHelperTest.kt
 
@@ -494,6 +495,7 @@ Unit tests for the started slot rule and the date format.
 | dateIsTodayOrLater_todayAllowedYesterdayNot() | Checks today is allowed and yesterday is not. | String, Boolean |
 | dayAfter_endOfMonth() | Checks 30 November gives 1 December. | String |
 | dayAfter_endOfYear() | Checks 31 December gives 1 January of the next year. | String |
+| weekLater_acrossMonthEnd() | Checks 28 November gives 5 December. | String |
 
 ### 4.26 BookingWithVenueName.kt
 
@@ -513,7 +515,8 @@ Builds the Upcoming and Past lists for My Bookings. Pure Kotlin, so it is unit t
 | forUser() | Keeps only the bookings whose players include the user, so games they host and games they joined. No signed in user gives an empty list. | List<Booking>, String?, List<Booking> |
 | canCancel() | Returns true if the user is the host, the booking is Confirmed and its hour has not started, so the Cancel button shows. | Booking, String?, Boolean |
 | canEdit() | Same as canCancel, and nobody else has joined, so moving the game never changes it for players who already said yes. | Booking, String?, Boolean |
-| mostRecentVenueId() | Returns the venue of the user's latest booking for the Open Recent button, by latest date then latest hour, skipping Moved ones. Null if there is none. | List<Booking>, Booking?, String? |
+| mostRecentVenueId() | Returns the venue of the user's latest booking for the Open Recent button. Takes it from latestBooking. Null if there is none. | List<Booking>, String? |
+| latestBooking() | Returns the user's latest booking by latest date then latest hour, skipping Moved ones. Null if there is none. Open Recent and Quick Book both use it. | List<Booking>, Booking? |
 | isLater() | Private. Returns true if one booking is on a later date, or the same date at a later hour. | Booking, Boolean |
 
 ### 4.28 BookingListsTest.kt
@@ -929,3 +932,11 @@ Data for the Settings screen: the signed in user's name and the theme choice.
 | username (property) | The signed in user's username for the Settings header. Null while it loads, when nobody is signed in or when it cannot be read. | StateFlow<String?> |
 | setThemeMode() | Saves a new theme choice through ThemeSettings. | ThemeMode |
 | loadUsername() | Private. Runs once when the ViewModel is made. Gets the signed in user's ID and, if there is one, reads their username through AuthRepository in viewModelScope. | String?, StateFlow<String?> |
+
+### 4.65 QuickBookReason.kt
+
+An enum with SAME_AS_LAST and NEAREST_FREE. It says why Quick Book picked a slot, so the map button can show the matching text. It has no functions.
+
+### 4.66 QuickBookSuggestion.kt
+
+A data class for the one slot Quick Book suggests: venue ID and name, date, slot hour, sport and the reason. It is never saved, it is worked out again when the bookings or filters change. It has no functions.

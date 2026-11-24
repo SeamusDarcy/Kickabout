@@ -69,6 +69,20 @@ object DateTimeHelper {
         return formatter.format(calendar.time) // back into "yyyy-MM-dd" text, getTime() in java
     }
 
+    // Seven days after a date, for example "2026-11-28" gives "2026-12-05". Used by Quick Book to move the last booking a week on.
+    // Same as dayAfter above but adds 7 days, so it lands on the same weekday. Kept as its own function so each one does one job.
+    fun weekLater(date: String): String {
+        // same UTC formatter and Calendar as dayAfter, same reason, so a clock change night can't shift the day
+        val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        formatter.timeZone = TimeZone.getTimeZone("UTC")
+        val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        // !! because parse can give null, it won't here since the app always builds dates in this format
+        calendar.time = formatter.parse(date)!!
+        // add 7 days, Calendar rolls the month or year over by itself
+        calendar.add(Calendar.DAY_OF_MONTH, 7)
+        return formatter.format(calendar.time)
+    }
+
     // True if the date is today or later, so the date picker can grey out the past days.
     // Year first text compares in date order, same trick as slotHasStarted. Today is allowed, started hours are handled by the slots.
     fun dateIsTodayOrLater(date: String, today: String): Boolean {
