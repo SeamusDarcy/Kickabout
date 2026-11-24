@@ -360,6 +360,7 @@ Holds the venue list for the map and the View all list.
 | toggleSport() | Ticks a sport if it is not ticked and unticks it if it is. | String, Set<String> |
 | maxDistanceKm (property) | Read only view of the distance limit for the slider. | StateFlow<Int> |
 | setMaxDistance() | Stores the distance limit, clamped to 1 to 25 km. | Int |
+| quickBook (property) | Combines every booking, all venues, the shared position, the ticked sports and the indoor choice, picks out the signed in user's bookings with BookingLists.forUser, then asks QuickBook.suggest for the one suggestion, reading the current date and hour each time. Null means no card. | StateFlow<QuickBookSuggestion?> |
 | recentVenueId (property) | The venue of the signed in user's latest booking for the Open Recent button, from Room through BookingLists.forUser and mostRecentVenueId. Null hides the button. | StateFlow<String?> |
 | searchText (property) | Read only view of the shared search text, so the map and the View all list show the same search. | StateFlow<String> |
 | setSearchText() | Stores what the user typed in the search bar. | String |
@@ -378,6 +379,7 @@ Holds the selected venue, its slots and the booking choices for the Venue Detail
 | selectDate() | Stores the date the user is looking at, clears the selected time, then restarts the slot watch for that date. | StateFlow<String> |
 | watchSlots() | Private. Once both venue and date are set, cancels any old watch and collects the confirmed bookings for that venue and date, rebuilding the slots with the current date and hour on every change. When editing, the booking's own slot does not count as taken, and hours that have started are left out. Drops the selected time if that slot is no longer free. | Job?, Flow<List<Booking>>, List<Slot> |
 | startEditing() | Fills the choices in from an existing booking for the Edit booking sheet. Stops the old slot watch and clears the old slots, then loads the booking's venue. Does nothing if that booking is already being edited, so a rotation keeps what the user picked. | Booking, String?, Job? |
+| startQuickBook() | Fills in the date, hour and sport from the Quick Book card, then calls loadVenue. A private flag means it only fills in the first time, so a rotation keeps what the user changed. If the hour was taken meanwhile, watchSlots drops it. | String, Int, Boolean |
 | stopEditing() | Clears the booking being edited when the sheet closes, so the next one starts fresh. | String? |
 | slots (property) | Live list of the hourly slots for the selected venue and date, each free or taken. | StateFlow<List<Slot>> |
 | selectedHour, selectedSport, openGame, totalSpots (properties) | What the user has picked so far. The hour and sport are null until picked, the open game switch starts off and the spots start at 2. | StateFlow<Int?>, StateFlow<String?>, StateFlow<Boolean>, StateFlow<Int> |
@@ -968,3 +970,19 @@ Unit tests for Quick Book, one per rule and boundary. Every test uses the same f
 | noHistory_givesNearestVenueWithTickedSport() | Checks a user with no bookings gets the nearest venue with a ticked sport, at the first hour that has not started, with the ticked sport rather than the venue's first one. | Set<String>, QuickBookSuggestion |
 | nearestVenueFull_movesToNextVenue() | Checks that when the nearest venue has nothing left today, the next nearest is suggested. | MutableList<Booking>, String |
 | nothingFreeAnywhere_givesNull() | Checks that at 21:00, when the last slot has started everywhere, there is no suggestion. | QuickBookSuggestion? |
+
+### 4.69 QuickBookMessages.kt
+
+Picks the strings.xml reason line for the Quick Book card. It returns a string ID, so it runs in a plain unit test, the same as BookingMessages.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| quickBookReasonText() | Returns quick_book_reason_last for SAME_AS_LAST and quick_book_reason_nearest for NEAREST_FREE. The when covers every enum value, so a new reason will not compile without a line. | QuickBookReason, Int |
+
+### 4.70 QuickBookMessagesTest.kt
+
+Unit test for quickBookReasonText. Both reasons go through the same when, so one test checks each gets its own line.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| eachReason_givesItsOwnLine() | Checks SAME_AS_LAST and NEAREST_FREE each give their own string ID and are not swapped. | QuickBookReason, Int |

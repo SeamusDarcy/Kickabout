@@ -104,4 +104,7 @@
     <string name="notification_channel_join">Game joins</string>
     <string name="notification_join_title">Someone joined your game</string>
     <string name="notification_join_text">%1$d of %2$d spots filled</string>
+    <string name="quick_book_title">Quick Book</string>
+    <string name="quick_book_reason_last">Same as your last booking</string>
+    <string name="quick_book_reason_nearest">Nearest free slot</string>
 </resources>

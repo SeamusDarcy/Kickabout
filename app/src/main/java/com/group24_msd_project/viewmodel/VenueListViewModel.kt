@@ -4,9 +4,12 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.group24_msd_project.PitchBookingApp
+import com.group24_msd_project.data.QuickBookSuggestion
 import com.group24_msd_project.data.Venue
 import com.group24_msd_project.data.VenueWithDistance
 import com.group24_msd_project.util.BookingLists
+import com.group24_msd_project.util.DateTimeHelper
+import com.group24_msd_project.util.QuickBook
 import com.group24_msd_project.util.VenueFilters
 import com.group24_msd_project.util.VenueRanking
 import kotlinx.coroutines.flow.Flow
@@ -150,6 +153,41 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
             started = SharingStarted.WhileSubscribed(5000), // only runs while the map is watching, 5 seconds grace for a rotation
             initialValue = null // button hidden until Room answers
         )
+
+    // The one Quick Book suggestion for the map card. null means no card, either Room hasnt answered yet or nothing is free anywhere
+    // combine waits until it has all 5 flows then runs the lambda again whenever any of them change, 5 is the most combine takes with names
+    // so a new booking on another phone, a new position or ticking a sport all give a fresh suggestion straight away
+    val quickBook: StateFlow<QuickBookSuggestion?> = combine(
+        bookingRepository.getAllBookings(), // every booking in room, all statuses, QuickBook only counts CONFIRMED ones through buildSlots
+        venueRepository.getAllVenues(),
+        locationRepository.location, // null until the first gps fix, then nearest free slot goes by name order
+        _selectedSports, // the raw one not selectedSports, null means every sport ticked and filterBySports already knows that
+        indoorFilter
+    ) {
+        // the 5 names are the 5 flows values in the same order as above
+        allBookings, allVenues, location, sports, indoor ->
+
+        // same as recentVenueId, the user is read in here so its always whoever is signed in now
+        val myBookings = BookingLists.forUser(allBookings, authRepository.currentUserId())
+
+        // "now" is read every time the lambda runs, same as watchSlots in VenueDetailViewModel
+        // so a started hour is skipped, but only when some data changes (limit for 3.6)
+        QuickBook.suggest(
+            myBookings = myBookings,
+            allBookings = allBookings,
+            venues = allVenues,
+            sports = sports,
+            indoor = indoor,
+            latitude = location?.latitude, // ?. safe call, if location is null this is just null instead of a crash
+            longitude = location?.longitude,
+            today = DateTimeHelper.todayAsText(),
+            currentHour = DateTimeHelper.currentHour()
+        ) // last line of the lambda is what combine gives back
+    }.stateIn(
+        scope = viewModelScope, // stops when the viewmodel is cleared
+        started = SharingStarted.WhileSubscribed(5000), // only runs while the map is watching, 5 seconds grace for a rotation
+        initialValue = null // no card until room answers
+    )
 
     // true once we know where the user is, the distance slider only works then.
     // The map asks for location itself, the View all list uses this instead so it doesn't ask again

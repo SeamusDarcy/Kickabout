@@ -104,4 +104,7 @@
     <string name="notification_channel_join">Daoine ag teacht isteach i gcluichí</string>
     <string name="notification_join_title">Tháinig duine éigin isteach i do chluiche</string>
     <string name="notification_join_text">%1$d as %2$d áit líonta</string>
+    <string name="quick_book_title">Áirithint Thapa</string>
+    <string name="quick_book_reason_last">Mar an gcéanna le d\'áirithint dheireanach</string>
+    <string name="quick_book_reason_nearest">An tráth saor is gaire</string>
 </resources>
