@@ -21,7 +21,7 @@ _Paragraph 1: the idea and the problem. A mobile app for booking sports pitches 
 
 _Paragraph 2: why someone would keep this app. Quick Book in four taps, open games to find players, a rain warning at outdoor venues before booking._
 
-_Roles, one line: Seamus built Room, Firestore, auth, booking validation, ranking, Quick Book, weather API and Firestore rules. Jonah built screens, map, navigation, theme, accessibility, the shake sensor and wireframes. Both worked on testing, notifications and documentation. Both committed throughout, see the git history in the submitted zip._
+_Roles, one line: Seamus built Room, Firestore, auth, booking validation, ranking, Quick Book, weather API, Firestore rules and the shake sensor. Jonah built screens, map, navigation, theme, accessibility and wireframes. Both worked on testing, notifications and documentation. Both committed throughout, see the git history in the submitted zip._
 
 ### Minimum requirements
 
@@ -29,7 +29,7 @@ _Roles, one line: Seamus built Room, Firestore, auth, booking validation, rankin
 |---|---|
 | Navigation with shared data | _Navigation Compose, IDs passed between screens (venueId, bookingId). See 2.1._ |
 | Local database (Room) | Room caches venues and every booking from every phone, kept up to date by a Firestore listener. See 3.3. |
-| Multiple sensors | _GPS and the accelerometer. See 3.1._ |
+| Multiple sensors | GPS for the map and distances, and the accelerometer for a shake that opens Quick Book. See 3.1. |
 | Continuous GitHub use | _Both members commit throughout, feature branches merged to main._ |
 | Dark mode and accessibility | _See 2.6._ |
 | State management | _ViewModel and StateFlow, state survives rotation._ |
@@ -68,7 +68,7 @@ Venue Detail is the one and only place a booking is made. The map, the View all 
 
 For an outdoor venue, one plain line, Rain likely at this time, shows under the time chips when the picked hour has a 60 percent or higher chance of rain. It sits right under the times because that is where the user decides the hour, so tapping another chip updates it at once. The screen only has one if, because the ViewModel already gives false for an indoor venue, no hour picked or a failed forecast. It is a warning only and never stops the user from booking.
 
-Quick Book is one button on the right of the map's search bar, where Back to map sits on View all. It only says Quick Book, so it stays short and the search box keeps its width, and the user sees the venue, date and hour in the form it opens. It opens Venue Detail with the date, hour and sport already chosen, so booking the suggestion takes one more tap on Book, and the user can still change anything first. The button always shows. When there is no suggestion, tapping it opens a popup with one OK button saying there is no free slot to suggest and to try changing the filters, so the button never disappears and the user knows why nothing opened. Quick Book replaced an Open Recent button that was in the same place and only opened the venue of the last booking with nothing filled in.
+Quick Book is one button on the right of the map's search bar, where Back to map sits on View all. It only says Quick Book, so it stays short and the search box keeps its width, and the user sees the venue, date and hour in the form it opens. It opens Venue Detail with the date, hour and sport already chosen, so booking the suggestion takes one more tap on Book, and the user can still change anything first. The button always shows. When there is no suggestion, tapping it opens a popup with one OK button saying there is no free slot to suggest and to try changing the filters, so the button never disappears and the user knows why nothing opened. Quick Book replaced an Open Recent button that was in the same place and only opened the venue of the last booking with nothing filled in. Shaking the phone while the Map is open does exactly what the button does, with a suggestion it opens Venue Detail and with none it opens the same popup. It is the same code for both, so they can never differ. It is a shortcut for when the button is out of thumb reach, and the button stays for users who cannot or do not want to shake the phone.
 
 View all is a text version of the map, for users who would rather read a list than tap markers, and for screen readers. It shows the same filtered venues in the same order, nearest first once the position is known, each row giving the name, then the address and distance in the same words as the marker. The filters are shared with the map, so the list never shows a venue the map has filtered out. The whole row is the tap target, which is easier to hit than a small button. The list ends with the same Back to map button as Venue Detail, so both screens reached from the map leave it the same way. While the venues load it shows a spinner, and if no venue matches the filters it shows the same empty message as the map.
 
@@ -114,7 +114,7 @@ _One sentence: how a booking flows through all four stages._
 
 - GPS: used for the map, distance to venues and ranking. Requested at runtime when the Map tab first opens. The position is kept in one shared LocationRepository, so the Map tab writes it and the Open Bookings and Quick Book ViewModels read the same value. If permission is refused the position stays null and the app still works, with no distances. _Add the rationale text shown to the user once Jonah adds it._
 - Notification permission: Android 13 and later need POST_NOTIFICATIONS before the app can show the join notification. It is in the manifest, and the app asks once, right after sign in, through AskNotificationPermission (4.71). Before Android 13 nothing is asked. If the user says no, the app works the same and shows no notification.
-- _Accelerometer: shake to refresh nearby venues. It replaced the planned NFC friend adding, which was cut along with friends. See 3.6._
+- Accelerometer: a shake on the Map opens Quick Book, the same as tapping the button. ShakeEffect (4.74) listens only while the Map is open and hands the three readings to ShakeDetector (4.72), which counts 2.5 g or more as a shake, with one second between shakes. A phone with no accelerometer just never shakes, nothing breaks. It replaced the planned NFC friend adding, which was cut along with friends. See 3.6.
 - User input and validation, Sign Up: before Firebase is called, the app checks that the email has text, one @ and a dot with text after it, that the password is at least 6 characters (Firebase's own minimum), that both password fields match, and that the username is 3 to 20 letters or numbers. Each rule is checked on its own so the screen can show an error under each field that fails. Whether the username is already taken needs Firestore, so it is checked later by the auth repository. Booking form: the date picker only allows today or later, the Book button stays disabled until a time and a sport are picked, a picked time is dropped if it becomes taken or starts, and open game spots are kept between 2 and 10. Booking validation is described in 3.2. _Settings username rules and how the user corrects errors to be added once the screens exist._
 
 ### 3.2 Processing
@@ -199,7 +199,7 @@ The rain line on Venue Detail is the one output that comes from the weather call
 - The plan showed open games as their own markers on the map. They were removed, because every open game is at a venue and its marker would sit on top of that venue's marker. Open games are found on the Open Bookings tab instead.
 - OpenGamesViewModel works out "now" each time the bookings, venues or position change, not on a timer. If the Open Bookings tab stays open as a game starts, that game stays listed until the next data change or until the screen is opened again. Joining it is still refused later by the join checks.
 - Firebase is added through the Firebase BoM at version 34.19.0, not the newest 35.x that the console suggests. The 35.x Auth library was built with a newer Kotlin than the project uses (2.2.10), so the build failed. Upgrading Kotlin would have affected Room, KSP and Compose, so the older BoM was chosen. The Firebase config file google-services.json holds the project API key, so it is git ignored and shared privately.
-- The plan included friends, game invites and adding friends by NFC. They were cut so the time goes to the booking and open game flow, because the project is judged on a coherent app and not on the number of features. The second sensor becomes the accelerometer, with a shake to refresh nearby venues. The rain switch that moved a booking to an indoor venue became a rain warning on outdoor venues, and notifications were reduced to join requests and their decisions, then to one notification on 22 November (see below). The empty Friends tab and its screen were removed from the navigation bar on 24 November, so the bar shows only screens that work.
+- The plan included friends, game invites and adding friends by NFC. They were cut so the time goes to the booking and open game flow, because the project is judged on a coherent app and not on the number of features. The second sensor became the accelerometer, and a shake on the Map opens Quick Book. The rain switch that moved a booking to an indoor venue became a rain warning on outdoor venues, and notifications were reduced to join requests and their decisions, then to one notification on 22 November (see below). The empty Friends tab and its screen were removed from the navigation bar on 24 November, so the bar shows only screens that work.
 - Tests aim to cover each rule and its boundary once, not to reach a large count. A rule that shares a code path with another, such as Cancelled and Completed both meaning "not Confirmed", gets one test. This keeps every test small enough to explain.
 - The plan had filter chips for one sport and for indoor or outdoor. The map instead has a filter sheet with a checkbox per sport, so several sports can be ticked, and a maximum distance slider, which the plan did not have. The sheet was first built with its filter logic inside VenueListViewModel. The rules were then moved into VenueFilters in util, with unit tests, and the ViewModel calls them, so the logic that runs is the logic that is tested. The single sport filter was removed because the ticked sports replace it. The indoor filter is kept but has no chip yet. The user's position is no longer held in VenueListViewModel. It moved to a shared LocationRepository, because each tab gets its own ViewModel and only the map's would otherwise know the position. The position is only written once the Map tab has opened, and it is read once, not tracked as the user moves. Until it is known, lists show venues in name order with no distance. The filter values moved out of VenueListViewModel in the same way, into a shared MapFilters object, because the View all list gets its own copy of the ViewModel and would otherwise ignore the filters picked on the map. Filters are kept in memory only, so they reset when the app restarts.
 
@@ -1023,3 +1023,29 @@ Asks for the notification permission once after sign in, on Android 13 and later
 | Function | What it does | Data structures |
 |---|---|---|
 | AskNotificationPermission() | Composable that draws nothing. Does nothing before Android 13. Otherwise, when MainMenuScreen first appears, it checks if POST_NOTIFICATIONS is already granted and if not shows the system popup once. A remembered flag that survives rotation stops it asking again. The answer is ignored, because JoinNotifier checks areNotificationsEnabled every time it shows a notification. | Boolean |
+
+### 4.72 ShakeDetector.kt
+
+The shake rule. Pure Kotlin with no Android, so it is unit tested without a device. It only looks at the numbers it is given.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| isShake() | Takes the total size of the three accelerometer readings, divides by 9.81 to get g (a still phone reads 1 g from gravity) and returns true at 2.5 g or more. | Float, Boolean |
+| cooledDown() | True if at least one second has passed since the last shake. One shake sends many readings, so without this it would open Quick Book several times. | Long, Boolean |
+
+### 4.73 ShakeDetectorTest.kt
+
+Unit tests for the shake rule, one rule each.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| isShake_stillPhoneNoButHardShakeYes() | Checks a still phone (1 g) is not a shake and 2.5 g is. | Float |
+| cooledDown_trueAtOneSecondNotBefore() | Checks 999 millis after the last shake is too soon and 1000 is enough. | Long |
+
+### 4.74 shake.kt
+
+Reads the accelerometer while a screen is open and calls a function once per shake. It copies the shape of UserLocationEffect in location.kt. It lives in components/ (Jonah's folder), the item was moved to Seamus.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| ShakeEffect() | Composable that draws nothing. When it appears it registers a listener on the accelerometer, and the listener passes each reading to ShakeDetector. On a shake it calls the newest onShake, kept fresh with rememberUpdatedState. When the screen goes away onDispose unregisters the listener, so the sensor is never left running. A phone with no accelerometer registers nothing. | () -> Unit, FloatArray, Long |

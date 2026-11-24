@@ -31,6 +31,7 @@ import com.group24_msd_project.components.FilterField
 import com.group24_msd_project.components.InfoDialog
 import com.group24_msd_project.components.LoadingOrEmpty
 import com.group24_msd_project.components.SearchButton
+import com.group24_msd_project.components.ShakeEffect
 import com.group24_msd_project.components.UserLocationEffect
 import com.group24_msd_project.components.VenueSearchBar
 import com.group24_msd_project.components.VenueMarkers
@@ -86,6 +87,24 @@ fun MapScreen(
         }
     }
 
+    // Quick Book with a suggestion opens Venue Detail with the venue, date, hour and sport already picked,
+    // with none (Room still loading or nothing free anywhere) it opens a popup saying so instead
+    // copied into a local val so kotlin can smart cast it from QuickBookSuggestion? to QuickBookSuggestion
+    val suggestion = quickBook
+    // the click lives in one lambda stored in a val, type () -> Unit means no arguments and no result.
+    // The Quick Book button and the shake both get this same lambda, so there is no copied code
+    val openQuickBook: () -> Unit = {
+        if (suggestion != null) {
+            onQuickBookClick(suggestion)
+        } else {
+            showQuickBookError = true
+        }
+    }
+
+    // The second sensor after GPS. A shake is a quick way to get a Quick Book suggestion without finding the button.
+    // components/ is Jonah's folder, this file is Seamus's change. The listener stops when the map screen goes away
+    ShakeEffect(onShake = openQuickBook)
+
     // Dark map when the app is dark. Checks the app's own background rather than the phone's setting,
     // so the Light / Dark choice in Settings applies to the map too. luminance is 0 for black up to 1 for white
     val darkMap = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -118,20 +137,11 @@ fun MapScreen(
         // Filter on the left and search taking the rest, floating over the top of the map.
         // The search can't be typed in here, tapping it opens View all with the cursor in its search box
         // Quick Book on the right, where Back to map is on View all. It always shows and just says Quick Book.
-        // With a suggestion it opens Venue Detail with the venue, date, hour and sport already picked,
-        // with none (Room still loading or nothing free anywhere) it opens a popup saying so instead
-        // copied into a local val so kotlin can smart cast it from QuickBookSuggestion? to QuickBookSuggestion
-        val suggestion = quickBook
+        // The click is openQuickBook from above, the shake uses it too
         VenueSearchBar(
             filtersOn, { showFilters = true }, Modifier.align(Alignment.TopCenter),
             end = {
-                AppButton(stringResource(R.string.quick_book_title), {
-                    if (suggestion != null) {
-                        onQuickBookClick(suggestion)
-                    } else {
-                        showQuickBookError = true
-                    }
-                })
+                AppButton(stringResource(R.string.quick_book_title), openQuickBook)
             }
         ) {
             SearchButton(searchText, onSearchClick, Modifier.weight(1f))
