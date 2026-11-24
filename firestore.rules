@@ -13,7 +13,9 @@ service cloud.firestore {
       // a user can only create or change their own document, and its id field must match
       allow create, update: if request.auth != null
         && request.auth.uid == userId
-        && request.resource.data.id == userId;
+        && request.resource.data.id == userId
+        // only the User fields are allowed, so an email can never be copied into firestore
+        && request.resource.data.keys().hasOnly(['id', 'username', 'preferredSports', 'preferredTimes', 'indoorPreference']);
 
       allow delete: if false;
     }
@@ -46,7 +48,8 @@ service cloud.firestore {
 
       // four kinds of update are allowed
       // 1. the host cancels their own booking, or moves it to a new time, only the status may change,
-      //    to CANCELLED or MOVED (MOVED is the old slot of a moved booking)
+      //    to CANCELLED or MOVED (MOVED is the old slot of a moved booking). A cancel works for any game, a move only
+      //    for a game with just the host in it, same check changeBookingOnline does on the phone
       // 2. anyone rebooks a slot that is not CONFIRMED any more (it was cancelled), same checks as a new booking
       // 3. the host makes their private game open, only the three open game fields may change.
       //    openGame must go from false to true, so an open game can never be made private again
@@ -58,6 +61,7 @@ service cloud.firestore {
           (resource.data.hostId == request.auth.uid
             && resource.data.status == 'CONFIRMED'
             && request.resource.data.status in ['CANCELLED', 'MOVED']
+            && (request.resource.data.status == 'CANCELLED' || resource.data.playerIds.size() == 1)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
           ||
           (resource.data.status != 'CONFIRMED'
@@ -89,6 +93,7 @@ service cloud.firestore {
         && b.id == bookingId
         && bookingId == b.venueId + '_' + b.date + '_' + string(b.slotHour)
         && b.status == 'CONFIRMED'
+        && b.filledSpots <= b.totalSpots
         && b.playerIds == [request.auth.uid];
     }
   }
