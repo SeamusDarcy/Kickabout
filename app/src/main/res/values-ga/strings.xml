@@ -105,4 +105,5 @@
     <string name="notification_join_text">%1$d as %2$d áit líonta</string>
     <string name="quick_book_title">Áirithint Thapa</string>
     <string name="quick_book_none">Níl aon tráth saor le moladh faoi láthair. Bain triail as do scagairí a athrú.</string>
+    <string name="venue_not_found">Níor aimsíodh an t-ionad</string>
 </resources>

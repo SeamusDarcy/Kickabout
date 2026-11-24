@@ -51,6 +51,7 @@ fun VenueDetailScreen(
     val openGame by viewModel.openGame.collectAsState()
     val totalSpots by viewModel.totalSpots.collectAsState()
     val distanceMetres by viewModel.distanceMetres.collectAsState()
+    val venueNotFound by viewModel.venueNotFound.collectAsState()
     val bookingResult by bookingViewModel.bookingResult.collectAsState()
 
     // true while the date picker popup is open, saveable so a rotation keeps it open
@@ -72,6 +73,18 @@ fun VenueDetailScreen(
     val currentVenue = venue
     val hour = selectedHour
     val sport = selectedSport
+
+    // Room answered and has no venue for this id, so say so instead of spinning forever
+    // this has to come before the loading check below because the venue is still null in this case
+    // return just stops the function so nothing under it gets drawn
+    if (venueNotFound) {
+        PinnedButtonsScreen(
+            buttons = { ActionButton(stringResource(R.string.venue_back_to_map), onBackToMap) }
+        ) {
+            Text(stringResource(R.string.venue_not_found))
+        }
+        return
+    }
 
     // Still loading from Room, or the date has not been set yet
     if (currentVenue == null || selectedDate.isEmpty()) {
