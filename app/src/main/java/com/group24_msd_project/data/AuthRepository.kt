@@ -125,7 +125,10 @@ class AuthRepository(
             if (existing.exists()) {
                 false
             } else {
-                transaction.set(usernameRef, mapOf("userId" to userId))
+                // same mutableMapOf and map[key] = value as joinFields in BookingRepository, the rules only allow this one field
+                val usernameFields = mutableMapOf<String, Any>()
+                usernameFields["userId"] = userId
+                transaction.set(usernameRef, usernameFields)
                 transaction.set(userRef, User(id = userId, username = username))
                 true
             }
