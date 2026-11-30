@@ -24,7 +24,7 @@ import com.group24_msd_project.R
 
 // The bar along the top of every main page. Shows the page title in the middle,
 // the app name on the left (unless a page passes its own, like a back arrow) and any buttons on the right.
-// A purple line along its bottom edge, the same purple as the card borders
+// A sand line along its bottom edge (the theme's primary colour), the same colour as the dialog borders
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppTopBar(
@@ -78,7 +78,7 @@ fun AppTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 }
 
 // The bar of tabs along the bottom. Put AppNavBarItems inside it.
-// A purple line along its top edge, matching the one under the top bar
+// A sand line along its top edge, matching the one under the top bar
 @Composable
 fun AppBottomBar(content: @Composable RowScope.() -> Unit) {
     Column {

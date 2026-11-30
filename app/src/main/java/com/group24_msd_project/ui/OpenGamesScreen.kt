@@ -19,7 +19,7 @@ import com.group24_msd_project.viewmodel.OpenGamesViewModel
 
 // Open games other players have made that still have a free spot, nearest first.
 // Laid out like My Bookings, a list of cards, each with a Join button.
-// Jonah's file, Seamus only wired the Join button, Jonah styles it later
+// Jonah's file, Seamus wired the Join button
 @Composable
 fun OpenGamesScreen(
     viewModel: OpenGamesViewModel = viewModel(),

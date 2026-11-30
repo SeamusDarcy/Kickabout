@@ -73,7 +73,7 @@ fun LoginScreen(onGoToRegister: () -> Unit, onGoToMenu: () -> Unit, authViewMode
         if (firebaseMessage != null) {
             FieldError(true, stringResource(firebaseMessage))
         }
-        //Reset link sent, plain text not red because it is not an error
+        //Reset link sent, plain Text not FieldError because it is not an error
         //says the same thing whether or not the email has an account
         if (resetResult is AuthResult.Success) {
             Text(stringResource(R.string.reset_link_sent), modifier = Modifier.fillMaxWidth())

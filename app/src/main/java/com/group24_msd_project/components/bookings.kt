@@ -94,7 +94,7 @@ fun BookingCard(item: BookingWithVenueName, onEdit: (() -> Unit)?, onCancel: (()
     }
 }
 
-// "Cancelled" in red or "Completed", nothing for a confirmed booking
+// "Cancelled" in the error colour or "Completed", nothing for a confirmed booking
 @Composable
 fun BookingStatusText(status: BookingStatus) {
     when (status) {

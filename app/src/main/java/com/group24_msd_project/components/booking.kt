@@ -105,7 +105,7 @@ fun VenueInfo(venue: Venue, distanceMetres: Double?, date: String, onDateClick: 
 // What the user is about to book, pinned just above the Back to map and Book buttons, laid out like the venue card.
 // Private or open on the left with the time on the right, the sport with the date, then the address.
 // hour and sport are null until picked, then it says nothing is selected yet.
-// booked turns the card purple and adds "Booked" under the date, this replaces the old success message
+// booked turns the card sand coloured and adds "Booked" under the date, this replaces the old success message
 @Composable
 fun BookingSummary(
     venue: Venue,
@@ -232,7 +232,7 @@ fun FutureDatePickerDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     }
 }
 
-// What went wrong after Book was pressed, as red text.
+// What went wrong after Book was pressed, in the theme's error colour.
 // Draws nothing while result is null (nothing tried yet) or on success, the booking summary shows that instead
 @Composable
 fun BookingResultText(result: BookingResult?) {

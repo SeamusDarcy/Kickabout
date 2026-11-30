@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.group24_msd_project.util.ShakeDetector
 
 // Listens to the accelerometer (the second sensor after GPS) while its screen is open and calls onShake once per shake.
-// components/ is Jonah's folder, this one was moved to Seamus. Nothing calls it yet, the Map will in 12.3.
+// components/ is Jonah's folder, this one was moved to Seamus. MapScreen calls it, so a shake opens Quick Book.
 // ShakeDetector (util/) decides what counts as a shake, this file only reads the sensor and hands it the numbers
 @Composable
 fun ShakeEffect(onShake: () -> Unit) {
