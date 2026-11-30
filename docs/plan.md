@@ -19,15 +19,17 @@
 - [Done] Tidy the theme settings files into the backend style
 ## Jonah
 
-- [Not started] All screens: Map, Venue Detail (also the booking screen, Booking and Confirmation merged into it), Open Bookings, Game Detail, My Bookings, Friends, Settings
-- [Not started] The map itself, with GPS location and markers
-- [Not started] Navigation between screens, passing IDs
-- [Not started] Theme and dark mode
-- [Not started] Accessibility
-- [Not started] NFC friend adding, or the backup sensor
-- [Not started] Loading, empty and error composables, and landscape checks
-- [Not started] Stable keys in every LazyColumn and LazyRow
-- [Not started] Play habits card layout
+- [Done] All screens: Sign In, Sign Up, Map, View all, Venue Detail (also the booking screen, Booking and Confirmation merged into it), Open Games, My Bookings with the Edit booking sheet, Settings
+- [Cut] Game Detail, not needed once joining became one tap from the Open Games card
+- [Cut] Friends screen, cut with friends
+- [Done] The map itself, with GPS location and markers
+- [Done] Navigation between screens, passing IDs
+- [Done] Theme and dark mode, with System, Light and Dark in Settings
+- [Done] Accessibility: content descriptions, View all as a text version of the map
+- [Cut] NFC friend adding, the second sensor is the accelerometer shake (Seamus)
+- [In progress] Loading, empty and error composables done, landscape checks on a phone to do
+- [Done] Stable keys in every LazyColumn (the app has no LazyRow)
+- [Cut] Play habits card layout
 - [Not started] Wireframes
 ## Both
 
