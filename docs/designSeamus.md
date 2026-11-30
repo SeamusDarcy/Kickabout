@@ -1094,3 +1094,19 @@ The main screen once signed in: the top bar, the bottom bar and the tab navigati
 | TabRoutes.venueList() | Builds the View all route with focusSearch true or false. | Boolean, String |
 | TabRoutes.venueDetail() | Builds the Venue Detail route for one venue, leaving the Quick Book extras out so they take their defaults. | String |
 | TabRoutes.quickBook() | Builds the Venue Detail route with the date, hour and sport filled in, for the Quick Book button and the shake. | String, Int |
+
+### 4.79 LoginScreen.kt
+
+The Sign In screen, with the Forgot password link.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| LoginScreen() | Holds the typed email and password, and shows the email error, any Firebase error above the button, a spinner while loading and the reset link message. Log in calls signIn and goes to the main screen once the result is Success. Forgot password calls sendPasswordReset with the typed email, whose answer is read from resetResult so it never counts as a sign in. All messages are cleared when the screen closes. | String, StateFlow<AuthResult?>, AuthFieldErrors |
+
+### 4.80 RegisterScreen.kt
+
+The Sign Up screen.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| RegisterScreen() | Holds the four typed fields and shows each local error under its own field. Email in use and username taken also show under their field, and no network or an unknown error show above the button. Register is turned off while loading so it cannot be pressed twice, and Success goes to the main screen. | String, StateFlow<AuthResult?>, AuthFieldErrors |
