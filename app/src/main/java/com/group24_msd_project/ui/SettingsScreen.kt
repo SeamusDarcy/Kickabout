@@ -17,6 +17,7 @@ import com.group24_msd_project.R
 import com.group24_msd_project.components.AppButton
 import com.group24_msd_project.components.ChipPicker
 import com.group24_msd_project.components.LanguagePicker
+import com.group24_msd_project.components.ProfileHeader
 import com.group24_msd_project.components.SectionTitle
 import com.group24_msd_project.components.SettingsDivider
 import com.group24_msd_project.data.ThemeMode
@@ -30,12 +31,19 @@ fun SettingsScreen(
     settingsViewModel: SettingsViewModel = viewModel()
 ) {
     val themeMode by settingsViewModel.themeMode.collectAsState()
+    // null while Firestore answers, ProfileHeader draws nothing until then
+    val username by settingsViewModel.username.collectAsState()
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxSize().padding(16.dp)
     ){
+        // Who is signed in, at the top so it is the first thing seen
+        ProfileHeader(username)
+        if (username != null) {
+            SettingsDivider()
+        }
         // Theme, the same chips as picking a time or sport. System follows the phone's own dark mode
         SectionTitle(stringResource(R.string.settings_theme))
         ChipPicker(
