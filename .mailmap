@@ -1,0 +1,4 @@
+# Groups each person's commits under one name, whichever email or GitHub name they were made with.
+# git shortlog and git log read this file, so the commit counts per person are correct.
+Jonah Cran <C24356146@mytudublin.ie> <jonahcran@gmail.com>
+SeamusDarcy <181988726+SeamusDarcy@users.noreply.github.com> <seamus.mdarcy@protonmail.com>
