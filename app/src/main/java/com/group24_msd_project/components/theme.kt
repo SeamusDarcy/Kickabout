@@ -10,12 +10,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
-// The five palette colours (neutral palette). Every colour in the app is one of these, nothing is mixed or shaded
+// The five palette colours (neutral palette), plus one error colour for each mode below.
+// Every colour in the app is one of these, nothing is mixed or shaded
 private val Sand = Color(0xFFD7C6B4) // warm beige, buttons, the top bar and picked chips
 private val Taupe = Color(0xFFB5AFA6) // grey brown, borders and the second accent
 private val Mist = Color(0xFFECE7E4) // pale warm grey, cards and bars in light mode, text in dark mode
 private val White = Color(0xFFF8F8F8) // off white, the background in light mode
 private val Ink = Color(0xFF262626) // near black, text in light mode and the background in dark mode
+// Error text only, so a problem stands out from the text around it. Both pass 4.5:1 contrast on their background
+private val ErrorRed = Color(0xFFB3261E) // deep red, on the off white background in light mode
+private val ErrorPink = Color(0xFFF2B8B5) // soft red, on the ink background in dark mode
 
 // Light mode: off white background, mist cards and bars, sand buttons, ink text on everything
 private val LightColors = lightColorScheme(
@@ -42,7 +46,7 @@ private val LightColors = lightColorScheme(
     surfaceTint = Color.Transparent,
     inverseSurface = Ink,
     inverseOnSurface = White,
-    error = Ink, // no red in this palette, so errors are plain ink text
+    error = ErrorRed, // error messages and Cancelled
     onError = White,
     errorContainer = Sand,
     onErrorContainer = Ink,
@@ -83,7 +87,7 @@ private val DarkColors = darkColorScheme(
     surfaceTint = Color.Transparent,
     inverseSurface = White,
     inverseOnSurface = Ink,
-    error = Mist, // no red in this palette, so errors are plain light text
+    error = ErrorPink, // lighter red so it reads on the dark background
     onError = Ink,
     errorContainer = Sand,
     onErrorContainer = Ink,

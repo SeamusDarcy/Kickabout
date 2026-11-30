@@ -98,8 +98,8 @@ Settings shows who is signed in at the top, then the theme (System, Light or Dar
 ### 2.6 Common choices, dark mode, accessibility and languages
 
 - Consistency: every list uses the same card, with the facts on the left and its buttons on the right. The main buttons are the same width on every screen and sit along the bottom, within thumb reach. Every list and Venue Detail has its own loading and empty state, see 3.4.
-- Dark mode: light and dark colour sets built from one five colour palette. The app follows the phone by default, and Settings can force Light or Dark. The map switches to Google's dark style with the app, and in dark mode cards and sheets get a thin border, because they are the same colour as the background behind them.
-- Accessibility: icons, map markers, the bottom bar tabs and the plus and minus buttons have content descriptions for TalkBack. Text uses Material's type scale, so it grows with the phone's font size setting, and buttons and checkboxes keep Material's 48dp touch targets. A sport's whole row in the filter sheet is tappable, not only the box. View all is a text version of the map for screen reader users. Errors are always written out as words, so nothing relies on colour alone.
+- Dark mode: light and dark colour sets built from one five colour palette, plus one red for errors in each mode, darker on the light background and lighter on the dark one so both stay readable. The app follows the phone by default, and Settings can force Light or Dark. The map switches to Google's dark style with the app, and in dark mode cards and sheets get a thin border, because they are the same colour as the background behind them.
+- Accessibility: icons, map markers, the bottom bar tabs and the plus and minus buttons have content descriptions for TalkBack. Text uses Material's type scale, so it grows with the phone's font size setting, and buttons and checkboxes keep Material's 48dp touch targets. A sport's whole row in the filter sheet is tappable, not only the box. View all is a text version of the map for screen reader users. Errors are written out as words and shown in red, so they stand out without relying on colour alone.
 - Languages: all text is in strings.xml, English by default and Irish in values-ga. Sport names are stored in English and only translated for display, so filters and bookings still match between phones in different languages. In the language picker, English and Gaeilge are each written in their own language, so a user can find theirs even if the app is in the wrong one.
 
 ![Dark mode screenshot](images/dark-mode-screenshot.png)
@@ -1233,7 +1233,7 @@ The colours for light and dark mode.
 
 | Function | What it does | Data structures |
 |---|---|---|
-| AppTheme() | Gives every screen the light or dark colour set, both built from the same five colours, and paints the background so screens with no Scaffold still get the right text colour. Follows the phone unless told otherwise. | Boolean, ColorScheme |
+| AppTheme() | Gives every screen the light or dark colour set, both built from the same five colours plus a red for errors, and paints the background so screens with no Scaffold still get the right text colour. Follows the phone unless told otherwise. | Boolean, ColorScheme |
 
 ### 4.94 booking.kt
 
