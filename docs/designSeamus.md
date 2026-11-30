@@ -1057,3 +1057,289 @@ Reads the accelerometer while a screen is open and calls a function once per sha
 | Function | What it does | Data structures |
 |---|---|---|
 | ShakeEffect() | Composable that draws nothing. When it appears it registers a listener on the accelerometer, and the listener passes each reading to ShakeDetector. On a shake it calls the newest onShake, kept fresh with rememberUpdatedState. When the screen goes away onDispose unregisters the listener, so the sensor is never left running. A phone with no accelerometer registers nothing. | () -> Unit, FloatArray, Long |
+
+### 4.75 MainActivity.kt
+
+The one activity. It reads the saved theme choice and wraps the whole app in AppTheme with light or dark colours.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| onCreate() | Collects the theme choice from ThemeSettings, turns System, Light or Dark into a dark or light flag (System asks the phone), and shows AppNavigation inside AppTheme. The app recolours as soon as the choice changes. | StateFlow<ThemeMode>, Boolean |
+
+### 4.76 AppNavigation.kt
+
+The outer navigation, between Sign In, Sign Up and the main screen with the tabs.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| AppNavigation() | Starts on the main screen if Firebase still has a signed in user and on Sign In otherwise, worked out once with remember. Holds the three routes, and pops Sign In and Sign Up off the back stack once signed in, and the main screen once logged out, so Back never returns to them. | NavController, String routes |
+| Routes (object) | The three route names, register, login and menu, kept in one place so they are never mistyped. | String constants |
+
+### 4.77 TabNavigation.kt
+
+How a tab is opened from the bottom bar.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| navigateToTab() | Extension on NavController. Goes back to the start tab saving the state of the tab being left, opens the new one restoring its saved state, and never stacks a second copy of the same tab. So each tab keeps its scroll position and tapping a tab twice does nothing. | NavController, String route |
+
+### 4.78 MainMenuScreen.kt
+
+The main screen once signed in: the top bar, the bottom bar and the tab navigation between them.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| MainMenuScreen() | Asks for the notification permission once, picks the top bar title from the current route, and draws the Settings cog and the three bottom tabs. The Map tab stays lit on View all and Venue Detail. The inner NavHost holds the Map, View all, Venue Detail, Open Games, My Bookings and Settings routes, and reads the venueId, the Quick Book date, hour and sport, and View all's focusSearch flag back out of the route. | NavController, NavBackStackEntry, String, Int, Boolean |
+| TabRoutes (object) | The route names for the tabs and screens inside the main screen. VENUE_DETAIL has the venueId in the path and the Quick Book extras as optional arguments after the ?, and VENUE_LIST has the optional focusSearch. | String constants |
+| TabRoutes.venueList() | Builds the View all route with focusSearch true or false. | Boolean, String |
+| TabRoutes.venueDetail() | Builds the Venue Detail route for one venue, leaving the Quick Book extras out so they take their defaults. | String |
+| TabRoutes.quickBook() | Builds the Venue Detail route with the date, hour and sport filled in, for the Quick Book button and the shake. | String, Int |
+
+### 4.79 LoginScreen.kt
+
+The Sign In screen, with the Forgot password link.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| LoginScreen() | Holds the typed email and password, and shows the email error, any Firebase error above the button, a spinner while loading and the reset link message. Log in calls signIn and goes to the main screen once the result is Success. Forgot password calls sendPasswordReset with the typed email, whose answer is read from resetResult so it never counts as a sign in. All messages are cleared when the screen closes. | String, StateFlow<AuthResult?>, AuthFieldErrors |
+
+### 4.80 RegisterScreen.kt
+
+The Sign Up screen.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| RegisterScreen() | Holds the four typed fields and shows each local error under its own field. Email in use and username taken also show under their field, and no network or an unknown error show above the button. Register is turned off while loading so it cannot be pressed twice, and Success goes to the main screen. | String, StateFlow<AuthResult?>, AuthFieldErrors |
+
+### 4.81 MapScreen.kt
+
+The Map tab: the Google map with a marker per venue, the search bar, filters, Quick Book and the bottom button.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| MapScreen() | Collects the filtered venues, filters, search text and Quick Book suggestion from VenueListViewModel. Asks for location, hands the first position to the ViewModel and centres the camera on it once, starting from Dublin. Draws the markers, the loading and empty states, the search bar that opens View all, the filter sheet, and one bottom button that says Open venue while a marker is selected and View all otherwise. The Quick Book button and ShakeEffect share one lambda that opens Venue Detail with the suggestion or the nothing to suggest popup. The map uses Google's dark style when the app's background is dark. | List<VenueWithDistance>?, QuickBookSuggestion?, Set<String>, CameraPositionState, String? |
+
+### 4.82 VenueListScreen.kt
+
+View all, the text version of the map.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| VenueListScreen() | Shows the same filtered venues as the map as cards in a LazyColumn keyed by venue ID, under a bar with the filter button, a search box that filters as the user types, and Back to map. When opened from the map's search bar it puts the cursor in the search box once, remembered so coming back from a venue does not open the keyboard again. Uses the same filter sheet and loading and empty states as the map. | List<VenueWithDistance>?, String, FocusRequester |
+
+### 4.83 VenueDetailScreen.kt
+
+The one booking screen, for a normal venue tap and for Quick Book.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| VenueDetailScreen() | Loads the venue once, through startQuickBook if Quick Book sent a date, hour and sport and loadVenue otherwise. Shows Venue not found or a spinner until the venue is ready. Then shows the venue card, time chips with taken hours greyed out, the rain line, sport chips, the open game switch and spots stepper, with the result, the booking summary and the Back to map and Book buttons pinned at the bottom. Book stays off until a time and a sport are picked. Any change clears the last result. | Venue?, List<Slot>, Int?, String?, Boolean, BookingResult? |
+
+### 4.84 OpenGamesScreen.kt
+
+The Open Games tab.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| OpenGamesScreen() | Shows the joinable games from OpenGamesViewModel as cards, with a spinner while loading and No open games to join when empty. Join calls joinGame. A failed join shows its message above the list. A successful join shows nothing, the game leaves the list and appears in My Bookings. | List<OpenGameWithDistance>?, BookingResult? |
+
+### 4.85 MyBookingsScreen.kt
+
+The My Bookings tab, with Upcoming and Past.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| MyBookingsScreen() | Switches between the Upcoming and Past lists with two tabs, and shows Edit and Cancel only on Upcoming cards the ViewModel allows. Keeps only the ID of the booking being edited or cancelled, in rememberSaveable, so a rotation keeps the sheet or popup open, and forgets an ID that has left the list. Cancel opens a confirm popup with a stronger warning for an open game. A failed cancel shows an error above the list. | List<BookingWithVenueName>?, Int, String? |
+
+### 4.86 EditBookingSheet.kt
+
+The sheet that slides up from My Bookings to change a booking.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| EditBookingSheet() | Fills the form with the booking through startEditing, then shows the date, the time chips and, for a private game, the open game switch and spots. An open game shows that it stays open. Save changes stays off until a time is picked and something differs from the booking, then calls changeBooking. Success closes the sheet, an error shows under the button, and the result is cleared when the sheet closes. | Booking, List<Slot>, Int?, Boolean, BookingResult? |
+
+### 4.87 SettingsScreen.kt
+
+The Settings screen.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| SettingsScreen() | Shows who is signed in, the theme chips (System, Light, Dark), the language picker and Log out at the bottom. Picking a theme saves it at once. Log out signs out of Firebase and then goes back to Sign In. | ThemeMode, String? |
+
+### 4.88 bars.kt
+
+The top bar, the bottom bar and the tabs inside a page.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| AppTopBar() | The bar along the top of the main screen, with the page title in the middle, the app name on the left and any buttons on the right, and a line in the primary colour along its bottom edge. | String, composable slots |
+| AppNameText() | The small Kickabout text on the left of the top bar. | String |
+| AppTabs() | Tabs along the top of a page, like Upcoming and Past. Takes the titles and the open tab's position and hands back the tapped one. | List<String>, Int |
+| AppBottomBar() | The bottom navigation bar with a line along its top edge, holding the AppNavBarItems. | composable slot |
+| AppNavBarItem() | One bottom bar tab. Its label is also the icon's content description for TalkBack. | String, ImageVector, Boolean |
+
+### 4.89 buttons.kt
+
+The buttons used across the app, so they all look the same.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| AppButton() | The main filled button. | String, () -> Unit, Boolean |
+| AppTextButton() | A text only button, like Forgot password. | String, () -> Unit |
+| AppIconButton() | A button that is only an icon, with a description for TalkBack. Filled gives it the primary colour behind it. | ImageVector, String, Boolean |
+| actionButtonWidth() | The width of the main buttons, the screen width minus 240dp but never under 160dp, so they are the same size on every screen. | Dp |
+| BottomActionButton() | The main button floating at the bottom of the map. When its text changes the old button drops away and the new one rises in its place. | String |
+| FilterButton() | The filter icon button, filled while a filter is on. | Boolean |
+| ActionButton() (Row) | A main button in a row, like Back to map and Book. It can shrink to its share of the row if two do not fit, for example in landscape. | String, Boolean |
+| ActionButton() (Column) | A main button centred in a column, like Log in and Register. | String, Boolean |
+
+### 4.90 cards.kt
+
+The card, page title and small layout pieces shared by several screens.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| AppCard() | The card used everywhere. Highlighted gives it the primaryContainer colour, as on the summary once booked. In dark mode it gets a thin border, because the card is the same colour as the background. | Boolean, composable slot |
+| PageTitle() | Centred page heading, like the venue name. | String |
+| friendlyDate() | Turns a stored date into Today, Tomorrow, or the date as 03/12/2026 for any other day. | String |
+| InfoRow() (text) | One line of a two column card, the left text on the left and the right text lined up on the right. Each side gets half the width, so rows line up. | String |
+| InfoRow() (slot) | The same, but the right side can be any composable, like the editable date. | String, composable slot |
+| EditableText() | Underlined text with a pencil in the primary colour, tappable as a button with a description for TalkBack, like the date on Venue Detail. | String, () -> Unit |
+
+### 4.91 dialogs.kt
+
+The popups and bottom sheets.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| ConfirmDialog() | A yes or no popup for things that cannot be undone, like cancelling a booking. Pressing outside or Back counts as no. | String, () -> Unit |
+| InfoDialog() | A popup with one OK button, like Quick Book having nothing to suggest. | String, () -> Unit |
+| AppSheet() | The sliding panel under every bottom sheet. In dark mode it draws a thin border inside a transparent Material sheet, because Material's sheet cannot take a border itself. | composable slot |
+| AppBottomSheet() | A sheet whose content scrolls and is spaced like Venue Detail, used for Edit booking. | composable slot |
+
+### 4.92 states.kt
+
+Loading and empty states.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| LoadingScreen() | A spinner in the middle of the whole screen, for a page with nothing to show until it loads. | None |
+| LoadingOrEmpty() | Drawn over a list or the map. A spinner while the list is null, the empty message when it is empty, and nothing once there are items. | List<*>?, String |
+
+### 4.93 theme.kt
+
+The colours for light and dark mode.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| AppTheme() | Gives every screen the light or dark colour set, both built from the same five colours, and paints the background so screens with no Scaffold still get the right text colour. Follows the phone unless told otherwise. | Boolean, ColorScheme |
+
+### 4.94 booking.kt
+
+The pieces of the booking form on Venue Detail and the Edit booking sheet.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| PinnedButtonsScreen() | A page whose content scrolls while a row of buttons, with anything above them, stays pinned at the bottom. It scrolls, so long pages fit in landscape. | composable slots |
+| SectionTitle() | A small heading above a group of controls, like Select a time. | String |
+| VenueInfo() | The venue card under the name: address, sports and indoor or outdoor on the left, opening hours, distance and the tappable date on the right. Distance is left blank when the position is unknown. | Venue, Double?, String |
+| BookingSummary() | What the user is about to book, pinned above the buttons: private or open with the spots, the time, the sport, the date and the address. Once booked it is highlighted and says Booked. | Venue, String, Int?, String?, Boolean, Int |
+| ChipPicker() | A row of chips that wraps onto the next line, where one can be picked. Generic, so it is used for hours, sports, the theme and the language. isEnabled greys out a chip, like a taken hour. | List<T>, T? |
+| SwitchRow() | Text on the left and a switch on the right, like Open game. | String, Boolean |
+| NumberStepper() | Minus, the number and plus, with descriptions for TalkBack, for the open game spots. | Int, String |
+| FutureDatePickerDialog() | The date picker popup with past days greyed out, handing back the picked day as year first text. | SelectableDates, Long, String |
+| BookingResultText() | The message for a failed booking, join, change or cancel, or nothing while there is no result or on success. | BookingResult? |
+
+### 4.95 bookings.kt
+
+The booking cards on My Bookings.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| BookingCardList() | A LazyColumn of booking cards keyed by booking ID. canEdit and canCancel decide which cards get those buttons. | List<BookingWithVenueName>?, (Booking) -> Boolean |
+| BookingCard() | One booking: the venue, when, the sport, private or open with the players, and its status, with Edit and Cancel stacked on the right when they are allowed. | BookingWithVenueName, (() -> Unit)? |
+| BookingStatusText() | Shows Cancelled in the error colour or Completed, and nothing for a confirmed booking. Moved never reaches a card. | BookingStatus |
+
+### 4.96 games.kt
+
+The cards on Open Games.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| OpenGameCardList() | A LazyColumn of open game cards keyed by booking ID. | List<OpenGameWithDistance>? |
+| OpenGameCard() | One game: the venue and distance, when, the sport and how many spots are filled, with a Join button on the right. | OpenGameWithDistance |
+
+### 4.97 venues.kt
+
+The cards on View all.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| VenueCard() | One venue: the name, the address and distance, and its sports, with an Open venue button on the right. | VenueWithDistance |
+
+### 4.98 map.kt
+
+The venue markers on the map.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| venueAddressWithDistance() | The address with the distance after it, or only the address when the distance is unknown. Used on the marker and the View all card so both say the same. | VenueWithDistance, String |
+| VenueMarkers() | One marker per venue, keyed by venue ID, with the name as its title and content description and the address and distance as its snippet. Tapping one hands its ID back. | List<VenueWithDistance>?, LatLng |
+
+### 4.99 fields.kt
+
+The text fields, the search bar and the filter sheet.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| PasswordField() | A single line field that hides what is typed. The label defaults to Password, Confirm password passes its own. | String |
+| EmailField() | The email field. | String |
+| UsernameField() | The username field. | String |
+| SearchField() | The search box on View all, thinner than a normal field, with a clear button once something is typed. The keyboard's search key closes the keyboard, because the list already updates while typing. | String, FocusRequester |
+| SearchButton() | Looks like the search box but cannot be typed in. Used on the map, where tapping it opens View all. | String |
+| CompactNumberField() | A small number box with a suffix, for the km box in the filter sheet. | String |
+| VenueSearchBar() | The bar along the top of the map and View all: the filter button, the search and an optional button on the right. | Boolean, composable slots |
+| FieldError() | Error text under a field, only drawn when show is true. | Boolean, String |
+| FieldsColumn() | The centred column the Sign In and Sign Up fields sit in. | composable slot |
+| FilterField() | The filter sheet: a checkbox per sport, three to a row, and the distance filter. | List<String>, Set<String>, Int |
+| SportCheckbox() | One sport's checkbox, with the whole row tappable. | String, Boolean |
+| DistanceFilter() | The distance slider with arrows and a km box. A typed number is kept between 1 and 25 and saved when the box loses focus, and 25 means any distance. It is greyed out with a note when there is no location. | Int, String, Boolean |
+
+### 4.100 sports.kt
+
+Sport names for display.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| sportLabel() | Turns a stored English sport name into the text for the phone's language. An unknown name shows as it is. | String |
+| sportListLabel() | Translates each sport in a list and joins them with commas. | List<String>, String |
+
+### 4.101 location.kt
+
+The location permission and the user's position.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| hasLocationPermission() | True if fine or coarse location is already allowed. | Context, Boolean |
+| rememberLocationPermission() | Asks for location once when the screen first opens and returns whether it is allowed. A remembered flag that survives rotation stops it asking again. Either fine or coarse is enough. | Boolean, Array<String> |
+| UserLocationEffect() | Once permission is granted, reads the phone's current position once and hands it on. A null position, when the phone has no fix yet, is ignored. | LatLng |
+
+### 4.102 language.kt
+
+The language choice in Settings.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| AppLanguage (enum) | System, English and Irish, each with the language tag Android uses. An empty tag means follow the phone. | String |
+| LanguagePicker() | Shows the language chips on Android 13 and later, and nothing on older phones, where the phone's own language still works. | None |
+| LanguagePickerApi33() | Reads and saves the choice through Android's LocaleManager, which remembers it for the app, so no ViewModel is needed. Android then reloads the screen in the new language. English and Gaeilge are written in their own language. | LocaleManager, LocaleList |
+
+### 4.103 settings.kt
+
+Pieces of the Settings screen.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| ProfileHeader() | A small Signed in as label with the username under it, or nothing while the username is loading. | String? |
+| SettingsDivider() | A thin line between two sections of Settings. | None |
