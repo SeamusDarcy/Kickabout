@@ -1314,3 +1314,32 @@ Sport names for display.
 |---|---|---|
 | sportLabel() | Turns a stored English sport name into the text for the phone's language. An unknown name shows as it is. | String |
 | sportListLabel() | Translates each sport in a list and joins them with commas. | List<String>, String |
+
+### 4.101 location.kt
+
+The location permission and the user's position.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| hasLocationPermission() | True if fine or coarse location is already allowed. | Context, Boolean |
+| rememberLocationPermission() | Asks for location once when the screen first opens and returns whether it is allowed. A remembered flag that survives rotation stops it asking again. Either fine or coarse is enough. | Boolean, Array<String> |
+| UserLocationEffect() | Once permission is granted, reads the phone's current position once and hands it on. A null position, when the phone has no fix yet, is ignored. | LatLng |
+
+### 4.102 language.kt
+
+The language choice in Settings.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| AppLanguage (enum) | System, English and Irish, each with the language tag Android uses. An empty tag means follow the phone. | String |
+| LanguagePicker() | Shows the language chips on Android 13 and later, and nothing on older phones, where the phone's own language still works. | None |
+| LanguagePickerApi33() | Reads and saves the choice through Android's LocaleManager, which remembers it for the app, so no ViewModel is needed. Android then reloads the screen in the new language. English and Gaeilge are written in their own language. | LocaleManager, LocaleList |
+
+### 4.103 settings.kt
+
+Pieces of the Settings screen.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| ProfileHeader() | A small Signed in as label with the username under it, or nothing while the username is loading. | String? |
+| SettingsDivider() | A thin line between two sections of Settings. | None |
