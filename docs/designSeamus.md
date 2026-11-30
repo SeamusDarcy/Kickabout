@@ -107,7 +107,7 @@ _One paragraph: My Bookings is back with cancel and change booking, see 3.6. Wha
 
 _The four part model from the brief: Input, Processing, Storage, Output. Earns marks for Integration and Technical Understanding (10%) and Robustness (25%)._
 
-_One sentence: how a booking flows through all four stages._
+A booking passes through all four: the user picks a date, hour and sport on Venue Detail (input), the slot and clash rules check it (processing), a Firestore transaction saves it and the booking listener copies it into Room (storage), and the slot greys out on every phone, with a notification to the host when someone joins an open game (output).
 
 ### 3.1 Input
 
