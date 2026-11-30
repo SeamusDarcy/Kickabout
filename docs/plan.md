@@ -10,12 +10,12 @@
 - [Done] Open Games leaves out the games the signed in user hosts or has joined
 - [Done] My Bookings and change booking backend: My Bookings reads Room, cancel, move a booking, make a private game open (device checks to do)
 - [Done] Quick Book suggestion (last booking a week on, or the nearest free slot), one Quick Book button by the map search bar opens the booking form filled in (phone tests to do)
-- [In progress] Weather: Open-Meteo rain line at the picked hour (no key), the rain decision and the quiet failure path (backend done, Jonah's rain line text and phone test to do)
+- [In progress] Weather: Open-Meteo rain line at the picked hour (no key), the rain decision and the quiet failure path (backend and the rain line on Venue Detail done, phone test to do)
 - [Done] firestore.rules
 - [Cut] Play habits calculation
 - [Not started] Performance measures for Room and Firestore
-- [Done] Username for the Settings screen, read from the user's document
-- [Not started] A flag so the venue screen can tell an unknown venue from one that is still loading
+- [Done] Username for the Settings screen, read from the user's document and shown at the top of Settings
+- [Done] A flag so the venue screen can tell an unknown venue from one that is still loading
 - [Done] Tidy the theme settings files into the backend style
 ## Jonah
 
