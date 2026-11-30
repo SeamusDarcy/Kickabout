@@ -179,11 +179,11 @@ The rain line on Venue Detail is the one output that comes from the weather call
 
 | Question | Weather API | Firestore | Maps |
 |---|---|---|---|
-| What data? | Open-Meteo hourly rain probability for one date at the venue coordinates | _Shared users, venues, bookings_ | _Map tiles, markers_ |
-| Why needed? | Rain warning at the picked hour before booking an outdoor venue | _Sharing between users_ | _Showing venues nearby_ |
-| If unavailable? | No rain line is shown and booking still works | _App opens from Room cache_ | _List view still works_ |
-| Errors handled? | A failed call, a timeout after 5 seconds, a non 200 answer (including a date past the forecast range) or an answer that is not the expected shape all give null, which is logged to Logcat and shows nothing | A booking with no network returns NoNetwork, any other error returns UnknownError, and nothing is saved to Room in either case | _One line_ |
-| Key security | Open-Meteo needs no key, so there is nothing to protect | _Firestore rules and auth_ | _One line_ |
+| What data? | Open-Meteo hourly rain probability for one date at the venue coordinates | Users, usernames and every booking | Google map tiles, with one marker per venue drawn by the app |
+| Why needed? | Rain warning at the picked hour before booking an outdoor venue | So a booking or a join on one phone shows on every other phone | To see at a glance which venues are near the user |
+| If unavailable? | No rain line is shown and booking still works | The app opens from Room's cached copy. Booking, joining, changing and cancelling fail with the no network message | View all lists the same venues as text, so a venue can still be found and booked |
+| Errors handled? | A failed call, a timeout after 5 seconds, a non 200 answer (including a date past the forecast range) or an answer that is not the expected shape all give null, which is logged to Logcat and shows nothing | A booking with no network returns NoNetwork, any other error returns UnknownError, and nothing is saved to Room in either case | The app does not handle map errors itself. View all is the fallback |
+| Key security | Open-Meteo needs no key, so there is nothing to protect | The project key is in google-services.json, which is git ignored. What a user can read and write is set by Firebase Auth and firestore.rules, see 3.3 | MAPS_API_KEY is in local.properties, which is git ignored, and reaches the manifest at build time through manifestPlaceholders. It can still be read from the APK, so it should be restricted to the app's package name and SHA-1 in the Google Cloud console |
 
 ### 3.6 Limitations and changes from the plan
 
