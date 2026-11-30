@@ -1,6 +1,5 @@
 package com.group24_msd_project.components
 
-import android.view.View
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
@@ -137,23 +136,4 @@ fun ColumnScope.ActionButton(text: String, onClick: () -> Unit, enabled: Boolean
             .width(actionButtonWidth()),
         enabled = enabled
     )
-}
-
-// Fade out, then hide
-fun hideButton(button: View) {
-    button.animate()
-        .alpha(0f)
-        .setDuration(300)
-        .withEndAction { button.visibility = View.GONE }
-        .start()
-}
-
-// Show, then fade in
-fun showButton(button: View) {
-    button.alpha = 0f
-    button.visibility = View.VISIBLE
-    button.animate()
-        .alpha(1f)
-        .setDuration(300)
-        .start()
 }
