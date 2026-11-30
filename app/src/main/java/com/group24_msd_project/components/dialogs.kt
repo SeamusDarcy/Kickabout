@@ -42,7 +42,7 @@ fun ConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        // same purple border as the booking cards, drawn with the dialog's own rounded shape so it follows the corners
+        // a border in the primary colour, drawn with the dialog's own rounded shape so it follows the corners
         modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.primary, AlertDialogDefaults.shape),
         // fillMaxWidth so the title has the whole width to centre in
         title = { Text(title, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },

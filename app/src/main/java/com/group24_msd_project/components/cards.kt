@@ -29,7 +29,7 @@ import com.group24_msd_project.util.DateTimeHelper
 
 // The card used across the app, like the booking cards on My Bookings and the cards on the venue screen.
 // Kept as its own component so every card can be restyled in one place.
-// highlighted gives it a purple tint, like the booking summary once the booking is made
+// highlighted gives it the sand primaryContainer colour, like the booking summary once the booking is made
 @Composable
 fun AppCard(
     modifier: Modifier = Modifier,
@@ -101,7 +101,7 @@ fun InfoRow(left: String, right: @Composable () -> Unit) {
 }
 
 // Underlined text with a small pencil before it, the whole thing can be tapped to change it, like the date on the venue screen.
-// It's purple so it stands out from the plain text around it. The description is read out by TalkBack
+// It's in the primary colour so it stands out from the plain text around it. The description is read out by TalkBack
 @Composable
 fun EditableText(text: String, description: String, onClick: () -> Unit) {
     Row(

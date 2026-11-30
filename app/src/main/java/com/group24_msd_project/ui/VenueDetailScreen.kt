@@ -161,7 +161,7 @@ fun VenueDetailScreen(
         }
 
         // Open game switch, and the number of players only while it's on
-        // these clear the result too, so the purple Booked card goes back to normal once the user starts a new booking
+        // these clear the result too, so the highlighted Booked card goes back to normal once the user starts a new booking
         SwitchRow(stringResource(R.string.booking_open_game), openGame) {
             viewModel.setOpenGame(it)
             bookingViewModel.clearResult()

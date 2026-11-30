@@ -115,7 +115,7 @@ fun SearchField(
     focusRequester: FocusRequester = remember { FocusRequester() }
 ) {
     val focusManager = LocalFocusManager.current
-    // lets the outline know when the box is focused so it can turn purple
+    // lets the outline know when the box is focused so it can change to the primary colour
     val interactionSource = remember { MutableInteractionSource() }
     val colors = searchColors()
     BasicTextField(
@@ -262,7 +262,7 @@ fun VenueSearchBar(
     }
 }
 
-// Red text under a field, only drawn when show is true
+// Error text under a field, in the theme's error colour, only drawn when show is true
 @Composable
 fun FieldError(show: Boolean, text: String, modifier: Modifier = Modifier) {
     if (show) {
