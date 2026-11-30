@@ -27,7 +27,7 @@
 - [Done] Theme and dark mode, with System, Light and Dark in Settings
 - [Done] Accessibility: content descriptions, View all as a text version of the map
 - [Cut] NFC friend adding, the second sensor is the accelerometer shake (Seamus)
-- [In progress] Loading, empty and error composables done, landscape checks on a phone to do
+- [In progress] Loading, empty and error composables done, Sign In and Sign Up scroll in landscape, landscape checks on a phone to do
 - [Done] Stable keys in every LazyColumn (the app has no LazyRow)
 - [Cut] Play habits card layout
 - [Not started] Wireframes
