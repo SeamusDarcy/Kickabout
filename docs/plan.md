@@ -4,7 +4,7 @@
 
 - [Done] Room: entities, DAOs and the database, holding the offline cache of venues and bookings
 - [Done] Firestore: booking listener into Room, instant join with the transaction that stops overfilling
-- [Done] Auth: email and password sign up, sign in and sign out, username check, password reset (backend done, Jonah wires the Forgot password link)
+- [Done] Auth: email and password sign up, sign in and sign out, username check, password reset, with the Forgot password link on Login
 - [Done] Booking validation: no double booking, no clashing bookings for one user
 - [Done] Ranking for venues and open games
 - [Done] Open Games leaves out the games the signed in user hosts or has joined
