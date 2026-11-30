@@ -1301,7 +1301,7 @@ The text fields, the search bar and the filter sheet.
 | CompactNumberField() | A small number box with a suffix, for the km box in the filter sheet. | String |
 | VenueSearchBar() | The bar along the top of the map and View all: the filter button, the search and an optional button on the right. | Boolean, composable slots |
 | FieldError() | Error text under a field, only drawn when show is true. | Boolean, String |
-| FieldsColumn() | The centred column the Sign In and Sign Up fields sit in. | composable slot |
+| FieldsColumn() | The centred column the Sign In and Sign Up fields sit in. It scrolls, so the fields and the button can still be reached in landscape. | composable slot |
 | FilterField() | The filter sheet: a checkbox per sport, three to a row, and the distance filter. | List<String>, Set<String>, Int |
 | SportCheckbox() | One sport's checkbox, with the whole row tappable. | String, Boolean |
 | DistanceFilter() | The distance slider with arrows and a km box. A typed number is kept between 1 and 25 and saved when the box loses focus, and 25 means any distance. It is greyed out with a note when there is no location. | Int, String, Boolean |
