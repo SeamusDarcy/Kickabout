@@ -1134,3 +1134,35 @@ The one booking screen, for a normal venue tap and for Quick Book.
 | Function | What it does | Data structures |
 |---|---|---|
 | VenueDetailScreen() | Loads the venue once, through startQuickBook if Quick Book sent a date, hour and sport and loadVenue otherwise. Shows Venue not found or a spinner until the venue is ready. Then shows the venue card, time chips with taken hours greyed out, the rain line, sport chips, the open game switch and spots stepper, with the result, the booking summary and the Back to map and Book buttons pinned at the bottom. Book stays off until a time and a sport are picked. Any change clears the last result. | Venue?, List<Slot>, Int?, String?, Boolean, BookingResult? |
+
+### 4.84 OpenGamesScreen.kt
+
+The Open Games tab.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| OpenGamesScreen() | Shows the joinable games from OpenGamesViewModel as cards, with a spinner while loading and No open games to join when empty. Join calls joinGame. A failed join shows its message above the list. A successful join shows nothing, the game leaves the list and appears in My Bookings. | List<OpenGameWithDistance>?, BookingResult? |
+
+### 4.85 MyBookingsScreen.kt
+
+The My Bookings tab, with Upcoming and Past.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| MyBookingsScreen() | Switches between the Upcoming and Past lists with two tabs, and shows Edit and Cancel only on Upcoming cards the ViewModel allows. Keeps only the ID of the booking being edited or cancelled, in rememberSaveable, so a rotation keeps the sheet or popup open, and forgets an ID that has left the list. Cancel opens a confirm popup with a stronger warning for an open game. A failed cancel shows an error above the list. | List<BookingWithVenueName>?, Int, String? |
+
+### 4.86 EditBookingSheet.kt
+
+The sheet that slides up from My Bookings to change a booking.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| EditBookingSheet() | Fills the form with the booking through startEditing, then shows the date, the time chips and, for a private game, the open game switch and spots. An open game shows that it stays open. Save changes stays off until a time is picked and something differs from the booking, then calls changeBooking. Success closes the sheet, an error shows under the button, and the result is cleared when the sheet closes. | Booking, List<Slot>, Int?, Boolean, BookingResult? |
+
+### 4.87 SettingsScreen.kt
+
+The Settings screen.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| SettingsScreen() | Shows who is signed in, the theme chips (System, Light, Dark), the language picker and Log out at the bottom. Picking a theme saves it at once. Log out signs out of Firebase and then goes back to Sign In. | ThemeMode, String? |
