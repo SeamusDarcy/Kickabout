@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-// Data for the Open Bookings tab: the games a player can still join, nearest first.
+// Data for the Open Games tab: the games a player can still join, nearest first.
 class OpenGamesViewModel(application: Application) : AndroidViewModel(application) {
 
     private val bookingRepository = (application as PitchBookingApp).bookingRepository
