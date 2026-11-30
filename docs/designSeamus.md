@@ -1166,3 +1166,71 @@ The Settings screen.
 | Function | What it does | Data structures |
 |---|---|---|
 | SettingsScreen() | Shows who is signed in, the theme chips (System, Light, Dark), the language picker and Log out at the bottom. Picking a theme saves it at once. Log out signs out of Firebase and then goes back to Sign In. | ThemeMode, String? |
+
+### 4.88 bars.kt
+
+The top bar, the bottom bar and the tabs inside a page.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| AppTopBar() | The bar along the top of the main screen, with the page title in the middle, the app name on the left and any buttons on the right, and a line in the primary colour along its bottom edge. | String, composable slots |
+| AppNameText() | The small Kickabout text on the left of the top bar. | String |
+| AppTabs() | Tabs along the top of a page, like Upcoming and Past. Takes the titles and the open tab's position and hands back the tapped one. | List<String>, Int |
+| AppBottomBar() | The bottom navigation bar with a line along its top edge, holding the AppNavBarItems. | composable slot |
+| AppNavBarItem() | One bottom bar tab. Its label is also the icon's content description for TalkBack. | String, ImageVector, Boolean |
+
+### 4.89 buttons.kt
+
+The buttons used across the app, so they all look the same.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| AppButton() | The main filled button. | String, () -> Unit, Boolean |
+| AppTextButton() | A text only button, like Forgot password. | String, () -> Unit |
+| AppIconButton() | A button that is only an icon, with a description for TalkBack. Filled gives it the primary colour behind it. | ImageVector, String, Boolean |
+| actionButtonWidth() | The width of the main buttons, the screen width minus 240dp but never under 160dp, so they are the same size on every screen. | Dp |
+| BottomActionButton() | The main button floating at the bottom of the map. When its text changes the old button drops away and the new one rises in its place. | String |
+| FilterButton() | The filter icon button, filled while a filter is on. | Boolean |
+| ActionButton() (Row) | A main button in a row, like Back to map and Book. It can shrink to its share of the row if two do not fit, for example in landscape. | String, Boolean |
+| ActionButton() (Column) | A main button centred in a column, like Log in and Register. | String, Boolean |
+
+### 4.90 cards.kt
+
+The card, page title and small layout pieces shared by several screens.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| AppCard() | The card used everywhere. Highlighted gives it the primaryContainer colour, as on the summary once booked. In dark mode it gets a thin border, because the card is the same colour as the background. | Boolean, composable slot |
+| PageTitle() | Centred page heading, like the venue name. | String |
+| friendlyDate() | Turns a stored date into Today, Tomorrow, or the date as 03/12/2026 for any other day. | String |
+| InfoRow() (text) | One line of a two column card, the left text on the left and the right text lined up on the right. Each side gets half the width, so rows line up. | String |
+| InfoRow() (slot) | The same, but the right side can be any composable, like the editable date. | String, composable slot |
+| EditableText() | Underlined text with a pencil in the primary colour, tappable as a button with a description for TalkBack, like the date on Venue Detail. | String, () -> Unit |
+
+### 4.91 dialogs.kt
+
+The popups and bottom sheets.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| ConfirmDialog() | A yes or no popup for things that cannot be undone, like cancelling a booking. Pressing outside or Back counts as no. | String, () -> Unit |
+| InfoDialog() | A popup with one OK button, like Quick Book having nothing to suggest. | String, () -> Unit |
+| AppSheet() | The sliding panel under every bottom sheet. In dark mode it draws a thin border inside a transparent Material sheet, because Material's sheet cannot take a border itself. | composable slot |
+| AppBottomSheet() | A sheet whose content scrolls and is spaced like Venue Detail, used for Edit booking. | composable slot |
+
+### 4.92 states.kt
+
+Loading and empty states.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| LoadingScreen() | A spinner in the middle of the whole screen, for a page with nothing to show until it loads. | None |
+| LoadingOrEmpty() | Drawn over a list or the map. A spinner while the list is null, the empty message when it is empty, and nothing once there are items. | List<*>?, String |
+
+### 4.93 theme.kt
+
+The colours for light and dark mode.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| AppTheme() | Gives every screen the light or dark colour set, both built from the same five colours, and paints the background so screens with no Scaffold still get the right text colour. Follows the phone unless told otherwise. | Boolean, ColorScheme |
