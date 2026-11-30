@@ -1234,3 +1234,83 @@ The colours for light and dark mode.
 | Function | What it does | Data structures |
 |---|---|---|
 | AppTheme() | Gives every screen the light or dark colour set, both built from the same five colours, and paints the background so screens with no Scaffold still get the right text colour. Follows the phone unless told otherwise. | Boolean, ColorScheme |
+
+### 4.94 booking.kt
+
+The pieces of the booking form on Venue Detail and the Edit booking sheet.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| PinnedButtonsScreen() | A page whose content scrolls while a row of buttons, with anything above them, stays pinned at the bottom. It scrolls, so long pages fit in landscape. | composable slots |
+| SectionTitle() | A small heading above a group of controls, like Select a time. | String |
+| VenueInfo() | The venue card under the name: address, sports and indoor or outdoor on the left, opening hours, distance and the tappable date on the right. Distance is left blank when the position is unknown. | Venue, Double?, String |
+| BookingSummary() | What the user is about to book, pinned above the buttons: private or open with the spots, the time, the sport, the date and the address. Once booked it is highlighted and says Booked. | Venue, String, Int?, String?, Boolean, Int |
+| ChipPicker() | A row of chips that wraps onto the next line, where one can be picked. Generic, so it is used for hours, sports, the theme and the language. isEnabled greys out a chip, like a taken hour. | List<T>, T? |
+| SwitchRow() | Text on the left and a switch on the right, like Open game. | String, Boolean |
+| NumberStepper() | Minus, the number and plus, with descriptions for TalkBack, for the open game spots. | Int, String |
+| FutureDatePickerDialog() | The date picker popup with past days greyed out, handing back the picked day as year first text. | SelectableDates, Long, String |
+| BookingResultText() | The message for a failed booking, join, change or cancel, or nothing while there is no result or on success. | BookingResult? |
+
+### 4.95 bookings.kt
+
+The booking cards on My Bookings.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| BookingCardList() | A LazyColumn of booking cards keyed by booking ID. canEdit and canCancel decide which cards get those buttons. | List<BookingWithVenueName>?, (Booking) -> Boolean |
+| BookingCard() | One booking: the venue, when, the sport, private or open with the players, and its status, with Edit and Cancel stacked on the right when they are allowed. | BookingWithVenueName, (() -> Unit)? |
+| BookingStatusText() | Shows Cancelled in the error colour or Completed, and nothing for a confirmed booking. Moved never reaches a card. | BookingStatus |
+
+### 4.96 games.kt
+
+The cards on Open Games.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| OpenGameCardList() | A LazyColumn of open game cards keyed by booking ID. | List<OpenGameWithDistance>? |
+| OpenGameCard() | One game: the venue and distance, when, the sport and how many spots are filled, with a Join button on the right. | OpenGameWithDistance |
+
+### 4.97 venues.kt
+
+The cards on View all.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| VenueCard() | One venue: the name, the address and distance, and its sports, with an Open venue button on the right. | VenueWithDistance |
+
+### 4.98 map.kt
+
+The venue markers on the map.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| venueAddressWithDistance() | The address with the distance after it, or only the address when the distance is unknown. Used on the marker and the View all card so both say the same. | VenueWithDistance, String |
+| VenueMarkers() | One marker per venue, keyed by venue ID, with the name as its title and content description and the address and distance as its snippet. Tapping one hands its ID back. | List<VenueWithDistance>?, LatLng |
+
+### 4.99 fields.kt
+
+The text fields, the search bar and the filter sheet.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| PasswordField() | A single line field that hides what is typed. The label defaults to Password, Confirm password passes its own. | String |
+| EmailField() | The email field. | String |
+| UsernameField() | The username field. | String |
+| SearchField() | The search box on View all, thinner than a normal field, with a clear button once something is typed. The keyboard's search key closes the keyboard, because the list already updates while typing. | String, FocusRequester |
+| SearchButton() | Looks like the search box but cannot be typed in. Used on the map, where tapping it opens View all. | String |
+| CompactNumberField() | A small number box with a suffix, for the km box in the filter sheet. | String |
+| VenueSearchBar() | The bar along the top of the map and View all: the filter button, the search and an optional button on the right. | Boolean, composable slots |
+| FieldError() | Error text under a field, only drawn when show is true. | Boolean, String |
+| FieldsColumn() | The centred column the Sign In and Sign Up fields sit in. | composable slot |
+| FilterField() | The filter sheet: a checkbox per sport, three to a row, and the distance filter. | List<String>, Set<String>, Int |
+| SportCheckbox() | One sport's checkbox, with the whole row tappable. | String, Boolean |
+| DistanceFilter() | The distance slider with arrows and a km box. A typed number is kept between 1 and 25 and saved when the box loses focus, and 25 means any distance. It is greyed out with a note when there is no location. | Int, String, Boolean |
+
+### 4.100 sports.kt
+
+Sport names for display.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| sportLabel() | Turns a stored English sport name into the text for the phone's language. An unknown name shows as it is. | String |
+| sportListLabel() | Translates each sport in a list and joins them with commas. | List<String>, String |
