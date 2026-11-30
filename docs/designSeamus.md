@@ -85,7 +85,7 @@ The Booking and Confirmation screens were merged into Venue Detail, so the booki
 
 Each open game card has a Join button, and tapping it joins at once with no host approval, so the user is in the game with one tap. A problem shows as one line above the list, in the same words as the venue screen, because both read the same booking result: the game is full, it changed or was cancelled since the list loaded, the user already has a booking at that hour, or there is no network. A successful join shows no message. The card simply leaves the list, since the list never shows a game the user is already in, and the game appears in My Bookings. The error line is above the list rather than on the card so it stays visible when the list is long.
 
-_One paragraph: why cards, why sorted nearest and soonest, why the same filters as the map. Why joining is one tap with no approval step._
+Open games are cards in a list, laid out like the My Bookings cards, because each game has several facts that are read together: the venue and its distance, the date and hour, the sport and how many spots are filled. They are sorted nearest first, then soonest, because a player looking for a game wants one they can get to. The list leaves out games the user hosts or has already joined, full games and games that have started, so everything on it can be joined. It does not use the map's filters, so a sport unticked on the map never hides a game. Joining is one tap with no approval step, because a host who opened a game has already said they want players, and an approval step would leave the player waiting without knowing if they can play.
 
 ### 2.5 My Bookings and Settings
 
