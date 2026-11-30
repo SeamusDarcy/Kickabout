@@ -44,7 +44,7 @@ _Why the UI is designed the way it is. Most of the Documentation mark (15%) and 
 
 ### 2.1 Navigation
 
-_Text flow: Map -> Venue Detail (venueId), where the booking is made. View all -> Venue Detail. Open Bookings -> Game Detail (bookingId). Booking and Confirmation are no longer separate screens, see 3.6._
+_Text flow: Map -> Venue Detail (venueId), where the booking is made. View all -> Venue Detail. Open Games has no detail screen, each game is joined from its card. Booking and Confirmation are no longer separate screens, see 3.6._
 
 The bottom navigation bar has three tabs, Map, Open Games and My Bookings, the three places people go most often, each one tap away. Settings is not a tab, it is a button in the top right, because it is used rarely and a fourth tab would take space from the daily screens. The Friends tab was removed on 24 November, see 3.6.
 
@@ -76,11 +76,10 @@ View all is a text version of the map, for users who would rather read a list th
 
 The Booking and Confirmation screens were merged into Venue Detail, so the booking area and the success message are described in 2.2. See 3.6 for why.
 
-### 2.4 Open Bookings and Game Detail
+### 2.4 Open Games
 
 ![Open Bookings wireframe](images/open-bookings-wireframe.png)
 ![Open Bookings screenshot](images/open-bookings-screenshot.png)
-![Game Detail screenshot](images/game-detail-screenshot.png)
 
 Each open game card has a Join button, and tapping it joins at once with no host approval, so the user is in the game with one tap. A problem shows as one line above the list, in the same words as the venue screen, because both read the same booking result: the game is full, it changed or was cancelled since the list loaded, the user already has a booking at that hour, or there is no network. A successful join shows no message. The card simply leaves the list, since the list never shows a game the user is already in, and the game appears in My Bookings. The error line is above the list rather than on the card so it stays visible when the list is long.
 
