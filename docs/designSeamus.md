@@ -135,7 +135,7 @@ A booking passes through all four: the user picks a date, hour and sport on Venu
 | Entity | Fields | Stored in |
 |---|---|---|
 | User | id (the Firebase Auth ID), username, preferredSports (list), preferredTimes (list of hours), indoorPreference (true, false or null for no preference). No email. The three preference fields are kept but unused, see 3.6 | Firestore only |
-| Venue | id, name, sports (list), indoor, latitude, longitude, address, openingHour, closingHour | Firestore (seeded), cached in Room |
+| Venue | id, name, sports (list), indoor, latitude, longitude, address, openingHour, closingHour | Room only, the same 13 venues seeded on every phone |
 | Booking | id, venueId, hostId, sport, date, slotHour, status, openGame, totalSpots, filledSpots, playerIds | Firestore, every booking cached in Room |
 | Username | document ID is the lower case username, field userId. Reserved in a transaction so two people cannot take the same name | Firestore only (usernames collection) |
 
