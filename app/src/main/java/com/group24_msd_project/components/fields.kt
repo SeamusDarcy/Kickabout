@@ -275,11 +275,15 @@ fun FieldError(show: Boolean, text: String, modifier: Modifier = Modifier) {
     }
 }
 
+// The centred column the Sign In and Sign Up fields sit in.
+// It scrolls, so in landscape the fields and the button can still be reached.
+// fillMaxSize comes before verticalScroll so the column is still at least one screen tall and Center still centres it
 @Composable
 fun FieldsColumn(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
