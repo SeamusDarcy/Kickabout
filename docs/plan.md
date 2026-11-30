@@ -35,5 +35,5 @@
 
 - [In progress] Notifications (one: someone joined your game, to the host), code done, device test open
 - [In progress] Testing
-- [Not started] Documentation entries as each file is finished
+- [Done] Documentation entries, every Kotlin file has its section 4 entry in the design doc
 - [In progress] Continuous commits from the first week to the last
