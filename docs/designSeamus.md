@@ -11,30 +11,30 @@ _Rules for this file: short sentences, plain English, no instructions on how to 
 
 _Earns marks for Novelty (10%) and Usefulness (15%). Must match Milestone 1._
 
-_Paragraph 1: the idea and the problem. A mobile app for booking sports pitches and courts, with a map and open games. Players check many websites, cannot see what is nearby, and struggle to fill a slot._
+Kickabout is an Android app for booking sports pitches and courts around Dublin. Today a player checks several venue websites one at a time, cannot easily see which venues are close by, and once a slot is booked, filling the last few spots means messaging people. Kickabout puts every venue on one map, shows which hours are free, and lets a host open a booking so other players can join it.
 
 **Objectives**
-- _Quick booking: one line_
-- _Map: one line_
-- _Open games: one line_
-- _Alerts: one line_
+- Quick booking: Quick Book suggests one free slot, the user's last booking a week on or the nearest free hour, so a booking takes two taps.
+- Map: every venue on a map around the user, filtered by sport and distance, with View all as a text list of the same venues.
+- Open games: a host can open a booking to other players, and anyone can take a free spot in one tap without the game overfilling.
+- Alerts: the host is notified when someone joins their game, and outdoor venues warn when rain is likely at the picked hour.
 
-_Paragraph 2: why someone would keep this app. Quick Book in four taps, open games to find players, a rain warning at outdoor venues before booking._
+A player keeps the app because their most common booking, the same game next week, takes two taps, and because open games solve the problem of finding enough players. The rain warning lets them choose an indoor venue or a drier hour before they book rather than after. Taken slots grey out live on every phone, so the times shown stay up to date without a refresh.
 
-_Roles, one line: Seamus built Room, Firestore, auth, booking validation, ranking, Quick Book, weather API, Firestore rules and the shake sensor. Jonah built screens, map, navigation, theme, accessibility and wireframes. Both worked on testing, notifications and documentation. Both committed throughout, see the git history in the submitted zip._
+Seamus built Room, Firestore, auth, booking validation, ranking, Quick Book, the weather API, the Firestore rules and the shake sensor. Jonah built the screens, the map, navigation, the theme, accessibility, and the My Bookings screen with cancel and change booking. Both worked on testing, notifications and documentation, and both committed throughout, see the git history in the submitted zip.
 
 ### Minimum requirements
 
 | Requirement | How the app meets it |
 |---|---|
-| Navigation with shared data | _Navigation Compose, IDs passed between screens (venueId, bookingId). See 2.1._ |
+| Navigation with shared data | Navigation Compose with two NavHosts, one for Sign In and Sign Up and one for the tabs. Venue Detail is passed the venueId, plus Quick Book's date, hour and sport as optional arguments. See 2.1. |
 | Local database (Room) | Room caches venues and every booking from every phone, kept up to date by a Firestore listener. See 3.3. |
 | Multiple sensors | GPS for the map and distances, and the accelerometer for a shake that opens Quick Book. See 3.1. |
-| Continuous GitHub use | _Both members commit throughout, feature branches merged to main._ |
-| Dark mode and accessibility | _See 2.6._ |
-| State management | _ViewModel and StateFlow, state survives rotation._ |
-| Notifications, security, performance | _See 3.2, 3.3 and 3.4._ |
-| Multilanguage | _English and Irish in strings.xml. See 2.6._ |
+| Continuous GitHub use | Both members committed throughout, with feature branches merged into main. |
+| Dark mode and accessibility | Light and dark colour sets that follow the phone, with a System, Light or Dark choice in Settings. Content descriptions on icons and markers, and View all as a text version of the map. See 2.6. |
+| State management | Each screen's data is held in a ViewModel and exposed as StateFlow, so it survives rotation. Small screen state, such as which dialog or tab is open, uses rememberSaveable. |
+| Notifications, security, performance | See 3.4, 3.3 and 3.2. |
+| Multilanguage | English and Irish, in strings.xml and values-ga/strings.xml, with a language choice in Settings on Android 13 and later. See 2.6. |
 
 ---
 
