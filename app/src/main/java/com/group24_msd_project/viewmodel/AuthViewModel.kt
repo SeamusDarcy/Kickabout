@@ -65,6 +65,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         val emailBad = !SignUpValidator.emailLooksValid(email)
         _fieldErrors.value = AuthFieldErrors(emailInvalid = emailBad)
         _authResult.value = null // same as signUp, old message goes before a new try
+        _resetResult.value = null // an old reset message would sit on top of the sign in one
 
         if (emailBad) {
             return
@@ -89,6 +90,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         val emailBad = !SignUpValidator.emailLooksValid(email)
         _fieldErrors.value = AuthFieldErrors(emailInvalid = emailBad)
         _resetResult.value = null // old message goes before a new try
+        _authResult.value = null // same the other way, an old wrong details message goes too
 
         if (emailBad) {
             return

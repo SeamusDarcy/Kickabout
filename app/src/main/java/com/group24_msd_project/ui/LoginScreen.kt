@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -28,13 +29,6 @@ import com.group24_msd_project.data.AuthResult
 import com.group24_msd_project.viewmodel.AuthViewModel
 import com.group24_msd_project.viewmodel.authErrorMessage
 
-// TODO(Jonah): Forgot password backend is done (AuthViewModel.sendPasswordReset), I need the UI here:
-//  1. The "Forgot password?" link below already exists, wire its click to sendPasswordReset(email)
-//  2. collect resetResult, not authResult (Success on authResult navigates to Map)
-//  3. Success -> new string in both strings.xml ("If an account exists, we sent a reset link")
-//     NoNetwork/UnknownError -> authErrorMessage(resetResult), bad email -> fieldErrors.emailInvalid
-//  4. reuse loading for the spinner, clearResult() on leaving
-//  5. delete this TODO when done
 @Composable
 fun LoginScreen(onGoToRegister: () -> Unit, onGoToMenu: () -> Unit, authViewModel: AuthViewModel = viewModel()) {
     // Displays the login screen, called on startup and can be called from register page
@@ -44,8 +38,11 @@ fun LoginScreen(onGoToRegister: () -> Unit, onGoToMenu: () -> Unit, authViewMode
     val fieldErrors by authViewModel.fieldErrors.collectAsState()
     val loading by authViewModel.loading.collectAsState()
     val authResult by authViewModel.authResult.collectAsState()
+    // Forgot password answer, kept apart from authResult so a sent link never counts as a sign in
+    val resetResult by authViewModel.resetResult.collectAsState()
     // Wrong details, no network or unknown, all shown above the button
-    val firebaseMessage = authErrorMessage(authResult)
+    // only one of the two is ever set, the ViewModel clears the other on each press
+    val firebaseMessage = authErrorMessage(authResult) ?: authErrorMessage(resetResult)
 
     // Goes to menu once sign in works, clears the result first so it doesnt fire twice
     LaunchedEffect(authResult) {
@@ -53,6 +50,11 @@ fun LoginScreen(onGoToRegister: () -> Unit, onGoToMenu: () -> Unit, authViewMode
             authViewModel.clearResult()
             onGoToMenu()
         }
+    }
+
+    // Wipes any message when the screen closes, so Register or a later Login starts clean
+    DisposableEffect(Unit) {
+        onDispose { authViewModel.clearResult() }
     }
 
     FieldsColumn{
@@ -71,6 +73,11 @@ fun LoginScreen(onGoToRegister: () -> Unit, onGoToMenu: () -> Unit, authViewMode
         if (firebaseMessage != null) {
             FieldError(true, stringResource(firebaseMessage))
         }
+        //Reset link sent, plain text not red because it is not an error
+        //says the same thing whether or not the email has an account
+        if (resetResult is AuthResult.Success) {
+            Text(stringResource(R.string.reset_link_sent), modifier = Modifier.fillMaxWidth())
+        }
         //Spinner while waiting on Firebase
         if (loading) {
             CircularProgressIndicator()
@@ -82,7 +89,7 @@ fun LoginScreen(onGoToRegister: () -> Unit, onGoToMenu: () -> Unit, authViewMode
             enabled = !loading
         )
         //Buttons to reset password, and to swap to register page
-        AppTextButton(stringResource(R.string.forgot_password)) { }
+        AppTextButton(stringResource(R.string.forgot_password)) { authViewModel.sendPasswordReset(email) }
         AppTextButton(stringResource(R.string.dont_have_an_account), onGoToRegister)
     }
 }

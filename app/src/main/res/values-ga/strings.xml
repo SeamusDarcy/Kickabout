@@ -27,6 +27,7 @@
     <string name="already_have_an_account">An bhfuil cuntas agat cheana féin?</string>
     <string name="dont_have_an_account">Nach bhfuil cuntas agat?</string>
     <string name="forgot_password">Dearmad ar do phasfhocal?</string>
+    <string name="reset_link_sent">Má tá cuntas ann don ríomhphost sin, sheolamar nasc athshocraithe</string>
     <string name="map_show_venues">Taispeáin Ionaid</string>
     <string name="filter_sports">Spóirt</string>
     <string name="filter_distance">Fad</string>
