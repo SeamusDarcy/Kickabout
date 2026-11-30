@@ -16,7 +16,7 @@ _Paragraph 1: the idea and the problem. A mobile app for booking sports pitches 
 **Objectives**
 - _Quick booking: one line_
 - _Map: one line_
-- _Open bookings: one line_
+- _Open games: one line_
 - _Alerts: one line_
 
 _Paragraph 2: why someone would keep this app. Quick Book in four taps, open games to find players, a rain warning at outdoor venues before booking._
@@ -44,7 +44,7 @@ _Why the UI is designed the way it is. Most of the Documentation mark (15%) and 
 
 ### 2.1 Navigation
 
-_Text flow: Map -> Venue Detail (venueId), where the booking is made. View all -> Venue Detail. Open Bookings -> Game Detail (bookingId). Booking and Confirmation are no longer separate screens, see 3.6._
+_Text flow: Map -> Venue Detail (venueId), where the booking is made. View all -> Venue Detail. Open Games has no detail screen, each game is joined from its card. Booking and Confirmation are no longer separate screens, see 3.6._
 
 The bottom navigation bar has three tabs, Map, Open Games and My Bookings, the three places people go most often, each one tap away. Settings is not a tab, it is a button in the top right, because it is used rarely and a fourth tab would take space from the daily screens. The Friends tab was removed on 24 November, see 3.6.
 
@@ -76,11 +76,10 @@ View all is a text version of the map, for users who would rather read a list th
 
 The Booking and Confirmation screens were merged into Venue Detail, so the booking area and the success message are described in 2.2. See 3.6 for why.
 
-### 2.4 Open Bookings and Game Detail
+### 2.4 Open Games
 
-![Open Bookings wireframe](images/open-bookings-wireframe.png)
-![Open Bookings screenshot](images/open-bookings-screenshot.png)
-![Game Detail screenshot](images/game-detail-screenshot.png)
+![Open Games wireframe](images/open-games-wireframe.png)
+![Open Games screenshot](images/open-games-screenshot.png)
 
 Each open game card has a Join button, and tapping it joins at once with no host approval, so the user is in the game with one tap. A problem shows as one line above the list, in the same words as the venue screen, because both read the same booking result: the game is full, it changed or was cancelled since the list loaded, the user already has a booking at that hour, or there is no network. A successful join shows no message. The card simply leaves the list, since the list never shows a game the user is already in, and the game appears in My Bookings. The error line is above the list rather than on the card so it stays visible when the list is long.
 
@@ -112,7 +111,7 @@ _One sentence: how a booking flows through all four stages._
 
 ### 3.1 Input
 
-- GPS: used for the map, distance to venues and ranking. Requested at runtime when the Map tab first opens. The position is kept in one shared LocationRepository, so the Map tab writes it and the Open Bookings and Quick Book ViewModels read the same value. If permission is refused the position stays null and the app still works, with no distances. _Add the rationale text shown to the user once Jonah adds it._
+- GPS: used for the map, distance to venues and ranking. Requested at runtime when the Map tab first opens. The position is kept in one shared LocationRepository, so the Map tab writes it and the Open Games and Quick Book ViewModels read the same value. If permission is refused the position stays null and the app still works, with no distances. _Add the rationale text shown to the user once Jonah adds it._
 - Notification permission: Android 13 and later need POST_NOTIFICATIONS before the app can show the join notification. It is in the manifest, and the app asks once, right after sign in, through AskNotificationPermission (4.71). Before Android 13 nothing is asked. If the user says no, the app works the same and shows no notification.
 - Accelerometer: a shake on the Map opens Quick Book, the same as tapping the button. ShakeEffect (4.74) listens only while the Map is open and hands the three readings to ShakeDetector (4.72), which counts 2.5 g or more as a shake, with one second between shakes. A phone with no accelerometer just never shakes, nothing breaks. It replaced the planned NFC friend adding, which was cut along with friends. See 3.6.
 - User input and validation, Sign Up: before Firebase is called, the app checks that the email has text, one @ and a dot with text after it, that the password is at least 6 characters (Firebase's own minimum), that both password fields match, and that the username is 3 to 20 letters or numbers. Each rule is checked on its own so the screen can show an error under each field that fails. Whether the username is already taken needs Firestore, so it is checked later by the auth repository. Booking form: the date picker only allows today or later, the Book button stays disabled until a time and a sport are picked, a picked time is dropped if it becomes taken or starts, and open game spots are kept between 2 and 10. Booking validation is described in 3.2. _Settings username rules and how the user corrects errors to be added once the screens exist._
@@ -196,8 +195,9 @@ The rain line on Venue Detail is the one output that comes from the weather call
 - Bookings made on a test phone before Firestore was added have random IDs and no Firestore document, so they cannot be cancelled. Signing out or reinstalling the app clears them from Room.
 - The slot grid works out which hours have started when the bookings change, not every minute. If Venue Detail stays open past the hour, a slot that has just started still looks free until the screen reloads. bookSlot checks the time again, so it is refused with a clear message. The current time comes from the phone clock.
 - My Bookings sorts bookings into Upcoming and Past when the bookings or venues change, not on a timer. If the screen stays open as a game ends, that card moves to Past the next time the data changes or the screen is opened again.
-- The plan showed open games as their own markers on the map. They were removed, because every open game is at a venue and its marker would sit on top of that venue's marker. Open games are found on the Open Bookings tab instead.
-- OpenGamesViewModel works out "now" each time the bookings, venues or position change, not on a timer. If the Open Bookings tab stays open as a game starts, that game stays listed until the next data change or until the screen is opened again. Joining it is still refused later by the join checks.
+- The plan showed open games as their own markers on the map. They were removed, because every open game is at a venue and its marker would sit on top of that venue's marker. Open games are found on the Open Games tab instead.
+- The plan had a Game Detail screen for each open game, where the host approved or declined join requests and a player asked to join. It was dropped when joining became instant on 22 November, because with no approval step there was nothing left for the screen to do. Each Open Games card already shows the venue and its distance, the date and hour, the sport and how many spots are filled, and its Join button joins in one tap.
+- OpenGamesViewModel works out "now" each time the bookings, venues or position change, not on a timer. If the Open Games tab stays open as a game starts, that game stays listed until the next data change or until the screen is opened again. Joining it is still refused later by the join checks.
 - Firebase is added through the Firebase BoM at version 34.19.0, not the newest 35.x that the console suggests. The 35.x Auth library was built with a newer Kotlin than the project uses (2.2.10), so the build failed. Upgrading Kotlin would have affected Room, KSP and Compose, so the older BoM was chosen. The Firebase config file google-services.json holds the project API key, so it is git ignored and shared privately.
 - The plan included friends, game invites and adding friends by NFC. They were cut so the time goes to the booking and open game flow, because the project is judged on a coherent app and not on the number of features. The second sensor became the accelerometer, and a shake on the Map opens Quick Book. The rain switch that moved a booking to an indoor venue became a rain warning on outdoor venues, and notifications were reduced to join requests and their decisions, then to one notification on 22 November (see below). The empty Friends tab and its screen were removed from the navigation bar on 24 November, so the bar shows only screens that work.
 - Tests aim to cover each rule and its boundary once, not to reach a large count. A rule that shares a code path with another, such as Cancelled and Completed both meaning "not Confirmed", gets one test. This keeps every test small enough to explain.
@@ -612,7 +612,7 @@ Unit tests for the distance formula, the venue filters and the nearest first ran
 
 ### 4.32 OpenGameWithDistance.kt
 
-A data class pairing an open game Booking with its venue name and the venue's distance from the user in metres, for the Open Bookings list. The distance is null when the position or the venue is not known. It is never saved. It has no functions.
+A data class pairing an open game Booking with its venue name and the venue's distance from the user in metres, for the Open Games list. The distance is null when the position or the venue is not known. It is never saved. It has no functions.
 
 ### 4.33 OpenGameRanking.kt
 
@@ -661,7 +661,7 @@ Unit tests for the open game filter and the open game ranking. Every test uses a
 
 ### 4.37 OpenGamesViewModel.kt
 
-Data for the Open Bookings tab. It joins the bookings, the venues and the shared position, and hands the screen the joinable games nearest first. The screen only draws the list.
+Data for the Open Games tab. It joins the bookings, the venues and the shared position, and hands the screen the joinable games nearest first. The screen only draws the list.
 
 | Function | What it does | Data structures |
 |---|---|---|
