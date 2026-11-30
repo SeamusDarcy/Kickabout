@@ -125,7 +125,8 @@ fun BookingSummary(
                 if (hour != null) stringResource(R.string.venue_hours, hour, hour + 1)
                 else stringResource(R.string.booking_no_time)
             )
-            InfoRow(sport ?: stringResource(R.string.booking_no_sport), friendlyDate(date))
+            // sportLabel so the sport shows in Irish too, the stored name stays English
+            InfoRow(if (sport != null) sportLabel(sport) else stringResource(R.string.booking_no_sport), friendlyDate(date))
             if (booked) {
                 // address on the left, Booked on the right so it sits right under the date
                 InfoRow(venue.address) {
