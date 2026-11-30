@@ -1057,3 +1057,40 @@ Reads the accelerometer while a screen is open and calls a function once per sha
 | Function | What it does | Data structures |
 |---|---|---|
 | ShakeEffect() | Composable that draws nothing. When it appears it registers a listener on the accelerometer, and the listener passes each reading to ShakeDetector. On a shake it calls the newest onShake, kept fresh with rememberUpdatedState. When the screen goes away onDispose unregisters the listener, so the sensor is never left running. A phone with no accelerometer registers nothing. | () -> Unit, FloatArray, Long |
+
+### 4.75 MainActivity.kt
+
+The one activity. It reads the saved theme choice and wraps the whole app in AppTheme with light or dark colours.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| onCreate() | Collects the theme choice from ThemeSettings, turns System, Light or Dark into a dark or light flag (System asks the phone), and shows AppNavigation inside AppTheme. The app recolours as soon as the choice changes. | StateFlow<ThemeMode>, Boolean |
+
+### 4.76 AppNavigation.kt
+
+The outer navigation, between Sign In, Sign Up and the main screen with the tabs.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| AppNavigation() | Starts on the main screen if Firebase still has a signed in user and on Sign In otherwise, worked out once with remember. Holds the three routes, and pops Sign In and Sign Up off the back stack once signed in, and the main screen once logged out, so Back never returns to them. | NavController, String routes |
+| Routes (object) | The three route names, register, login and menu, kept in one place so they are never mistyped. | String constants |
+
+### 4.77 TabNavigation.kt
+
+How a tab is opened from the bottom bar.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| navigateToTab() | Extension on NavController. Goes back to the start tab saving the state of the tab being left, opens the new one restoring its saved state, and never stacks a second copy of the same tab. So each tab keeps its scroll position and tapping a tab twice does nothing. | NavController, String route |
+
+### 4.78 MainMenuScreen.kt
+
+The main screen once signed in: the top bar, the bottom bar and the tab navigation between them.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| MainMenuScreen() | Asks for the notification permission once, picks the top bar title from the current route, and draws the Settings cog and the three bottom tabs. The Map tab stays lit on View all and Venue Detail. The inner NavHost holds the Map, View all, Venue Detail, Open Games, My Bookings and Settings routes, and reads the venueId, the Quick Book date, hour and sport, and View all's focusSearch flag back out of the route. | NavController, NavBackStackEntry, String, Int, Boolean |
+| TabRoutes (object) | The route names for the tabs and screens inside the main screen. VENUE_DETAIL has the venueId in the path and the Quick Book extras as optional arguments after the ?, and VENUE_LIST has the optional focusSearch. | String constants |
+| TabRoutes.venueList() | Builds the View all route with focusSearch true or false. | Boolean, String |
+| TabRoutes.venueDetail() | Builds the Venue Detail route for one venue, leaving the Quick Book extras out so they take their defaults. | String |
+| TabRoutes.quickBook() | Builds the Venue Detail route with the date, hour and sport filled in, for the Quick Book button and the shake. | String, Int |
