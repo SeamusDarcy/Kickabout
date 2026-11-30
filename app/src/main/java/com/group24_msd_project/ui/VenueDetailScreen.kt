@@ -147,7 +147,7 @@ fun VenueDetailScreen(
         if (slots.isEmpty()) {
             Text(stringResource(R.string.booking_no_times))
         }
-        // Jonah's file, plain Text for now and he styles it later.
+        // Rain warning, plain text under the times so it changes as soon as another hour is tapped.
         // The ViewModel already says false for indoor venues, no hour picked or a failed call, so the screen only needs the one if
         if (rainLikely) {
             Text(stringResource(R.string.rain_likely))
