@@ -44,7 +44,7 @@ _Why the UI is designed the way it is. Most of the Documentation mark (15%) and 
 
 ### 2.1 Navigation
 
-_Text flow: Map -> Venue Detail (venueId), where the booking is made. View all -> Venue Detail. Open Games has no detail screen, each game is joined from its card. Booking and Confirmation are no longer separate screens, see 3.6._
+Sign In <-> Sign Up -> the main screen. Map -> Venue Detail (venueId), where every booking is made. Map -> View all -> Venue Detail. Map search bar -> View all with the cursor in its search box. Quick Book or a shake -> Venue Detail (venueId, date, hour, sport). Open Games and My Bookings have no detail screens, a game is joined from its card and a booking is changed in a sheet over My Bookings. Settings opens from the cog in the top bar. Booking and Confirmation are no longer separate screens, see 3.6.
 
 The bottom navigation bar has three tabs, Map, Open Games and My Bookings, the three places people go most often, each one tap away. Settings is not a tab, it is a button in the top right, because it is used rarely and a fourth tab would take space from the daily screens. The Friends tab was removed on 24 November, see 3.6.
 
