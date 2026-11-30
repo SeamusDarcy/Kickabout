@@ -91,7 +91,9 @@ Open games are cards in a list, laid out like the My Bookings cards, because eac
 
 ![Settings screenshot](images/settings-screenshot.png)
 
-_One paragraph: My Bookings is back with cancel and change booking, see 3.6. What Settings holds (language, theme, sign out) and why Quick Book needs no saved preferences._
+My Bookings has two tabs, Upcoming and Past, because a user mostly wants what is coming next, and Past keeps a record that includes cancelled games. Edit and Cancel sit on the card they change. They only show to the host and only before the game starts, and Edit is also hidden once another player has joined, because moving the game would change it for someone who agreed to that time. Cancel asks first in a popup, with a stronger warning for an open game, because it cannot be undone and it cancels the game for everyone in it. Edit opens a sheet over the list with the same time chips as Venue Detail, so changing a booking looks and works like making one.
+
+Settings shows who is signed in at the top, then the theme (System, Light or Dark) and the language (on Android 13 and later) as the same chips used for times and sports. Log out is on its own at the bottom, away from the other choices, so it is not pressed by mistake. There are no saved sport or time preferences, because Quick Book works from the user's last booking and the map's filters instead, see 3.6.
 
 ### 2.6 Common choices, dark mode, accessibility and languages
 
