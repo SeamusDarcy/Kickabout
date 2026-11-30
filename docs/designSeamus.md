@@ -218,6 +218,10 @@ The rain line on Venue Detail is the one output that comes from the weather call
 - The booking listener stops itself if Firestore reports an error such as permission denied, and only starts again on the next sign in. A document that cannot be turned into a Booking is skipped, so one bad document cannot crash the app. The first copy of the bookings needs a network connection, and offline the app shows the last cached copy.
 
 
+---
+
+## 4. Code Documentation
+
 _A high level description of every method in the Kotlin code and the data structures used. One subsection per file: file name heading, one line on what the file is for, then a table with the columns Function, What it does, Data structures. Files with no functions get the one line only. No code pasted._
 
 _Suggested order: data classes, Room (database, DAOs), Firestore repository, auth, ViewModels, screens, navigation, notifications, weather, util._
