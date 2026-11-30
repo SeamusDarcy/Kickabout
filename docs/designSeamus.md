@@ -1110,3 +1110,27 @@ The Sign Up screen.
 | Function | What it does | Data structures |
 |---|---|---|
 | RegisterScreen() | Holds the four typed fields and shows each local error under its own field. Email in use and username taken also show under their field, and no network or an unknown error show above the button. Register is turned off while loading so it cannot be pressed twice, and Success goes to the main screen. | String, StateFlow<AuthResult?>, AuthFieldErrors |
+
+### 4.81 MapScreen.kt
+
+The Map tab: the Google map with a marker per venue, the search bar, filters, Quick Book and the bottom button.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| MapScreen() | Collects the filtered venues, filters, search text and Quick Book suggestion from VenueListViewModel. Asks for location, hands the first position to the ViewModel and centres the camera on it once, starting from Dublin. Draws the markers, the loading and empty states, the search bar that opens View all, the filter sheet, and one bottom button that says Open venue while a marker is selected and View all otherwise. The Quick Book button and ShakeEffect share one lambda that opens Venue Detail with the suggestion or the nothing to suggest popup. The map uses Google's dark style when the app's background is dark. | List<VenueWithDistance>?, QuickBookSuggestion?, Set<String>, CameraPositionState, String? |
+
+### 4.82 VenueListScreen.kt
+
+View all, the text version of the map.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| VenueListScreen() | Shows the same filtered venues as the map as cards in a LazyColumn keyed by venue ID, under a bar with the filter button, a search box that filters as the user types, and Back to map. When opened from the map's search bar it puts the cursor in the search box once, remembered so coming back from a venue does not open the keyboard again. Uses the same filter sheet and loading and empty states as the map. | List<VenueWithDistance>?, String, FocusRequester |
+
+### 4.83 VenueDetailScreen.kt
+
+The one booking screen, for a normal venue tap and for Quick Book.
+
+| Function | What it does | Data structures |
+|---|---|---|
+| VenueDetailScreen() | Loads the venue once, through startQuickBook if Quick Book sent a date, hour and sport and loadVenue otherwise. Shows Venue not found or a spinner until the venue is ready. Then shows the venue card, time chips with taken hours greyed out, the rain line, sport chips, the open game switch and spots stepper, with the result, the booking summary and the Back to map and Book buttons pinned at the bottom. Book stays off until a time and a sport are picked. Any change clears the last result. | Venue?, List<Slot>, Int?, String?, Boolean, BookingResult? |
