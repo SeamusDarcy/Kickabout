@@ -27,14 +27,14 @@ _Roles, one line: Seamus built Room, Firestore, auth, booking validation, rankin
 
 | Requirement | How the app meets it |
 |---|---|
-| Navigation with shared data | _Navigation Compose, IDs passed between screens (venueId, bookingId). See 2.1._ |
+| Navigation with shared data | Navigation Compose with two NavHosts, one for Sign In and Sign Up and one for the tabs. Venue Detail is passed the venueId, plus Quick Book's date, hour and sport as optional arguments. See 2.1. |
 | Local database (Room) | Room caches venues and every booking from every phone, kept up to date by a Firestore listener. See 3.3. |
 | Multiple sensors | GPS for the map and distances, and the accelerometer for a shake that opens Quick Book. See 3.1. |
-| Continuous GitHub use | _Both members commit throughout, feature branches merged to main._ |
-| Dark mode and accessibility | _See 2.6._ |
-| State management | _ViewModel and StateFlow, state survives rotation._ |
-| Notifications, security, performance | _See 3.2, 3.3 and 3.4._ |
-| Multilanguage | _English and Irish in strings.xml. See 2.6._ |
+| Continuous GitHub use | Both members committed throughout, with feature branches merged into main. |
+| Dark mode and accessibility | Light and dark colour sets that follow the phone, with a System, Light or Dark choice in Settings. Content descriptions on icons and markers, and View all as a text version of the map. See 2.6. |
+| State management | Each screen's data is held in a ViewModel and exposed as StateFlow, so it survives rotation. Small screen state, such as which dialog or tab is open, uses rememberSaveable. |
+| Notifications, security, performance | See 3.4, 3.3 and 3.2. |
+| Multilanguage | English and Irish, in strings.xml and values-ga/strings.xml, with a language choice in Settings on Android 13 and later. See 2.6. |
 
 ---
 
