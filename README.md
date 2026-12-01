@@ -24,6 +24,6 @@ Two files are git ignored because they hold keys, and are shared privately:
 Then open the project in Android Studio and run the `app` configuration. Unit tests are in `app/src/test`, and run with `./gradlew test`.
 
 ## Documentation
-- [Design document](docs/designSeamus.md)
+- [Design document](docs/Kickabout_Design_Document.pdf)
 - [Plan and status](docs/plan.md)
 - Firestore security rules: [firestore.rules](firestore.rules)
