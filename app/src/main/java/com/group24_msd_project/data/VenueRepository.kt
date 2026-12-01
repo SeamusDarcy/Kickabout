@@ -3,7 +3,7 @@ package com.group24_msd_project.data
 import kotlinx.coroutines.flow.Flow
 
 // The only way the rest of the app reads venues.
-// right now reads Room. Later the Firestore listener will keep Room up to date behind this class.
+// reads Room only, venues are never in firestore, VenueSeeder puts the starter venues into room on each phone
 // (private val venueDao: VenueDao) is just a way of writing constructor and saves it as field in one line like -> this.venueDao = venue.Dao
 class VenueRepository(private val venueDao: VenueDao) {
 
