@@ -1,7 +1,7 @@
 package com.group24_msd_project.data
 
 // One signed in person, stored as a document in the Firestore "users" collection.
-// Not a Room entity yet, so there is no database version change, will add when i add in room
+// Firestore only on purpose, it is not a Room entity and is never cached on the phone
 // There is no email or password field. Firebase Auth holds those and other users must never see them.
 // Every field has a default value so Firestore can build a User from a document.
 // This is a similar concept to JPA in springboot where you have a blank template for enity and cross check fields before creating new enity only for Firestore
