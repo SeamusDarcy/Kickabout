@@ -25,5 +25,4 @@ Then open the project in Android Studio and run the `app` configuration. Unit te
 
 ## Documentation
 - [Design document](docs/Kickabout_Design_Document.pdf)
-- [Plan and status](docs/plan.md)
 - Firestore security rules: [firestore.rules](firestore.rules)
