@@ -92,7 +92,7 @@ class VenueListViewModel(application: Application) : AndroidViewModel(applicatio
     // combine waits until it has both flows then runs the lambda, ?: is elvis so if selected is null use every sport
     val selectedSports: StateFlow<Set<String>> =
         combine(_selectedSports, availableSports) { selected, all ->
-            selected ?: all.toSet() // later: use the user's preferred sports here instead of all
+            selected ?: all.toSet()
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),

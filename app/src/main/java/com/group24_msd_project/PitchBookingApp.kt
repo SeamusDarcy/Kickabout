@@ -18,7 +18,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 // Android creates this once when the app starts, before any screen. because it's added to the XML in AndroidManifest
-// It gets the shared database, builds the two repositories and adds the made up starter venues if the table is empty.
+// It gets the shared database, builds the venue, booking, location, auth and weather repositories, the shared MapFilters,
+// ThemeSettings and the JoinNotifier, and adds the made up starter venues if the table is empty.
 class PitchBookingApp : Application() {
 
     // Screens and ViewModels read these. Only this class can set them.
