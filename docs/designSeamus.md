@@ -209,7 +209,7 @@ The rain line on Venue Detail is the one output that comes from the weather call
 
 - Sign up creates the Firebase account first and then reserves the username, the reverse of the plan. The Firestore rules only let a signed in user write, so the username cannot be reserved before the account exists. If the username is taken, the new account is deleted again. If the phone loses the network between the two steps, an account with no username can be left behind. The user can sign in again, but there is no User document yet. This is rare, so it is not handled.
 - Waiting for Firebase uses the kotlinx-coroutines-play-services library (1.9.0, the version already in the build), so that .await() turns a Firebase Task into a suspend fun. Without it the code would need hand written callbacks.
-- The plan had separate Venue Detail, Booking and Confirmation screens. They were merged into one Venue Detail screen on 21 November, so every booking is made in one place and the checks and messages are written once. The map, View all and Quick Book all open it, and Quick Book fills in the date, hour and sport for the user. The success message shows on the same screen and the slot turns taken, so there is no Confirmation screen. The booking choices (date, time, sport, open game, spots) are kept in VenueDetailViewModel so they survive a rotation. The date picker starts with no day highlighted even though today is the chosen date.
+- The plan had separate Venue Detail, Booking and Confirmation screens. They were merged into one Venue Detail screen on 21 November, so every booking is made in one place and the checks and messages are written once. The map, View all and Quick Book all open it, and Quick Book fills in the date, hour and sport for the user. The success message shows on the same screen and the slot turns taken, so there is no Confirmation screen. The booking choices (date, time, sport, open game, spots) are kept in VenueDetailViewModel so they survive a rotation.
 - On 22 November the remaining features were made simpler after rereading the brief, which rewards a coherent app that works over a large number of features. The time saved goes to testing on two phones, fixing crashes and documentation. Joining an open game is instant instead of a request the host approves, so there is no join request entity, and the Firestore transaction that stops overfilling is kept. Notifications are reduced to one, telling the host that someone joined. Quick Book gives one suggestion, the user's last booking a week later or the nearest free slot, instead of the top three from saved preferences and history. Saved preferences and the play habits card were dropped, so the preference fields on User are kept but unused. The weather check uses Open-Meteo, which needs no API key, and shows a rain warning at the picked hour instead of a note after booking.
 - BookingStatus has four values, not the three in the plan, because Jonah's change booking sets the old slot of a moved booking to Moved. It is kept apart from Cancelled so Past does not list a cancelled booking the user never cancelled. Past and Quick Book's latest booking skip Moved ones, and the Firestore rules allow it only for the host.
 - My Bookings was removed from the plan on 22 November, then brought back the same day when Jonah built the screen with cancel and change booking. It reads Room like every other screen and keeps only the bookings whose players include the signed in user, so it shows games they host and games they joined. A first version read the user's bookings straight from Firestore with a second listener. It was replaced so there is one listener and one data flow, Firestore to Room to the screen.
@@ -496,6 +496,7 @@ Helpers for the current date and hour, and the rule for a slot that has already 
 | currentHour() | Returns the current hour on a 24 hour clock. | Int |
 | slotHasStarted() | Returns true if the date is before today, or is today and the slot hour is not after the current hour. | String, Int, Boolean |
 | dateFromPickerMillis() | Turns the date picker's midnight UTC milliseconds into year first text, formatted in UTC so the day cannot shift. | Long, String |
+| pickerMillisFromDate() | The reverse of dateFromPickerMillis. Turns year first text into midnight UTC milliseconds so the date picker can highlight the chosen day. Gives null if the text is not a date. | String, Long? |
 | displayDate() | Turns 2026-12-03 into 03/12/2026 for the screen. | String |
 | dateIsTodayOrLater() | Returns true if the date is today or later, so the picker can grey out past days. | String, Boolean |
 | dayAfter() | Returns the next day's date text, rolling over the month and year, so a card can say Tomorrow. Worked out in UTC so a clock change cannot skip a day. | String, Calendar |
@@ -515,6 +516,9 @@ Unit tests for the started slot rule and the date format.
 | earlierDateInLaterMonth_comparesAsDateNotNumber() | Checks 31 October counts as before 1 November in text comparison. | String |
 | todayAsText_isYearFirstWithDashes() | Checks today's date matches the yyyy-MM-dd pattern. | String, Regex |
 | dateFromPickerMillis_midnightUtcGivesThatDate() | Checks a known midnight UTC number gives 2026-12-01. | Long, String |
+| pickerMillisFromDate_givesMidnightUtc() | Checks 2026-12-01 gives the same midnight UTC number. | String, Long |
+| pickerMillisFromDate_roundTrip() | Checks a date turned into milliseconds and back is unchanged, on the night the clocks go forward. | String, Long |
+| pickerMillisFromDate_badTextGivesNull() | Checks empty text gives null instead of a crash. | String, Long? |
 | displayDate_isDayFirstWithSlashes() | Checks 2026-12-03 shows as 03/12/2026. | String |
 | dateIsTodayOrLater_todayAllowedYesterdayNot() | Checks today is allowed and yesterday is not. | String, Boolean |
 | dayAfter_endOfMonth() | Checks 30 November gives 1 December. | String |
@@ -1248,7 +1252,7 @@ The pieces of the booking form on Venue Detail and the Edit booking sheet.
 | ChipPicker() | A row of chips that wraps onto the next line, where one can be picked. Generic, so it is used for hours, sports, the theme and the language. isEnabled greys out a chip, like a taken hour. | List<T>, T? |
 | SwitchRow() | Text on the left and a switch on the right, like Open game. | String, Boolean |
 | NumberStepper() | Minus, the number and plus, with descriptions for TalkBack, for the open game spots. | Int, String |
-| FutureDatePickerDialog() | The date picker popup with past days greyed out, handing back the picked day as year first text. | SelectableDates, Long, String |
+| FutureDatePickerDialog() | The date picker popup with past days greyed out and the chosen date already highlighted, handing back the picked day as year first text. | SelectableDates, Long, String |
 | BookingResultText() | The message for a failed booking, join, change or cancel, or nothing while there is no result or on success. | BookingResult? |
 
 ### 4.95 bookings.kt
