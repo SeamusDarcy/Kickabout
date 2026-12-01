@@ -2,6 +2,7 @@ package com.group24_msd_project.util
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -54,6 +55,23 @@ class DateTimeHelperTest {
     fun dateFromPickerMillis_midnightUtcGivesThatDate() {
         // 1796083200000 is midnight UTC on 1 December 2026, a Long needs the L on the end
         assertEquals("2026-12-01", DateTimeHelper.dateFromPickerMillis(1796083200000L))
+    }
+
+    @Test
+    fun pickerMillisFromDate_givesMidnightUtc() {
+        assertEquals(1796083200000L, DateTimeHelper.pickerMillisFromDate("2026-12-01"))
+    }
+
+    @Test
+    fun pickerMillisFromDate_roundTrip() {
+        // there and back should land on the same date
+        val millis = DateTimeHelper.pickerMillisFromDate("2026-03-29")!!
+        assertEquals("2026-03-29", DateTimeHelper.dateFromPickerMillis(millis))
+    }
+
+    @Test
+    fun pickerMillisFromDate_badTextGivesNull() {
+        assertNull(DateTimeHelper.pickerMillisFromDate(""))
     }
 
     @Test
