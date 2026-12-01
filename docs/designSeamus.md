@@ -28,7 +28,7 @@ Seamus built Room, Firestore, auth, booking validation, ranking, Quick Book, the
 | Requirement | How the app meets it |
 |---|---|
 | Navigation with shared data | Navigation Compose with two NavHosts, one for Sign In and Sign Up and one for the tabs. Venue Detail is passed the venueId, plus Quick Book's date, hour and sport as optional arguments. See 2.1. |
-| Local database (Room) | Room caches venues and every booking from every phone, kept up to date by a Firestore listener. See 3.3. |
+| Local database (Room) | Venues are seeded into Room on each phone, and every booking is copied into Room by a Firestore listener. See 3.3. |
 | Multiple sensors | GPS for the map and distances, and the accelerometer for a shake that opens Quick Book. See 3.1. |
 | Continuous GitHub use | Both members committed throughout, with feature branches merged into main. |
 | Dark mode and accessibility | Light and dark colour sets that follow the phone, with a System, Light or Dark choice in Settings. Content descriptions on icons and markers, and View all as a text version of the map. See 2.6. |
@@ -52,7 +52,7 @@ Sign In and Sign Up sit before the bottom bar. On launch the app opens on the ma
 
 Quick Book opens the same Venue Detail route with three optional extras, the date, hour and sport. A plain venue tap leaves them out, so they take their empty defaults and the screen opens as normal.
 
-View all opens from the button at the top of the map and lists the same venues. A row opens Venue Detail, and Back returns to the list. The Map tab stays lit on the list and on Venue Detail, because both are reached from the map.
+View all opens from the button at the bottom of the map, or from the search bar at the top, and lists the same venues. A card's Open venue button opens Venue Detail, and Back returns to the list. The Map tab stays lit on the list and on Venue Detail, because both are reached from the map.
 
 ![Navigation diagram](images/navigation.png)
 
@@ -66,7 +66,7 @@ The map is the first tab because the first thing a player wants to know is what 
 
 On Venue Detail the times are chips that wrap onto new lines, so a whole day fits on the screen without scrolling sideways. Taken and started hours stay in their place but greyed out rather than hidden, so the day keeps its shape and the user can see how busy the venue is. The date sits in the venue card as underlined text with a pencil, beside the opening hours, because the date is picked before the time, and the date picker greys out past days.
 
-Venue Detail is the one and only place a booking is made. The map, the View all list and Quick Book all open it, so the booking checks and the result messages live in one place. Under the venue's name, address, opening hours, sports, indoor or outdoor and distance, the booking area follows in the order the user decides: date, time, sport, open game, then Book. The date comes from a date picker that greys out past days, the times are chips so a taken or started hour is visible but cannot be tapped, and the sport is always picked so every booking records its sport. The open game switch shows the spots picker only when it is on, so a normal booking has nothing extra to fill in. Book stays disabled until a time and a sport are picked, and the result shows as text under it, so the user never leaves the screen. The page scrolls, so it also fits in landscape.
+Venue Detail is the one and only place a booking is made. The map, the View all list and Quick Book all open it, so the booking checks and the result messages live in one place. Under the venue's name, address, opening hours, sports, indoor or outdoor and distance, the booking area follows in the order the user decides: date, time, sport, open game, then Book. The times are chips so a taken or started hour is visible but cannot be tapped, and the sport is always picked so every booking records its sport. The open game switch shows the spots picker only when it is on, so a normal booking has nothing extra to fill in. Book stays disabled until a time and a sport are picked. The result shows above the booking summary, which is pinned just above the Back to map and Book buttons, so the user never leaves the screen. The page scrolls, so it also fits in landscape.
 
 For an outdoor venue, one plain line, Rain likely at this time, shows under the time chips when the picked hour has a 60 percent or higher chance of rain. It sits right under the times because that is where the user decides the hour, so tapping another chip updates it at once. The screen only has one if, because the ViewModel already gives false for an indoor venue, no hour picked or a failed forecast. It is a warning only and never stops the user from booking.
 
