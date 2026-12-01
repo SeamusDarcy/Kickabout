@@ -89,7 +89,9 @@ fun LoginScreen(onGoToRegister: () -> Unit, onGoToMenu: () -> Unit, authViewMode
             enabled = !loading
         )
         //Buttons to reset password, and to swap to register page
-        AppTextButton(stringResource(R.string.forgot_password)) { authViewModel.sendPasswordReset(email) }
+        // taps are ignored while signing in or sending a link, same idea as Sign in being off while loading
+        // checked in the lambda instead of an enabled flag so AppTextButton doesnt need a new parameter
+        AppTextButton(stringResource(R.string.forgot_password)) { if (!loading) authViewModel.sendPasswordReset(email) }
         AppTextButton(stringResource(R.string.dont_have_an_account), onGoToRegister)
     }
 }
