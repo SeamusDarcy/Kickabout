@@ -199,10 +199,13 @@ fun NumberStepper(
 
 // Date picker popup where past days are greyed out.
 // onPick gets the date as year first text like "2026-12-03", then the popup closes
+// selectedDate is the date already chosen, so the picker opens with that day highlighted
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FutureDatePickerDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
+fun FutureDatePickerDialog(selectedDate: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val pickerState = rememberDatePickerState(
+        // the picker works in midnight UTC millis not text, null just means no day highlighted
+        initialSelectedDateMillis = DateTimeHelper.pickerMillisFromDate(selectedDate),
         // an object expression, kotlin's way of making a one off class that fills in an interface
         // (an anonymous class in java)
         selectableDates = object : SelectableDates {

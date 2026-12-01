@@ -186,6 +186,7 @@ fun VenueDetailScreen(
 
     if (showDatePicker) {
         FutureDatePickerDialog(
+            selectedDate = selectedDate,
             onPick = { date ->
                 viewModel.selectDate(date)
                 bookingViewModel.clearResult()

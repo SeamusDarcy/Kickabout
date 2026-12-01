@@ -140,6 +140,7 @@ fun EditBookingSheet(
 
     if (showDatePicker) {
         FutureDatePickerDialog(
+            selectedDate = date,
             onPick = { date ->
                 viewModel.selectDate(date)
                 bookingViewModel.clearResult()
