@@ -1,5 +1,5 @@
 # Kickabout
-By Seamus D'Arcy and Jonah Cran, Group 24, Mobile Software Development, TU Dublin
+By Seamus D'Arcy and Jonah Cran, Mobile Software Development, TU Dublin
 
 Kickabout is an Android app for booking sports pitches and courts around Dublin. Venues are shown on a map, free hours can be booked in a couple of taps, and a host can open a booking so other players can join it.
 
@@ -45,5 +45,4 @@ Two files are git ignored because they hold keys, and are shared privately:
 Then open the project in Android Studio and run the `app` configuration. Unit tests are in `app/src/test`, and run with `./gradlew test`.
 
 ## Documentation
-- [Design document](docs/Kickabout_Design_Document.pdf)
 - [Firestore security rules](firestore.rules)
