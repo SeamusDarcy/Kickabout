@@ -45,6 +45,20 @@ object DateTimeHelper {
         return formatter.format(Date(utcMillis))
     }
 
+    // The other way round from dateFromPickerMillis, "2026-12-01" gives 1796083200000, midnight UTC on that day.
+    // The date picker wants this number so it can highlight the day that is already chosen.
+    // UTC again for the same reason, and null if the text isnt a real date, so the picker just starts with nothing highlighted
+    // ?.time is a safe call, if parse gave null the whole thing is null instead of a crash (like an Optional.map in java)
+    fun pickerMillisFromDate(date: String): Long? {
+        val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        formatter.timeZone = TimeZone.getTimeZone("UTC")
+        return try {
+            formatter.parse(date)?.time
+        } catch (e: java.text.ParseException) {
+            null // same as catching a checked exception in java, kotlin just doesnt force you to
+        }
+    }
+
     // Turns "2026-12-03" into "03/12/2026" for the screen. Stored dates stay year first so they sort as text.
     fun displayDate(date: String): String {
         // split gives a list of the pieces between the dashes, so index 0 is the year, 1 the month and 2 the day
